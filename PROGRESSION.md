@@ -1,0 +1,524 @@
+# Gaming Hub – Progression et prochaines étapes
+
+## Ce qui a été fait
+
+### Phase 1 – Maquette d’interface launcher PS5-inspired
+Nous avons mis en place une première version fonctionnelle de l’interface utilisateur du launcher, inspirée de la capture PlayStation 5 fournie dans le cahier des charges.
+
+Inclut :
+- arrière-plan dynamique avec image du jeu sélectionné
+- voile sombre et effets visuels immersifs
+- navigation par catégories (ALL, RACING, ACTION, ROLEPLAYING, SPORTS, FPS, ADVENTURE, STRATEGY, FAVORITES)
+- carrousel horizontal de jeux avec mise en avant du jeu actif
+- interface premium sombre, centrée et pleine largeur
+- zone utilisateur / système / profil
+- actions inférieures : OPTIONS, DETAILS, PLAY
+- structure prête pour une expérience TV / écran large
+
+### Stack technique mise en place
+- React + TypeScript
+- Vite
+- Tailwind CSS
+- structure projet initialisée et prête pour évoluer vers une app desktop Tauri / Rust
+
+### Vérifications effectuées
+- installation des dépendances terminée
+- build de production validé
+- lint validé
+- serveur de développement lancé et accessible localement
+
+## Résultat visuel
+La maquette actuelle donne l’impression d’un launcher principal de jeux PC en plein écran, avec une identité visuelle proche de celle cherchée :
+- premium
+- minimaliste
+- immersif
+- orienté manette / téléviseur
+
+### Phase 2 – Application desktop, détection et lancement (12/11/2026)
+Le projet est maintenant une application Tauri 2 : l'interface React parle à un backend Rust.
+
+Commandes :
+- `npm run app:dev` : lance l'application desktop (bibliothèque réelle)
+- `npm run dev` : interface seule dans le navigateur, avec une bibliothèque de démo
+- `npm run app:build` : génère l'installeur Windows
+- `cargo test --manifest-path src-tauri/Cargo.toml` : tests du backend
+- `cargo test --manifest-path src-tauri/Cargo.toml -- --ignored --nocapture prints_detected_games` : affiche ce que le scan détecte sur la machine
+
+Architecture :
+- `src-tauri/src/scanners/` : détection (Steam, Epic, Xbox / Game Pass, Ubisoft Connect, EA) + dédoublonnage
+- `src-tauri/src/db.rs` : stockage SQLite (`%APPDATA%\com.gaminghub.launcher\library.db`)
+- `src-tauri/src/launcher.rs` : lancement (URI de plateforme ou exécutable), validation des chemins
+- `src-tauri/src/metadata.rs` : métadonnées Steam (description, éditeur, année, genres), mises en cache en base
+- `src-tauri/src/commands.rs` : API exposée à l'interface
+- `src/services/libraryService.ts` : seul point de contact UI ↔ backend (avec repli démo hors Tauri)
+- `src/hooks/useLibrary.ts`, `src/lib/gamePresentation.ts`, `src/types/game.ts` : état, catégories / artworks, types
+
+État des étapes :
+- Étape 2 (logique métier) : faite
+- Étape 3 (détection) : faite. Vérifiée sur cette machine pour Steam, Epic, Xbox et Ubisoft. Le scanner EA n'a pas pu être testé (aucun jeu EA installé)
+- Étape 4 (métadonnées) : partielle. Steam uniquement ; les jeux Epic / Xbox / Ubisoft / EA n'ont ni jaquette ni genre
+- Étape 5 (lancement) : codée (anti double lancement de 15 s, erreurs affichées dans le bandeau), mais aucun jeu n'a encore été lancé pour de vrai
+- Étape 6 : favoris, filtres par catégorie, tri par « joué récemment », ajout manuel d'un .exe : faits. Recherche et vue bibliothèque complète : à faire
+- Étape 7 (Tauri) : faite
+
+### Phase 3 – Refonte de l'interface façon accueil de console (12/11/2026)
+- rangée de tuiles en haut à gauche, le jeu actif agrandi et calé sur le 2e emplacement (la rangée glisse par `transform`)
+- visuel du jeu en plein écran avec fondu enchaîné, logo ou titre + description + bouton Jouer en bas à gauche
+- toute l'interface est en `rem`, la taille de base suit la fenêtre (`src/index.css`) : mêmes proportions de 1280×720 à la TV, aucun défilement
+- onglets de catégories (seules celles qui contiennent un jeu sont affichées), recherche (icône loupe, `/` ou Ctrl+F)
+- navigation clavier, molette et manette (`src/hooks/useGamepad.ts` : croix / stick, A pour jouer, Y pour favori)
+- interface passée en français
+
+### Visuels des jeux hors Steam (12/11/2026)
+- Epic : jaquettes officielles lues dans le cache local du launcher (`ProgramData\Epic\EpicGamesLauncher\Data\Catalog\catcache.bin`)
+- Xbox : logo et écran de démarrage embarqués dans le jeu, servis par le protocole asset de Tauri (limité aux dossiers `XboxGames`)
+- toutes plateformes : recherche du jeu par titre exact sur le Steam Store, qui donne visuels, description et genres quand il y existe (colonne `steam_appid`)
+- le nom doit correspondre exactement, à un suffixe d'édition d'une ou deux lettres près (« Rainbow Six Siege X » installé, « Rainbow Six Siege » sur Steam) ; un chiffre final n'est jamais toléré (ce serait une suite)
+- le bandeau de la fiche Steam (`header_url`) sert de visuel de secours : les jeux récents n'ont plus de jaquette à l'ancienne adresse (ex. Forza Horizon 6)
+- limite connue : un jeu absent de Steam n'a ni description ni genre (Fortnite, Valorant, Rocket League, Roblox ont une image mais restent hors catégories)
+- le schéma SQLite est versionné (`PRAGMA user_version`, voir `migrate` dans `db.rs`) ; monter la version relance la recherche de métadonnées pour tous les jeux
+
+### Temps de jeu et succès (12/11/2026)
+- Steam : temps de jeu, dernière session et succès lus dans les fichiers locaux du client (`scanners/steam_stats.rs`), pour le compte utilisé le plus récemment. Steam ne détaille qu'une partie des succès (les derniers débloqués et quelques verrouillés), mais donne le total exact
+- autres plateformes : aucune donnée locale. Le launcher mesure lui-même le temps (`tracker.rs`) en surveillant les processus du dossier du jeu après un lancement depuis l'application. Non testé en conditions réelles ; ne peut pas fonctionner pour un jeu dont le processus vit hors de son dossier d'installation (ex. Valorant, installé côté Riot)
+- pas de succès hors Steam (Xbox, Epic, Ubisoft exigent une connexion à leur compte en ligne)
+- affichage : temps de jeu sous le nom de la plateforme, bouton trophée « débloqués / total » qui ouvre un panneau latéral (`components/AchievementsPanel.tsx`)
+
+### Rockstar, Microsoft Store et AMD Adrenalin (12/11/2026)
+- Rockstar Games Launcher (`scanners/rockstar.rs`) : jeux lus dans `HKLM\SOFTWARE\WOW6432Node\Rockstar Games\<jeu>\InstallFolder`, lancés via `Play<Jeu>.exe` s'il existe (passe par le launcher Rockstar), sinon l'exécutable principal. Lancement non testé
+- Microsoft Store (`scanners/xbox.rs`) : tous les paquets dont la racine contient un MicrosoftGame.config (Among Us, Minecraft…), en plus du dossier `XboxGames`. Les paquets « coquille » (`*PlaceholderStub*.exe`) sont écartés. Visuels locaux servis depuis `WindowsApps` (scope ajouté dans `tauri.conf.json`)
+- AMD Software: Adrenalin (`scanners/amd.rs`) : `%LOCALAPPDATA%\AMD\CN\gmdb.blb` (JSON) donne pour chaque jeu le temps de jeu mesuré par le pilote, la dernière session et le FPS moyen, toutes plateformes confondues. Association par identifiant Steam / Ubisoft, chemin d'exécutable, paquet Store ou titre
+- temps de jeu affiché = le plus grand des trois compteurs (plateforme, AMD, launcher), jamais leur somme : ils mesurent les mêmes sessions
+- recherche Steam : les suffixes d'édition connus (« The Complete Edition », « Definitive Edition »…) sont tolérés (GTA IV)
+
+### Évolution « centre de contrôle » — Phase 1 : Game Center (12/11/2026)
+Cahier des charges en 4 phases (Game Center → Paramètres → Gestion système → Expérience avancée), une phase à la fois.
+
+Fait :
+- second écran sous l'accueil (molette, ↓, croix bas de la manette ; Échap / B pour remonter), fond assombri selon la profondeur de défilement, onglets ← / →
+- Vue d'ensemble : développeur, éditeur, genres, date de sortie, plateforme, taille sur le disque, version, dernier lancement, temps de jeu, dossier d'installation (bouton d'ouverture)
+- Actualités : annonces officielles Steam uniquement (`news.rs`, flux `steam_community_announcements`), cache SQLite 3 h, contenu en cache affiché si hors ligne
+- Mises à jour : version installée et date de dernière mise à jour (selon la plateforme), notes de patch repérées par l'étiquette `patchnotes` ou le titre, dépliables
+- Activité : temps de jeu, dernière session, lancements, FPS moyen, historique des sessions lancées depuis le Hub (table `sessions`, durée mesurée par `tracker.rs`), jeux récemment joués
+- tailles : fournies par Steam / Epic, sinon calculées en arrière-plan (`sizes.rs`)
+- schéma SQLite v6
+
+Limites connues :
+- pas d'actualités pour un jeu absent de Steam (Fortnite, Valorant, Rocket League, Minecraft, Roblox)
+- version et date de mise à jour : Steam (numéro de build), Epic, Xbox, Rockstar ; rien pour Ubisoft / EA ; date de mise à jour uniquement pour Steam
+- l'historique des sessions ne contient que les parties lancées depuis le Hub
+- Valorant : taille Epic de 0,1 Go (le jeu réel est installé par Riot ailleurs)
+- Médias (captures) et DLC : non faits, prévus plus tard
+
+### Phase 2 : Paramètres, Apparence, Profil (12/11/2026)
+- page Paramètres (engrenage) : catégories Profil, Apparence, Bibliothèque, Système, Confidentialité. Seules les catégories réellement fonctionnelles sont listées ; Stockage, Performances, Notifications, Audio, Manettes viendront avec leur phase
+- page Profil (avatar) : bannière, avatar et statut, pseudo, description, statistiques (jeux, temps total, favoris), jeu le plus joué, derniers jeux, favoris ; un clic sur un jeu y ramène
+- préférences et profil centralisés dans `src/settings/store.ts`, persistés dans la table SQLite `settings` (clés `preferences` et `profile`, JSON) ; stockage du navigateur en mode démo
+- images du profil copiées dans `%APPDATA%\com.gaminghub.launcher\profile\`, servies par le protocole asset
+- thème clair : toutes les couleurs d'`App.css` passent par des variables (`--ink`, `--paper`, `--surface`, `--fg`, `--bg`, `--accent`)
+- apparence : thème, couleur d'accent (8), fond (visuel / assombri / uni), animations (complètes / réduites / aucune), transitions, effets visuels, taille des jaquettes
+- bibliothèque : analyse au démarrage, ordre des jeux (dernière utilisation, nom, temps de jeu, date d'ajout), masquer un jeu sans le désinstaller (menu « ⋯ », colonne `hidden`, schéma v7) et liste pour le réafficher
+- confidentialité : dossier des données, effacement de l'historique des sessions, remise à zéro des statistiques du Hub (avec confirmation)
+- clavier / manette sur les pages : Échap / B pour revenir, ↑ / ↓ pour changer de catégorie
+
+### Phase 3 : Manette, Stockage, Performances, Notifications (12/11/2026)
+- molette : au-dessus de la rangée de jeux, elle fait défiler uniquement les jeux (écouteur `wheel` natif non passif) ; ailleurs, elle descend vers le Game Center
+- navigation spatiale (`src/lib/spatialNav.ts`) commune au clavier (flèches) et à la manette : toute l'interface est atteignable (barre du haut, rangée, actions, Game Center, pages, menus, panneaux, boîtes de dialogue). Zones prioritaires : dialogue > menu > panneau > page / accueil. On entre dans une barre d'onglets par l'onglet actif, sous la rangée on arrive sur « Jouer », un long contenu défile avant de sauter à l'élément suivant
+- manette (`src/hooks/useGamepad.ts`) : A valider, B retour (même chemin qu'Échap), Y favori, X options du jeu, LB / RB onglets de l'écran courant (catégories, sections du Game Center, catégories des Paramètres), Menu Paramètres, Affichage notifications, stick droit défilement
+- symboles de boutons (`PadGlyph.tsx`) : Xbox, PlayStation (dessinés en SVG) ou génériques, détectés via `Gamepad.id` (054c = Sony, 045e / XInput = Microsoft), forçables dans Paramètres › Manette ; barre d'aide contextuelle en bas à droite quand la manette est le dernier périphérique utilisé
+- catégories : Récents (joués depuis 30 jours), Simulation, Détente, Indé, MMO, Free-to-play, Accès anticipé, et une catégorie par plateforme ; onglets défilants. Les jeux sans fiche Steam (Valorant, Fortnite, Rocket League, Roblox, Minecraft) n'ont pas de genre : ils restent dans Jeux, Récents et leur plateforme
+- Stockage : disques (`sysinfo`), espace libre, part occupée par les jeux du Hub, jeux par disque triés par taille
+- Performances : processeur (total, par thread, fréquence), mémoire, carte graphique (charge et mémoire vidéo via les compteurs PDH « GPU Engine » / « GPU Adapter Memory », nom et VRAM depuis le registre), jeux en cours (processeur / mémoire), FPS moyens AMD. Températures : compteur « Thermal Zone Information » si présent (absent sur ce PC, donc masqué). Pas de FPS en direct (nécessiterait une injection)
+- notifications (table `notifications`, schéma v8) : nouveau jeu détecté, version installée changée, nouvelle annonce / note de patch Steam des favoris et jeux récents (table `news_seen`, la première vérification ne fait que mémoriser), fin de session ≥ 2 min. Cloche avec badge, panneau, tout marquer comme lu, effacer (avec confirmation), réglages par type et bannière
+
+### Correctifs lancement et visuels Microsoft Store (12/11/2026)
+- jeux hors Steam qui ne se lançaient pas quand le launcher de leur plateforme était fermé : `open` 5.4 passe par un PowerShell éphémère dont le `Start-Process` abandonne le démarrage du launcher (Epic) tout en renvoyant un succès. Les URI de lancement, liens et dossiers passent désormais par `explorer.exe` (`launcher::shell_open`), `open` en secours. `launch_game` ne bloque plus le thread principal
+- Epic : un jeu en cours de mise à jour (manifest déplacé dans `Manifests\Pending`, `bIsIncompleteInstall`) n'est plus considéré comme désinstallé, tant que son exécutable est sur le disque ; sa version installée est conservée jusqu'à la fin de la mise à jour
+- jeux Xbox / Microsoft Store absents de Steam : fiche du catalogue public du Store (`msstore.rs`, recherche par famille de paquet tirée de l'URI `shell:AppsFolder\…`) : jaquette (BoxArt), fond (SuperHeroArt), description, éditeur, développeur, date, genres. Schéma v9 : nouvelle recherche pour ces jeux (Minecraft ×2, Roblox)
+
+Plan des phases suivantes :
+- Phase 4 : collections (catégories manuelles, utiles pour les jeux sans genre), audio, raccourcis, démarrage avec Windows, « Reprendre votre partie »
+
+Reste à faire en priorité :
+- choix manuel du visuel / de la fiche pour les jeux non reconnus (ou source type SteamGridDB / IGDB, clé API à fournir)
+- clavier virtuel pour saisir du texte à la manette (recherche, pseudo)
+
+Démarrage avec Windows et accueil animé (12/11/2026) :
+- `startup.rs` : inscription dans `HKCU\…\CurrentVersion\Run` (valeur « Gaming Hub », `"<exe>" --autostart`), refusée en version de développement (elle a besoin du serveur Vite). Lancé avec `--autostart`, le Hub n'ouvre que la fenêtre « prompt » (392×172, sans bordure, au-dessus des autres, en bas à droite de la zone de travail) ; la fenêtre principale (`create: false` dans tauri.conf.json, créée par `open_main`) n'apparaît que sur « Oui », « Non » quitte l'application. Préférence `autostartPrompt` (lue par le backend au démarrage) pour ouvrir directement sans question. Bouton « Tester » dans Paramètres › Système
+- correctifs après essai de la version installée : « Oui » figeait la fenêtre (écran noir et carré blanc) car créer une fenêtre depuis une commande synchrone bloque sous Windows (WebView2) → `autostart_answer` / `test_autostart_prompt` asynchrones ; fond sombre des fenêtres dès leur création ; une seule instance (`tauri-plugin-single-instance`, une relance ramène la fenêtre existante) ; molette de la rangée qui ne marchait plus depuis l'animation d'accueil (écouteur attaché avant le montage de la rangée → ref callback)
+- désinstallation : Paramètres › Système › Désinstaller (confirmation), lance `uninstall.exe` posé par l'installateur NSIS puis ferme le Hub ; à défaut (dev, .msi), ouvre « Applications installées ». Hook NSIS (`src-tauri/windows/hooks.nsh`) qui retire l'entrée « Lancer avec Windows » à la désinstallation ; installateur en français
+- `WelcomeIntro.tsx` : avatar, « Bon retour, » et pseudo lettre par lettre, puis l'écran s'efface et la rangée de jeux (montée à ce moment-là) joue sa cascade. Passable par clic, touche ou bouton ; préférence `welcomeIntro`, ignorée si les animations sont désactivées
+
+Plein écran (12/11/2026) : réglage Paramètres › Apparence › Plein écran (préférence `fullscreen`, rétablie au démarrage), F11 pour basculer, réglage resynchronisé si la fenêtre quitte le plein écran autrement (`src/hooks/useFullscreen.ts`, permissions `core:window:allow-set-fullscreen` / `allow-is-fullscreen`).
+
+## Plan d'origine (référence)
+
+### Étape 2 – Intégration de la logique métier
+Mettre en place la structure du projet selon l’architecture demandée :
+- interface utilisateur
+- logique métier
+- détection de jeux
+- lancement de jeux
+- gestion des métadonnées / artworks
+- stockage local SQLite
+- configuration / paramètres
+
+### Étape 3 – Détection automatique des jeux
+Ajouter un système de scan des jeux installés depuis :
+- Steam
+- Epic Games
+- Ubisoft Connect
+- EA App
+- Xbox / Game Pass
+- jeux indépendants
+
+Objectifs :
+- identifier correctement les jeux
+- éviter les doublons
+- récupérer les chemins d’installation
+- associer chaque jeu à sa plateforme
+
+### Étape 4 – Métadonnées et artworks
+Mettre en place la récupération des infos :
+- nom du jeu
+- couverture
+- artwork panoramique
+- description
+- genre
+- éditeur
+- année de sortie
+
+Ajouter :
+- cache local
+- gestion des images
+- source de métadonnées configurable
+
+### Étape 5 – Lancement des jeux
+Implémenter le déclenchement des exécutables selon la plateforme :
+- Steam
+- Epic
+- Ubisoft
+- EA
+- Xbox / Game Pass
+- exécutables indépendants
+
+Ajouter :
+- validation des chemins
+- gestion d’erreurs
+- prévention des doubles lancements
+
+### Étape 6 – Bibliothèque + favoris + historique
+Créer les modules suivants :
+- bibliothèque complète
+- jeux récents
+- favoris
+- filtres catégories
+- tri et recherche
+
+### Étape 7 – Préparation à l’export desktop Tauri
+Préparer le projet pour passer en application Windows desktop avec Tauri 2 et Rust, en gardant une séparation claire entre :
+- UI React
+- logique de données
+- accès système
+- lancer de jeux
+
+## Priorité immédiate
+Tester le lancement réel sur chaque plateforme, puis compléter les métadonnées des jeux hors Steam : c'est ce qui manque le plus visuellement (cartes sans jaquette, catégories vides pour ces jeux).
+
+### Version 0.1.2 – Mises à jour des jeux et navigation horizontale (13/11/2026)
+- `src-tauri/src/updates.rs` : état des mises à jour lu localement (aucune requête réseau, aucun fichier modifié). Steam : `StateFlags`, `buildid` / `TargetBuildID`, octets téléchargés / installés de `appmanifest_*.acf`. Epic : seulement une mise à jour déjà prise en charge (`Manifests\Pending`, `bIsIncompleteInstall`). Xbox / Store, Ubisoft, EA, Rockstar, jeux manuels : « Vérification indisponible »
+- demande au launcher officiel (`request_game_update`) : Steam `steam://open/downloads`, Epic `com.epicgames.launcher://store/library`, Store `ms-windows-store://downloadsandupdates`, Ubisoft `uplay://`, EA / Rockstar via leur exécutable (registre). Une demande par version (10 min), une ouverture de launcher par minute, « Intervention nécessaire » si rien n'a démarré après 20 min. « Terminé » uniquement quand le manifest du launcher le confirme
+- table `update_state` (schéma v10) ; notifications `update` dédoublonnées par version (disponible, démarrée, terminée, échouée, fin de vague)
+- centre « Mises à jour » (icône dans la barre du haut, badge), filtres, Paramètres › Bibliothèque › Mises à jour (recherche manuelle, au démarrage, périodique, mise à jour automatique globale et par plateforme : Steam seulement)
+- navigation : rangées `[data-hscroll]` (catégories, sections du Game Center, filtres) parcourues dans l'ordre du document (corrige les derniers onglets inaccessibles au clavier), élément focalisé / actif centré, molette convertie en défilement horizontal ; rangée de jeux centrée sur le jeu actif en CSS (`container-type` + `cqw`)
+
+### Version 0.1.3 – Lancement Epic et jeu en cours (13/11/2026)
+- numéro de version tenu à jour à chaque changement, dans `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` et `package.json` (0.1.0 → 0.1.2 pour les mises à jour et la navigation, 0.1.3 ici)
+- correctif : Fortnite (et toute URI de lancement) ouvrait l'Explorateur de fichiers au lieu du jeu. `explorer.exe <uri>` ne transmet plus l'URI à son application sur les Windows 11 récents (build 26300) ; `launcher::shell_open` appelle désormais `ShellExecuteW` (API Windows officielle, `windows-sys`)
+- jeu en cours d'exécution : `get_running_games` (processus dans le dossier du jeu, lancé depuis le Hub ou non, rapporteurs de plantage ignorés), relevé toutes les 5 s quand la fenêtre est visible et juste après un lancement. « Jouer » devient « En cours d'exécution » (pastille verte) et un second lancement est refusé
+
+### Version 0.1.4 – Instant Replay intégré (14/11/2026)
+Remplace l'Instant Replay d'AMD Adrenalin, sans dépendre de lui. Module `src-tauri/src/replay/`, réglages dans Paramètres › Instant Replay.
+
+Architecture :
+- capture : FFmpeg `ddagrab` (Desktop Duplication, images gardées sur le GPU en textures D3D11) → encodeur matériel AMF `h264_amf` / `hevc_amf` (puce VCN) sans copie CPU ; flux MPEG-TS sur la sortie standard de FFmpeg
+- tampon circulaire **en mémoire** dans Rust (`ring.rs`) : le flux est rangé par GOP, une image clé par seconde. Rien n'est écrit sur le disque avant une sauvegarde (2 min à 35 Mb/s ≈ 525 Mo de RAM)
+- sauvegarde : copie des pointeurs des GOP voulus (début calé sur l'image clé précédente, ≤ 1 s de plus), puis remux `-c copy` vers MP4 par un pipe — aucun réencodage. On attend au plus 400 ms que l'image du moment de l'appui sorte de l'encodeur ; la copie s'arrête avant la dernière image incomplète
+- audio (`audio.rs`) : WASAPI en Rust, bouclage de la sortie par défaut + micro facultatif, convertis par Windows en 48 kHz stéréo. Chaque paquet est placé à sa position QPC ; silences et trous complétés. Vidéo et audio partagent la même origine T0 (horloge murale passée à FFmpeg dans `setpts`), donc pas de dérive due au pipe
+- chaîne de repli (`ffmpeg.rs::plans`) : AMF zéro copie → redimension GPU (`vpp_amf`, `scale_d3d11` si présents) → copie CPU + AMF → x264 logiciel. Le premier pipeline qui produit une image clé en moins de 10 s est retenu ; le libellé est affiché dans les Paramètres
+- déclencheurs (`input.rs`) : raccourci global `RegisterHotKey` (défaut Alt+F10, conflit signalé) et combinaison manette lue par XInput en arrière-plan (défaut View + RB)
+- notification (`toast.rs`) : petite fenêtre en haut à droite, `WS_EX_NOACTIVATE` (ne vole jamais le focus du jeu), `WDA_EXCLUDEFROMCAPTURE` (absente des clips suivants)
+- démarrage automatique quand un jeu de la bibliothèque tourne (relevé toutes les 3 s), arrêt ~9 s après sa fermeture ; relance automatique si FFmpeg s'arrête (changement de définition…), avec délai croissant
+- FFmpeg tué par Windows si le Hub se ferme (objet « job ») ; commandes Tauri asynchrones, aucun travail sur le fil principal
+- FFmpeg n'est pas fourni avec l'installeur : bouton « Installer FFmpeg » (build essentials gyan.dev, ~110 Mo, extrait avec `tar.exe` de Windows dans le dossier de données), ou `ffmpeg.exe` dans le PATH
+
+Mesures et vérification :
+- chaque clip est chronométré : appui → prise en compte, attente de la dernière image, assemblage, appui → fichier MP4 complet. Affiché dans la notification et dans Paramètres › Instant Replay, journalisé dans `replay-log.jsonl` (dossier de données)
+- chaque MP4 est relu en arrière-plan par ffprobe : première image clé, durées audio / vidéo, décalage de début audio / vidéo, cadence réelle
+
+Tests : `cargo test replay` (17 tests : découpage TS, PTS, coupe sur image clé et image complète, plafond mémoire, placement audio, raccourcis, pipelines).
+
+Non vérifié sur la machine : le pipeline complet n'a pas pu être exécuté pendant le développement (lancement de FFmpeg bloqué dans l'environnement de travail). Les options FFmpeg dont la syntaxe n'est pas garantie (`vpp_amf`, `scale_d3d11`) ont un repli automatique. À faire au premier essai : installer FFmpeg depuis les Paramètres, lancer un jeu, faire 3 clips (15 s, 1 min, 2 min) et relever les temps affichés.
+
+Limites connues :
+- plein écran exclusif « ancien » (DX9 / certains DX11) : Desktop Duplication peut ne rien voir ; le plein écran fenêtré et la plupart des jeux récents fonctionnent
+- manettes PlayStation : seulement via Steam Input ou DS4Windows (XInput)
+- capture de l'écran entier (pas d'une fenêtre) ; l'écran se choisit par numéro DXGI
+
+### Version 0.1.5 – Détection des jeux Xbox installés sur un autre disque (14/11/2026)
+- correctif : Minecraft for Windows (Bedrock) n'était pas reconnu comme « en cours », donc l'Instant Replay ne démarrait pas. Windows enregistre le jeu dans `C:\Program Files\WindowsApps\…` mais il s'exécute depuis le dossier choisi dans l'app Xbox (ici `D:\…\Minecraft for Windows\Content\Minecraft.Windows.exe`)
+- `tracker::Target::matches` : si le processus n'est pas dans le dossier enregistré, le nom de l'exécutable suffit, sauf pour les noms génériques (`game.exe`, `launcher.exe`, `javaw.exe`…). Vaut aussi pour le temps de jeu et l'indicateur « En cours d'exécution »
+- vérifié sur la machine pendant une partie : `prints_running_games` renvoie `xbox:Microsoft.MinecraftUWP`
+
+### Version 0.1.6 – Instant Replay : démarrage manuel, HEVC GPU, sauvegarde rapide (14/11/2026)
+Premier essai réel (Minecraft, 0.1.5) : 2 clips valides, son synchronisé (-1 ms), mais assemblage de 11,6 s et 14,8 s, un clip de 74 s pour 30 s demandées, 42 i/s, et l'enregistrement démarrait tout seul avec le jeu.
+
+Mesures faites sur la machine (RX 6650 XT, FFmpeg 9.0.2) et corrections :
+- **démarrage manuel par défaut** : mode « Manuel » (rien ne tourne tant qu'on ne l'active pas), raccourci Alt+F9 pour démarrer / arrêter (notification), bouton Démarrer / Arrêter dans les Paramètres. Les modes « Pendant les jeux » et « Toujours » restent proposés. Les réglages de la 0.1.4 sont migrés (`revision`)
+- **une seule image clé en 74 s** : AMF ignore `-g`. Ajout de `-force_key_frames expr:gte(t,n_forced*1)` et `-forced_idr 1` → une image clé par seconde (vérifié par ffprobe). Les clips ont la durée demandée et le tampon est de nouveau vidé. Garde-fou dans `ring.rs` : un GOP qui dépasse le plafond mémoire est abandonné
+- **42 i/s** : `h264_amf` refuse les textures D3D11 BGRA de la capture (« SubmitInput() failed with error 18 », `vpp_amf`, `scale_d3d11` et `hwmap=derive_device=amf` échouent aussi) ; l'app retombait sur la copie CPU (~45 i/s). `hevc_amf` les accepte : 59 i/s en 1440p60 sans copie CPU. **HEVC devient le format par défaut**
+- redimensionnement sur le GPU par `gfxcapture` (Windows Graphics Capture, `width` / `height`), vérifié en 1080p ; pipelines `vpp_amf` / `scale_d3d11` retirés
+- **assemblage lent** : FFmpeg lit un pipe ~10× plus lentement qu'un fichier sous Windows (20 s de vidéo : 1,6 s par pipe, 0,16 s depuis un fichier, dont 36 ms de travail réel). Le tampon est maintenant écrit dans un fichier temporaire (`replay-<pid>.ts`, dossier de données, supprimé ensuite) puis remuxé
+
+À mesurer au prochain essai : temps « appui → fichier prêt » affiché par le Hub avec ces corrections.
+
+### Version 0.1.7 – Instant Replay : cadence régulière (14/11/2026)
+Essai réel 0.1.6 (Minecraft, Alt+F10) : **appui → MP4 prêt en 389 ms** (prise en compte 1 ms, attente de la dernière image 143 ms, assemblage 245 ms ; 11,8 s en 0.1.5). Fichier valide, HEVC, une image clé par seconde, audio -10 ms.
+
+Défaut restant : 45,2 i/s. Analyse ffprobe du clip : 437 intervalles normaux (17 ms) mais 174 doublons (0 ms) et 274 trous (33–67 ms) — la capture reçoit ses images par à-coups quand le jeu occupe le GPU.
+- correctif : `-fps_mode cfr -r <fps>` au lieu de `passthrough`. Mesuré jeu lancé, 6 s : `passthrough` 57,2 i/s (27 doublons, 30 trous) ; `cfr` 60,0 i/s, 0 doublon, 0 trou
+- `gfxcapture` n'émet une image qu'au changement d'écran (4,5 i/s sur un écran fixe) : `cfr` complète aussi ce cas (redimensionnement 1080p / 720p)
+- limite : sous charge GPU maximale, une image manquée est remplacée par la précédente (cadence constante, mais mouvement moins fluide). Limiter les FPS du jeu un peu sous ceux de l'écran (ex. 160 sur un 165 Hz) laisse de la marge à la capture
+
+### Version 0.1.8 – Galerie des clips (14/11/2026)
+Page « Clips » (icône pellicule dans la barre du haut, ou Paramètres › Instant Replay › Galerie des clips) qui affiche toutes les vidéos du dossier des clips, y compris celles déposées à la main (anciens enregistrements AMD Adrenalin).
+- `src-tauri/src/replay/gallery.rs` : lecture du dossier et de ses sous-dossiers directs (mp4, mkv, mov, webm), nom du jeu déduit du sous-dossier ou du nom de fichier (formats Adrenalin `Jeu_2026.05.10-00.01` et Hub `Jeu 2026-11-14 01-49-25`), rapproché de la bibliothèque (titre, nom de l'exécutable, appid Steam) et d'une petite table de noms de processus (AC2 → Assetto Corsa Competizione, FiveM)
+- miniatures et informations (durée, définition, format) calculées par FFmpeg / ffprobe en arrière-plan, en priorité processeur basse, une vidéo à la fois, mises en cache dans `clip-thumbs` (dossier de données) ; mesuré : 0,54 s pour une vidéo de 20 Go en 1440p. La page se met à jour au fil du calcul et après chaque nouveau clip (événement `clips-updated`)
+- lecteur intégré (WebView2, protocole asset ouvert à l'exécution sur le dossier des clips seulement) : ←/→ ±5 s, Maj+←/→ vidéo précédente / suivante, Espace pause, Échap ou B ferme la vidéo puis la page. Si la lecture échoue : bouton « Ouvrir dans le lecteur de Windows ». Sur cette machine : 39 vidéos H.264 1440p, 1 HEVC ; extension HEVC de Windows installée
+- actions : lecteur Windows, afficher dans l'Explorateur, supprimer (corbeille de Windows, après confirmation). Les commandes refusent tout chemin hors du dossier des clips
+- filtres par jeu (nombre de vidéos), total : nombre, taille, durée
+- tests : `cargo test gallery` (dates retirées des noms, rapprochement avec la bibliothèque) ; `cargo test -- --ignored --nocapture prints_clip_labels` affiche les noms attribués au vrai dossier
+
+### Version 0.1.9 – Correctif du lecteur de la galerie (14/11/2026)
+- le lecteur s'affichait dans la page au lieu de couvrir la fenêtre : il défilait avec la grille, passait sous la barre du haut et ses boutons étaient cachés. Cause : `.page` a une animation d'entrée avec `transform`, ce qui fait d'elle le repère des éléments `position: fixed` qu'elle contient
+- le lecteur et la confirmation de suppression sont maintenant rendus par un portail React dans `.shell` (au-dessus de la barre du haut, thème conservé)
+- la vidéo est calée en absolu dans son cadre (`object-fit: contain`) : une vidéo 1440p ne peut plus pousser la barre des boutons hors de l'écran
+- le focus passe sur la vidéo à l'ouverture (clavier et manette n'agissent plus sur la grille derrière)
+
+### Version 0.1.10 – Gaming Hub Store : interface (étape 2 / 7) (14/11/2026)
+Module Store complet côté interface, sur un **catalogue de démonstration** (`src/data/storeDemo.ts`) : titres et visuels Steam réels, mais prix, réductions, notes, offres et historiques **fictifs**. Un badge « Données de démonstration » reste affiché tant que ce catalogue est utilisé. Les API seront branchées aux étapes suivantes sans toucher aux composants.
+
+Intégration (audit) :
+- entrée « Store » dans la barre du haut, vue `store` (`settingsSections.ts`) ; navigation spatiale existante réutilisée (`.store__nav` ajouté aux barres d'onglets, rangées `data-hscroll`), pas de système parallèle
+- nouveau dans `spatialNav.refineTarget` : un bloc `data-nav-entry="<sélecteur>"` s'ouvre toujours sur son action principale (mise en avant du Store → « Voir le jeu »)
+- manette : LB / RB sections, A ouvrir, Y wishlist du jeu focalisé (attribut `data-store-game`), B ferme la fiche puis le Store ; clavier : `/` ou Ctrl+F ouvre la recherche du Store
+- Instant Replay, clips, bibliothèque et paramètres non modifiés
+
+Fichiers :
+- `src/types/store.ts` : types indépendants des fournisseurs (jeu, prix, offre par édition, historique, requête, wishlist)
+- `src/services/storeService.ts` : interface `StoreService`, seule source de données des pages ; implémentation de démo (latence simulée, annulation par `AbortSignal`, wishlist en `localStorage`)
+- `src/hooks/useStore.ts` : requêtes avec cache mémoire (5 min, affichage immédiat puis rafraîchissement), annulation des requêtes obsolètes, `useDebounced` (300 ms), `useOnline`, wishlist partagée
+- `src/lib/storePresentation.ts` : formatage des prix (`Intl`, devise toujours affichée), recherche approximative (une faute par mot de 4 lettres, deux dès 8, lettres inversées tolérées), filtres et tris, association avec la bibliothèque (`findInLibrary` : identifiant Steam, sinon titre normalisé identique, jamais approximatif)
+- `src/components/store/` : `StorePage` (sections gardées montées : filtres, saisie et défilement conservés), `StoreHome` (mise en avant tournante + 8 carrousels, vides masqués), `StoreBrowse` (Découvrir par genre, Promotions, Recherche avec filtres), `StoreWishlist`, `StoreGamePage` (fiche, galerie, comparateur par édition, historique, configuration, avis attribués), `PriceHistory` (escalier, infobulle, vue tableau), `store.css`
+- états gérés : squelettes de chargement, aucun résultat, erreur, hors ligne, données en cache ; images en `loading="lazy"` avec repli dégradé + initiales ; pagination par lots de 24
+
+Vérifié : `npm run build` et `npm run lint` sans erreur ; rendu contrôlé par captures (Edge headless, 1920×1080) ; navigation clavier testée (entrée dans la mise en avant, carrousels, ouverture d'une fiche, retour sur la carte d'origine, recherche « eldn rign » → Elden Ring).
+
+Prochaines étapes (plan d'intégration) :
+- étape 3 – backend `src-tauri/src/store/` (`providers/catalog.rs`, `providers/prices.rs`, `search.rs`, `details.rs`, `deals.rs`, `wishlist.rs`, `cache.rs`) ; tables `store_games`, `store_offers`, `wishlist`, `price_alerts`, `store_cache` via `migrate` de `db.rs` (schéma v11) ; `storeService` passe sur `invoke` en mode desktop, la démo reste pour `npm run dev`
+- étape 4 – catalogue : API Steam Store (`appdetails`, `storesearch`, listes featured / specials, `cc=fr&l=french`)
+- étape 5 – prix : IsThereAnyDeal (clé API côté Rust uniquement, hors dépôt) et/ou CheapShark, à valider selon leurs conditions d'utilisation ; éditions jamais mélangées, aucune offre non vérifiée affichée
+- étape 6 – alertes de prix : vérification périodique dans le backend (respect des limites de fréquence), notifications via la table `notifications` existante
+- étape 7 – tests Rust, puis version 0.2.0
+
+### Version 0.1.11 – Store : backend Rust et catalogue Steam (étapes 3 et 4 / 7) (14/11/2026)
+Dans l'application, le Store affiche maintenant de **vraies données Steam** (France, euros, français). Le badge « Données de démonstration » disparaît ; la démo reste utilisée par `npm run dev` dans le navigateur.
+
+Backend `src-tauri/src/store/` :
+- `model.rs` : types normalisés, miroir de `src/types/store.ts`
+- `providers/steam.rs` : API JSON publiques du Steam Store, sans clé ni analyse de pages web — `featuredcategories` / `featured` (offres, nouveautés, meilleures ventes, prochaines sorties, à la une), `storesearch`, `appdetails` (fiche, éditions, configuration, Metacritic, recommandations) et `appdetails?filters=price_overview` (prix de 50 jeux en une requête)
+- `catalog.rs` : catalogue local (tous les jeux vus dans les listes, recherches et fiches), filtres, tris et recherche approximative portés en Rust
+- `cache.rs` : cache des réponses avec date d'expiration ; une entrée expirée sert de repli hors ligne (signalé à l'écran)
+- `wishlist.rs` : wishlist et prix cibles en base
+- commandes `store_home`, `store_facets`, `store_search`, `store_details`, `store_games`, `store_wishlist(_add/_remove/_set_target)`, toutes hors du fil principal ; le verrou de la base n'est jamais tenu pendant un appel réseau
+
+SQLite, schéma v11 (aucune table existante modifiée) : `store_games`, `store_offers` (clé boutique + édition), `wishlist`, `price_alerts`, `store_cache`.
+
+Règles appliquées :
+- DLC, bandes-son et matériel (Steam Deck, Steam Frame…) écartés grâce au type de la fiche, lue avant affichage (5 requêtes en parallèle)
+- jamais de prix inventé : un jeu « à 0 € » des listes reste sans prix tant que sa fiche ne dit pas qu'il est gratuit ; le prix d'origine des éditions n'est pas reconstitué
+- éditions séparées : Standard (`price_overview`) et autres éditions de la fiche (`package_groups`), chacune avec son lien
+- une offre qui n'est plus en vente est supprimée à la mise à jour suivante
+- bandes-annonces non affichées : Steam ne fournit plus que des flux HLS / DASH, que WebView2 ne lit pas directement
+- avis : note Metacritic et nombre de recommandations Steam, avec leur source (le point d'accès des avis Steam ne répond pas)
+- fiches complétées en arrière-plan à 1 fiche / 1,6 s (limite Steam ≈ 200 / 5 min) ; listes 30 min, fiches 12 h, recherches 1 h, prix de la wishlist 1 h
+- la wishlist gardée par le navigateur dans la version 0.1.10 est reprise une fois dans la base
+
+Interface : nouveaux champs `headerUrl` (repli des visuels : grand visuel → capture 1920×1080 → bandeau officiel), note sans score (`score: null`), configuration en paires ordonnées.
+
+Mesures (base vide, connexion réelle) : premier accueil 4,3 s (≈ 60 fiches lues), puis 0,4 s depuis le cache. Recherche « eldn rign » → ELDEN RING.
+
+Tests : `cargo test store` (dates françaises, éditions, configuration, prix jamais inventés, recherche approximative, filtres, fusion liste / fiche, remplacement des offres, wishlist) ; `cargo test -- --ignored --nocapture prints_live_store` fait le parcours complet sur le vrai Steam.
+
+Reste : étape 5 (comparateur multi-boutiques et historique via IsThereAnyDeal ; clé déjà en place dans `%APPDATA%\com.gaminghub.launcher\itad-key.txt`, vérifiée), étape 6 (alertes de prix et notifications), étape 7 (finition, 0.2.0).
+
+### Version 0.1.12 – Store : comparateur de prix multi-boutiques (étape 5 / 7) (14/11/2026)
+Prix de toutes les boutiques autorisées suivies par **IsThereAnyDeal** (API officielle v2, France, euros), en plus de Steam.
+
+- `src-tauri/src/store/providers/itad.rs` : correspondance Steam ↔ ITAD par lots (`/lookup/id/shop/61/v1`, `/lookup/shop/61/id/v1`), offres actuelles (`/games/prices/v3`), plus bas historique avec boutique et date (`/games/historylow/v1`), historique (`/games/history/v2`), promotions populaires (`/deals/v2?sort=-trending`, jeux seulement, sans contenu adulte)
+- clé API lue côté Rust uniquement : `%APPDATA%\com.gaminghub.launcher\itad-key.txt` ou variable `GAMINGHUB_ITAD_KEY`, relue à chaque usage ; jamais envoyée à l'interface, jamais dans une URL journalisée (les erreurs ne citent que le code de réponse). Sans clé : prix Steam seuls, rien ne casse
+- `src-tauri/src/store/prices.rs` : actualisation des offres (1 h), résumé « meilleur prix » (édition Standard uniquement), historique du meilleur prix sur 12 mois (12 h), promotions du moment (1 h), prix courants groupés pour la wishlist (Steam par lot puis toutes boutiques)
+- historique : ITAD ne renvoie que les changements de prix ; on demande 2 ans d'événements et on les rejoue boutique par boutique pour connaître l'état au début de la fenêtre de 12 mois, puis on garde le meilleur prix de chaque jour (`itad::best_price_series`, testé)
+- l'offre Steam vient toujours de l'API Steam (celle d'ITAD est écartée, pas de doublon) ; les autres éditions (Deluxe…) restent celles de la fiche Steam, séparées
+- un prix moins cher d'une autre boutique, vérifié depuis moins de 6 h, n'est pas écrasé par un prix Steam plus élevé venu d'une liste ; au-delà, le prix le plus récent l'emporte (`catalog::prefer_price`, testé)
+- accueil : « Meilleures promotions » vient d'ITAD (toutes boutiques, ordre de popularité) ; page Promotions : ~150 promotions toutes boutiques ajoutées au catalogue quand le jeu existe sur Steam
+- interface : attribution des sources sous le comparateur et l'historique (liens Steam / IsThereAnyDeal), liste d'offres repliée au-delà de 6 par édition, jeu offert (−100 %) affiché « Gratuit » et non « 0,00 € »
+
+Vérifié sur la vraie API (ELDEN RING, base en mémoire) : 14 boutiques pour l'édition Standard + 2 éditions Steam séparées, meilleur prix 52,61 € (WinGameStore) = prix affiché, plus bas historique 27,99 € (GameBillet, 03/01/2024), 9 points d'historique, fiche complète en 0,76 s ; 182 jeux en promotion dans le catalogue.
+
+Tests : 78 (`cargo test`), dont rejeu de l'historique, analyse des offres, choix de la meilleure offre sans mélanger les éditions, priorité des prix ; `cargo test -- --ignored --nocapture prints_live_store` pour le parcours réel.
+
+Reste : étape 6 (alertes de prix : vérification périodique et notifications), étape 7 (finition, 0.2.0).
+
+### Version 0.2.0 – Gaming Hub Store (étape 7 / 7, finition) (14/11/2026)
+Le Store est livré : découverte (accueil, Découvrir, Promotions, Recherche), fiches complètes, comparateur multi-boutiques, historique des prix et wishlist avec prix cibles, sur données réelles (Steam + IsThereAnyDeal) dans l'application et sur données de démonstration dans le navigateur.
+
+**Étape 6 (alertes de prix) reportée à la demande** : aucune vérification périodique ni notification. Les prix de la wishlist sont actualisés à chaque visite (au plus une fois par heure) et la wishlist signale les jeux dont le prix cible est atteint (badge, filtre, compteur). Les textes qui promettaient une notification ont été corrigés (« la wishlist signale… », « Retirer le prix cible », badge « Cible : … »). Ce qui est prêt pour plus tard : table `price_alerts` (colonnes `last_price`, `alerted_price`, `alerted_at`), `prices::refresh_current` (prix groupés Steam puis toutes boutiques), table `notifications` existante.
+
+Finition :
+- correctif `useStoreRequest` : après un « Réessayer », toutes les requêtes suivantes ignoraient le cache ; le rechargement forcé ne vaut plus que pour la clé concernée
+- vérifications : `npm run build`, `npm run lint` (0 avertissement), `cargo test` (78 tests, 0 échec), `cargo clippy` (0 avertissement sur tout le projet) ; rendu contrôlé par captures (fiche, comparateur, historique, wishlist)
+- non-régression : aucune table existante modifiée (schéma v11 n'ajoute que les tables du Store), Instant Replay, clips, bibliothèque, paramètres et navigation spatiale inchangés (seuls ajouts : `.store__nav` dans les barres d'onglets et la règle `data-nav-entry`)
+
+Limites connues :
+- catalogue limité aux jeux présents sur Steam (les exclusivités Epic, par exemple, n'ont pas de fiche) ; les promotions d'IsThereAnyDeal sans équivalent Steam sont ignorées
+- pas de bande-annonce (Steam ne fournit plus que des flux HLS / DASH) ; pas d'avis Steam détaillés (point d'accès muet), seulement Metacritic et le nombre de recommandations
+- premier chargement de l'accueil ≈ 4–5 s sur base vide (lecture des fiches pour écarter DLC et matériel), puis cache
+- à tester par l'utilisateur dans l'application installée (`npm run app:build`) : le parcours complet a été vérifié par test d'intégration réel, pas dans la fenêtre de l'application
+
+### Version 0.2.1 – Clavier virtuel manette et jeux connus dans le Store (14/11/2026)
+
+**Clavier virtuel** (`src/components/VirtualKeyboard.tsx`, `src/lib/textFields.ts`) :
+- A sur n'importe quel champ de texte (recherche de l'accueil et du Store, pseudo, description, prix min / max, prix cible) ouvre le clavier ; il écrit dans le vrai champ (événement `input` natif), donc la page réagit comme à une frappe (recherche différée, filtres)
+- dispositions : AZERTY + chiffres, accents (é è ê à ç œ « » …), symboles ; pavé numérique pour les champs `inputMode="decimal"` (prix)
+- manette : A touche, X effacer, Y espace, LB / RB curseur, LT majuscule (deux appuis : verrouillage), Menu valider (= Entrée dans le champ), B fermer ; barre d'aide dédiée
+- navigation spatiale existante : `.vkeyboard` devient la zone prioritaire de `navRoots` ; à l'ouverture le focus va sur « a » (« 5 » sur le pavé), à la fermeture il revient au champ ; le clavier se referme si la page change
+- clavier physique pendant l'ouverture : la frappe va dans le champ (les raccourcis comme `/` ne se déclenchent pas)
+- vérifié avec une manette Xbox simulée (Edge headless) : Store › Recherche, A, saisie « eld » par déplacements, LT, X, Menu → recherche lancée, focus sur Elden Ring ; B referme et rend le focus au champ
+
+**Store : jeux connus du moment** (`providers/steam.rs`) — nouveaux services publics du Steam Store (sans clé, ceux qu'utilise le site Steam lui-même) :
+- `IStoreQueryService/Query` trié par popularité : jeux sortis les plus en vue (« Tendances du moment » : Call of Duty: Modern Warfare 4, EA FC 27, AION 2, Football Manager 27…) et jeux à venir (« Les plus attendus » : Fable, METRO 2039, FINAL FANTASY VII REVELATION, Tomb Raider…)
+- « Sorties récentes à ne pas manquer » : les populaires sortis depuis moins de 120 jours (sans répéter ceux déjà visibles dans les tendances)
+- `IStoreTopSellersService/GetWeeklyTopSellers` : « Meilleures ventes » de la semaine en France
+- `ISteamChartsService/GetMostPlayedGames` + `IStoreBrowseService/GetItems` : « Les plus joués » (pic de joueurs)
+- ces services donnent le type (jeu / DLC / matériel : seuls les jeux sont gardés, sans lire la fiche), le prix en France (vérifié en euros, sinon pas de prix), la date exacte (une date vague « 2027 » n'est pas affichée) et les **visuels exacts** (jaquette `library_capsule`, grand visuel `library_hero`) : fini les jaquettes manquantes des jeux récents ; une adresse exacte n'est plus remplacée par une adresse reconstituée (`catalog::keep_exact_art`)
+- mise en avant : meilleures ventes, tendances et jeux attendus entrelacés (PUBG, AION 2, Dawn of War IV, CoD MW4, FF VII Revelation, Phantom Blade Zero)
+- les anciennes listes « à la une » / « nouveautés » de Steam (surtout de petits jeux) sont retirées ; les offres Steam restent le repli des promotions sans IsThereAnyDeal
+- accueil depuis le cache en 10 ms (plus de lecture de fiches pour filtrer DLC et matériel)
+
+Tests : 81 (`cargo test`), dont analyse des éléments du Store (matériel et DLC écartés, devise vérifiée, date vague ignorée, visuels exacts), entrelacement de la mise en avant.
+
+### Version 0.2.2 – Retour haptique de la manette (14/11/2026)
+Petites vibrations dans l'interface quand on navigue à la manette, désactivables et réglables dans **Paramètres › Manette › Vibrations** (activées par défaut, intensité « Moyenne »).
+
+- `src-tauri/src/haptics.rs` : commande `pad_rumble` → `XInputSetState` sur les 4 emplacements XInput (manettes Xbox ; PlayStation via Steam Input ou DS4Windows), arrêt programmé après la durée (≤ 400 ms) ; une impulsion remplace la précédente (compteur de génération : l'arrêt d'une ancienne ne coupe pas la nouvelle). Hors application (`npm run dev`) : API Gamepad `vibrationActuator.playEffect('dual-rumble')`
+- `src/lib/haptics.ts` : une impulsion par événement — déplacement (petit « tic », moteur aigu), bord atteint (petite secousse, moteur grave), validation / action (A, Y, X), retour (B), changement d'onglet (LB / RB, Menu, Affichage) ; 35 ms minimum entre deux impulsions
+- la navigation renvoie désormais son issue (`move`, `scroll`, `edge`) : pas de vibration quand le contenu défile, et une seule secousse quand on reste appuyé contre un bord (pas une par répétition du stick)
+- réglages : interrupteur, 5 intensités (très légère ×0,3 → maximale ×1) avec aperçu immédiat à chaque changement, bouton « Tester » (validation puis bord)
+- vérifié avec une manette Xbox simulée dont le moteur enregistre chaque impulsion : déplacement 0 / 22 % / 24 ms, bord 39 / 11 % / 70 ms une seule fois sur 10 répétitions puis de nouveau après une pause, A 24 / 39 % / 45 ms, RB et Menu 8 / 32 % / 32 ms, aperçus « Maximale » 35 / 55 % et « Très légère » 11 / 17 %, aucune impulsion une fois désactivé
+
+À vérifier avec une vraie manette dans l'application : le ressenti des intensités (les valeurs se règlent dans `PULSES`, `src/lib/haptics.ts`).
+
+### Version 0.2.3 – Retour haptique : correctif et diagnostic (14/11/2026)
+Premier essai : aucune vibration sur la manette Xbox ni sur la DualSense (PS5). Constats sur la machine : les deux manettes sont appairées en **Bluetooth** (« Xbox Wireless Controller » BLE, « DualSense Wireless Controller ») ; au moment du diagnostic, aucun emplacement XInput n'était connecté (code 1167). Une DualSense en Bluetooth n'est pas une manette XInput (sauf via DS4Windows / Steam Input, dont le pilote ViGEm est installé ici) : la commande XInput ne pouvait pas l'atteindre, et l'échec n'était signalé nulle part.
+- `pad_rumble` renvoie les emplacements XInput qui ont reçu la vibration ; s'il n'y en a aucun, l'interface passe par l'API Gamepad du moteur web (`vibrationActuator.playEffect('dual-rumble')`, essayée sur chaque manette connectée), qui pilote aussi certaines manettes Sony directement
+- Paramètres › Manette › Tester affiche le résultat : « manette XInput n° … », « envoyée à <nom de la manette> par le moteur de l'application », ou la raison de l'échec (manette éteinte, DualSense sans DS4Windows / Steam Input)
+- diagnostic machine : `cargo test --manifest-path src-tauri/Cargo.toml -- --ignored --nocapture xinput_diagnostic` liste les 4 emplacements XInput et fait vibrer 1 s ceux qui sont branchés
+
+### Version 0.2.4 – Vibrations de la manette PS5 (DualSense) en direct (14/11/2026)
+Précision de l'utilisateur : les deux manettes sont **branchées par câble**. Constat sur la machine : la DualSense est bien présente en USB (`VID_054C&PID_0CE6`, interface HID `MI_03`), mais ce n'est pas une manette XInput ; aucune manette Xbox n'apparaissait en USB au moment du test (aucun périphérique `VID_045E`, aucun emplacement XInput connecté : câble de charge seule, ou manette débranchée à ce moment-là).
+- `src-tauri/src/haptics/dualsense.rs` : vibrations de la DualSense (et DualSense Edge) par HID, sans DS4Windows ni Steam Input — recherche des interfaces HID (SetupAPI), ouverture de celle qui accepte des rapports de sortie, rapport USB `0x02` ou Bluetooth `0x31` (+ CRC32), drapeaux de « vibration compatible » des anciens et des récents micrologiciels (format du pilote Linux `hid-playstation`) ; voyants et barre lumineuse non modifiés ; poignées gardées ouvertes, nouvelle recherche au plus toutes les 2 s, réouverture si la manette est débranchée
+- `pad_rumble` agit à la fois sur les manettes XInput et les DualSense, et renvoie lesquelles ont reçu l'impulsion ; « Tester » l'affiche (« manette Xbox (XInput n° 1) », « manette DualSense (PS5) »)
+- fonctions de `windows-sys` déjà utilisé (modules SetupAPI, HID, fichiers, E/S activés) : aucune nouvelle dépendance
+- vérifié sur la machine : DualSense USB trouvée et ouverte (rapport de sortie de 48 octets), commande de vibration acceptée (`cargo test -- --ignored --nocapture dualsense_diagnostic`) ; tests de la mise en forme des rapports USB / Bluetooth et du CRC32
+
+### Version 0.2.5 – Game Performance Analyzer (14/11/2026)
+Nouvelle page **Performances** (icône jauge de la barre du haut, onglet « Performances » de la fiche de chaque jeu, Paramètres › Performances) : chaque jeu lancé depuis le Hub est mesuré pendant la partie, puis un rapport, un diagnostic et des recommandations graphiques sont générés à sa fermeture. Les six phases du cahier des charges sont en place ; tout reste sur le PC.
+
+**Architecture** (`src-tauri/src/perf/`, moteur indépendant de l'interface)
+- `mod.rs` : une analyse à la fois, dans son propre fil. Démarrée par `launch_game` (si « Analyse automatique » est activée) ou à la main (`perf_start` / `perf_stop`) ; attend le processus du jeu (même reconnaissance que `tracker`), un relevé par seconde (processus relevés une seconde sur deux), clôture ≈ 8 s après la disparition du jeu. Rien ne tourne quand aucun jeu n'est analysé ; PresentMon est rattaché à l'objet « job » du Hub (tué si le Hub se ferme). Événements `perf-state`, `perf-tick`, `perf-session-ended`
+- `presentmon.rs` + `frames.rs` : images par PresentMon (application console officielle d'Intel, ETW, aucune injection), CSV lu sur la sortie standard, colonnes repérées par leur nom (formats 1.x et 2.x). Chaîne d'échange principale seule, images hors focus et pauses > 10 s exclues des statistiques. PresentMon n'est **pas** embarqué : téléchargé depuis GitHub sur demande (Configuration PC). Windows réserve ETW au groupe « Utilisateurs du journal de performances » : bouton d'autorisation (UAC), sinon la session continue sans FPS et le dit
+- `adlx.rs` : AMD ADLX par appels directs à `amdadlx64.dll` (tables de fonctions C, positions tirées des en-têtes du SDK) : charge, température, point chaud, fréquence, puissance, VRAM. Sans ADLX : compteurs PDH de Windows (charge, VRAM) et le reste à `None`
+- `hardware.rs` : profil détecté, jamais codé en dur (processeur, carte de l'écran principal et pilote, RAM et sa fréquence par WMI, écran), enregistré dans `settings` (`hardware_profile`) et actualisable
+- `analysis.rs` : FPS moyens / min / max, 1 % et 0,1 % low, événements (chute de FPS, saccades, micro-freeze ≥ 100 ms, freeze ≥ 500 ms, freezes répétés, temps d'image irrégulier, saturation GPU / CPU / un cœur, VRAM ≥ 92 %, RAM ≥ 90 %, température, baisse de fréquence GPU), chacun avec heure, durée, gravité, mesures de l'instant, ce qui est **mesuré** (`detected`) et, séparément, une **hypothèse** quand les mesures en suggèrent une. Note de fluidité sur 100 (absente sans images mesurées), facteur limitant
+- `advisor.rs` : recommandations selon le facteur limitant et le matériel (jamais « tout au minimum » : planchers par réglage, textures conservées si la VRAM a de la marge). Fichier modifié seulement pour les jeux Unreal Engine (`[ScalabilityGroups]` de `GameUserSettings.ini`), sur validation, jeu fermé, après copie dans `perf-backups/` ; « Restaurer » remet la copie. Les autres jeux : instructions à appliquer dans le jeu
+- `store.rs` : tables `perf_sessions` (résumé en colonnes, rapport et courbes en JSON) et `perf_optimizations` (schéma 12)
+
+**Interface** (`src/components/perf/`, `src/types/perf.ts`, `src/services/perfService.ts`, `src/hooks/usePerf.ts`)
+- cinq sections (LB / RB) : Performance Live, Rapports, Optimisations, Historique (évolution, comparaison de deux sessions, effet de la dernière optimisation, jeux à problèmes), Configuration PC
+- graphiques SVG maison, un axe par graphique, curseur partagé, marqueurs d'événements ; couleurs de séries validées (daltonisme) pour les deux thèmes
+- mode démo (navigateur) : aucune donnée simulée, la page le dit
+- nouvelle préférence `perfAuto`, notification `performance` (« Rapports de performance »)
+
+**Au passage** : la carte graphique affichée était parfois une ancienne carte restée dans le registre (RX 7600 au lieu de la RX 6650 XT sur cette machine) ; `system.rs` et le profil choisissent désormais la carte de l'écran principal.
+
+**Vérifié** : 103 tests (`cargo test`), dont lecture des CSV PresentMon 1.x / 2.x, statistiques d'images, détection des événements sur sessions synthétiques, recommandations, réécriture du fichier Unreal, stockage. Sur la machine : `cargo test -- --ignored --nocapture adlx_live` (RX 6650 XT : charge, 47 °C, 21 W, VRAM) et `hardware_live` (5800X, 32 Go DDR4 3600, 2560 × 1440 à 165 Hz).
+
+**Non vérifié** : PresentMon n'a pas pu être exécuté pendant le développement et le compte n'est pas dans le groupe requis : la capture réelle des images, la boucle de session sur un vrai jeu et le rendu des écrans avec des données restent à valider en jouant. Limites connues : température du processeur indisponible sans pilote noyau (jamais estimée) ; réglage actuel du jeu connu uniquement pour les jeux Unreal ; certains jeux Unreal ignorent ou réécrivent `GameUserSettings.ini`.
+
+### Version 0.2.6 – Note de fluidité plus juste, temps de jeu corrigeable (15/11/2026)
+Retour de l'utilisateur : Fortnite, qui tourne autour de 300 FPS, obtenait 32/100 ; et les temps de jeu Epic affichés étaient loin du réel (83 h 49 pour Fortnite, 133 h 19 pour Rocket League).
+
+**Note de fluidité** — trois causes, constatées sur la session Fortnite enregistrée :
+- l'entrée en partie (≈ 5 s quasi figées) comptait comme une dizaine de freezes. `FrameStats` attend désormais 6 s avant de compter chaque seconde et écarte les **chargements** : sur 3 s, plus de la moitié du temps passée figée en au moins deux images longues (un freeze isolé, même long, reste un freeze), plus 2 s de marge de chaque côté. Le rapport l'indique (« Chargements écartés »)
+- PresentMon livre les images **par paquets** : une seconde en reçoit deux fois trop, la suivante aucune. Les FPS de chaque seconde sont maintenant calculés d'après la durée des images, plus d'après leur nombre (fausses chutes de FPS supprimées)
+- la note comparait le 1 % low à la moyenne : à 257 FPS de moyenne, un 1 % low à 54 coûtait 24 points. Elle juge maintenant des valeurs **absolues** (moyenne et 1 % low sous 60, freezes, chutes) ; une chute de FPS ne compte que si elle descend sous la fréquence de l'écran
+- les rapports déjà enregistrés sont mis à jour au démarrage (`perf_score_version`), accrocs situés dans un chargement retirés d'après les courbes : Fortnite 35 → 79, Assetto Corsa EVO 20 → 30 (le 1 % low d'origine, lui, ne peut pas être recalculé)
+
+**Temps de jeu** : Epic Games ne garde pas le temps de jeu sur le PC (vérifié : il l'affiche depuis ses serveurs ; le cache du launcher ne contient que le code de la page). Le Hub n'en voyait que la part mesurée par AMD Software (18 h 28 pour Fortnite) ou par lui-même. Nouveau : **Game Center › Activité › Corriger le temps de jeu** (heures, minutes ; utilisable au clavier virtuel). La valeur saisie sert de point de départ, puis le temps mesuré ensuite par le Hub, AMD Software ou la plateforme s'y ajoute (`manual_minutes` et points de référence, schéma 13) ; « Revenir au calcul automatique » annule. Le temps est affiché à la minute près (« 83 h 49 »).
+
+Vérifié : 107 tests, dont chargement écarté mais freeze isolé conservé, jeu à 300 FPS noté ≥ 95, temps corrigé qui continue de s'incrémenter (et survit à la remise à zéro des statistiques). Aperçu des nouvelles notes calculé sur une copie de la base (`cargo test --lib preview_rescore -- --ignored --nocapture`).
+
+### Version 0.2.7 – Vibrations plus fortes, Mods et outils (15/11/2026)
+**Vibrations** (`src/lib/haptics.ts`) : impulsions plus fortes et plus longues (déplacement 40 ms au lieu de 24, bord 100 ms, validation 65 ms), échelle d'intensité relevée (« Moyenne » ×0,8 au lieu de ×0,7) et plancher moteur : toute impulsion non nulle part de 22 % de puissance, en dessous un moteur de manette démarre à peine.
+
+**Mods et outils** — nouvelle page (icône pièce de puzzle de la barre du haut, LB / RB entre les outils), et raccourci « Ouvrir … / Gérer les mods » sur la fiche des jeux concernés. `src-tauri/src/mods.rs`, `src/components/mods/`.
+- détection sur le PC, sans chemin codé en dur : Content Manager par le lien `acmanager://` inscrit dans le registre ; BeamMP dans `%APPDATA%\BeamMP-Launcher` ; FiveM dans `%LOCALAPPDATA%\FiveM`, avec le dossier de GTA V lu dans `CitizenFX.ini` ; jeux rapprochés de la bibliothèque (Assetto Corsa, BeamNG.drive ; GTA V Legacy si présent)
+- **« Lancer avec … »** : le bouton Jouer d'Assetto Corsa ouvre Content Manager, celui de BeamNG.drive ouvre BeamMP (préférence `launchVia`, par jeu) ; temps de jeu et analyse des performances suivent toujours le processus du jeu
+- **Content Manager** : voitures et circuits installés (396 voitures dont 216 mods, 32 circuits dont 11 mods sur cette machine), filtre Mods / Officiels / Tout, recherche par nom, marque, pays ou auteur, configurations des circuits, dossier de chaque élément. Officiel = préfixe `ks_` ou liste des contenus Kunos d'origine ; fichiers `ui_*.json` mal formés lus de façon tolérante. Installation et suppression restent dans Content Manager
+- **BeamMP / BeamNG.drive** : mods du jeu lus dans `mods/db.json` (nom, origine — manuel, dépôt, serveur BeamMP —, type, taille, date) ; activation / désactivation écrite dans ce fichier, jeu fermé obligatoire, copie `db.json.gaminghub-backup` avant chaque écriture, prise en compte au lancement suivant ; mods de serveurs BeamMP non modifiables (gérés par BeamMP), nombre en cache
+- **FiveM** : serveurs enregistrés (préférence `fivemServers`) et « Rejoindre » direct (`FiveM.exe +connect`, adresse vérifiée : `ip:port`, nom d'hôte ou `cfx.re/join/…`, rien qui puisse passer pour une option) ; build et dossier de GTA V utilisés ; « Vider le cache » (cache, server-cache, server-cache-priv) après confirmation, FiveM fermé
+
+Vérifié : 111 tests, dont lecture des lignes de commande du registre, des `ui_*.json` mal formés, de `db.json` et bascule d'un mod (refusée pour un mod de serveur), validation des adresses FiveM. Sur la machine : `cargo test --lib mods_live -- --ignored --nocapture` détecte les trois outils et le contenu. Non vérifié en conditions réelles : ressenti des nouvelles vibrations, prise en compte par BeamNG.drive d'un mod désactivé depuis le Hub (le fichier ne contient aujourd'hui que BeamMP), connexion FiveM par `+connect`.
+
+### Version 0.2.8 – Rangée de l'accueil triée par dernier lancement (15/11/2026)
+L'ordre « Dernière utilisation » (`src/App.tsx`, `SORTERS.recent`) trie désormais lui-même par `lastPlayed` décroissant (jamais lancés à la fin, puis par nom) au lieu de dépendre de l'ordre renvoyé par la base : le jeu qu'on vient de lancer passe en tête de la rangée, et la sélection le suit. Ce tri s'applique quand Paramètres → « Ordre des jeux » vaut « Dernière utilisation » (la valeur par défaut).
+
+### Version 0.2.9 – Accueil remis sur « Dernière utilisation » (15/11/2026)
+La préférence d'ordre de la rangée est renommée `sort` → `homeOrder` (`src/settings/types.ts`) : l'ancienne valeur enregistrée (« Date d'ajout » sur cette machine) est ignorée et l'accueil repart sur « Dernière utilisation ». Le dernier jeu lancé passe donc en tête. Le choix reste modifiable dans Paramètres → Affichage → Ordre des jeux.
+
+### Version 0.2.10 – Personnalisation avancée et Dynamic Game Atmosphere (17/11/2026)
+Gaming Hub devient un environnement personnalisable : profil enrichi, thèmes, fonds d'écran, ambiance visuelle et sonore propre à chaque jeu, sons d'interface, presets. Tout est construit sur l'existant (store de paramètres, `Backdrop`, `ConfirmDialog`, contrôles, navigation spatiale) : aucune fonctionnalité retirée.
+
+**Architecture**
+- `src/settings/` : le store centralisé gère maintenant 5 clés persistées (liste blanche Rust `SETTING_KEYS`) : `preferences`, `profile`, `atmospheres` (réglages par jeu), `presets`, `palettes` (cache des couleurs extraites). Nouveaux champs ajoutés « à plat » (la fusion existante complète les anciennes sauvegardes) ; `backdrop: 'dimmed'` migre vers « visuel du jeu » avec luminosité 50 %. Export / import JSON, réinitialisation de la personnalisation seule
+- `src/customization/` : `themes.ts` (7 thèmes, variables CSS du shell, remplace `shellAppearance` d'`App.tsx`), `wallpapers.ts` (12 fonds générés en CSS, 4 catégories, 5 animés), `palette.ts` (extraction des couleurs dominantes), `atmosphere.ts` (fond, couleurs et son du jeu sélectionné), `avatars.ts`, `viewTransition.ts`
+- `src/audio/` : `engine.ts` (un seul `AudioContext`, bus effets / musique, réverbération partagée, limiteur, déblocage au premier geste), `sfx.ts` (14 sons × 5 packs, synthétisés puis pré-rendus en tampons ; priorités, écart minimal par son, 4 voix max), `music.ts` (8 ambiances originales générées en temps réel, fondu enchaîné de 2,5 s, fichiers importés via `<audio>`), `useAudio.ts` (chef d'orchestre et sons par délégation : un seul écouteur de clic et de focus pour toute l'interface)
+- `src-tauri/src/customization.rs` : `import_media` / `list_media` / `delete_media` (fonds et musiques copiés dans `%APPDATA%\com.gaminghub.launcher\wallpapers|audio`, ajoutés au scope asset), `read_image_bytes` (octets d'une image https ou locale autorisée, pour l'analyse des couleurs sans restriction d'origine), `export_config` / `import_config` (.json uniquement), `quit_app` (`AppHandle::exit`). Permission `core:window:allow-minimize`
+- CSS : rayons, flous, opacité des panneaux et couleur de sélection des feuilles existantes passent par des variables (`--radius-scale`, `--pill`, `--blur-scale`, `--panel-alpha`, `--select`, `--button`) ; nouvelles règles dans `src/components/custom/custom.css`. `--accent`, `--select`, `--glow-1/2`, `--bg` déclarées avec `@property` : les couleurs glissent d'un jeu à l'autre
+
+**Fonctionnalités**
+- Paramètres réorganisés : Profil, Apparence, Fonds d'écran, Dynamic Game Atmosphere, Audio et sons, Animations, Presets, puis les sections existantes (« Système » devient « Préférences générales »)
+- Profil : 8 avatars prédéfinis, photo importée, statut personnalisé (+ suggestions), couleur du profil (anneau, bannière). Page Profil : jeux installés, jeux dans la bibliothèque (masqués compris), heures jouées, dernier jeu lancé, clips enregistrés, favoris. **Quitter Gaming Hub** (Profil et Paramètres › Profil) : confirmation Annuler / Réduire / Quitter, son de fermeture, fermeture native Tauri
+- Apparence : 7 thèmes avec aperçu dessiné (Dark Gaming, PlayStation Inspired, Midnight Blue, Cyberpunk, AMOLED Black, Light Mode, Custom), couleurs principale / sélection / boutons, opacité des panneaux, verre, flou, arrondi, style de navigation (souligné, pastille, minimal), aperçu en direct ; changement de thème en fondu (View Transitions)
+- Fonds d'écran : source (jeu sélectionné, fond global, uni), bibliothèque de presets, import image / GIF / vidéo MP4-WEBM, liste et suppression des fonds importés, flou, luminosité, opacité, dégradé de lisibilité, fonds animés et profondeur
+- Dynamic Game Atmosphere : le fond change dès la sélection d'une jaquette (fondu + léger glissement dans le sens du déplacement, lent mouvement de caméra) ; accent, contours, lueurs et dégradés tirés du visuel (image réduite à 64×36, familles de teintes pondérées par saturation, mise en cache mémoire + SQLite, analyse différée de 180 ms et une à la fois) ; ambiance sonore déduite du jeu (titre, genres : course → électro automobile, horreur → sombre, Red Dead → western, God of War → nordique, Minecraft → calme…) et changée après 0,9 s de sélection stable. Interrupteur global ; comportement pendant une partie (tout garder / visuel seul / désactiver)
+- « ⋯ › Personnaliser l'ambiance » sur chaque jeu (et liste dans Paramètres) : activer / désactiver, plusieurs fonds (visuels du jeu dont `library_hero` Steam, presets, imports) avec alternance, couleurs auto ou imposée, ambiance (auto, aucune, 8 styles, fichier importé), volume, écoute, restauration automatique
+- Audio : sons d'interface, musique globale (selon le pack), volumes général / effets / musique / ambiances, 5 packs (Classic Gaming, PlayStation Inspired, Futuristic, Minimal, Cyberpunk), écoute de chaque son, réinitialisation. Musique coupée quand la fenêtre est masquée
+- Animations : complètes / réduites / désactivées, transitions, micro-interactions (survol, pression), effets visuels, fonds animés
+- Presets : 5 presets de départ (My Gaming Setup, Cyberpunk Mode, Midnight Mode, PlayStation Experience, Minimal Mode), créer, renommer, mettre à jour, supprimer, activer en un clic ; export / import de toute la configuration
+- Manette et clavier : curseurs réglables avec ←/→ (croix ou stick), flèches actives dans les fenêtres modales, B / Échap ferment les fenêtres
+
+**Vérifié** : `tsc`, `oxlint`, `vite build`, 113 tests Rust (dont 2 nouveaux). En mode démo dans Edge headless (piloté par le protocole DevTools) : rendu de chaque nouvelle section, changement de couleur d'accent selon la jaquette sélectionnée, fond par jeu, thème Cyberpunk + navigation pastille, page Profil et fenêtre Quitter, aucune erreur console ; rendu des 14 sons des 5 packs et enchaînement des 8 ambiances sans erreur ; extraction de palette sur une image de test.
+
+**Non vérifié** : rien n'a été écouté (environnement sans sortie audio) — le niveau et l'agrément des sons et ambiances sont à juger à l'oreille ; l'application desktop n'a pas été lancée : `quit_app`, la réduction, l'import de fichiers, la lecture des fonds vidéo et `read_image_bytes` sur les visuels Steam / Xbox réels restent à essayer ; navigation complète à la manette dans les nouvelles fenêtres non testée sur une vraie manette.

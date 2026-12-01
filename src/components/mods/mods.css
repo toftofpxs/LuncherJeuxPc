@@ -1,0 +1,122 @@
+/* Mods et outils : réutilise les cartes, pastilles et tuiles de perf.css. */
+
+.mods-tool__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 2rem;
+}
+
+.mods-tool__head .is-muted {
+  max-width: 50rem;
+  margin-top: 0.3rem;
+}
+
+.mods-tool__actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.mods-tool__facts {
+  max-width: none;
+}
+
+.mods-tool__facts dd {
+  word-break: break-all;
+}
+
+.mods-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem 1.2rem;
+}
+
+.mods-toolbar__divider {
+  flex: none;
+  width: 1px;
+  height: 1.6rem;
+  margin: 0 0.3rem;
+  align-self: center;
+  background: rgba(var(--ink), 0.18);
+}
+
+.mods-search,
+.mods-form input {
+  height: 2.5rem;
+  padding: 0 1rem;
+  border-radius: var(--pill, 99rem);
+  font: inherit;
+  font-size: 0.92rem;
+  color: var(--fg);
+  background: rgba(var(--ink), 0.08);
+  border: 1px solid rgba(var(--ink), 0.14);
+  user-select: text;
+}
+
+.mods-search {
+  flex: 1;
+  min-width: 16rem;
+  max-width: 28rem;
+}
+
+.mods-search:focus-visible,
+.mods-form input:focus-visible {
+  outline: 2px solid var(--select, var(--accent));
+  outline-offset: 1px;
+}
+
+.mods-list .sizes__title small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mods-list .chip {
+  margin-right: 0.3rem;
+}
+
+.mods-subtitle {
+  margin-top: 1.6rem;
+}
+
+.mods-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+
+.mods-form input:first-child {
+  width: 14rem;
+}
+
+.mods-form input:nth-child(2) {
+  flex: 1;
+  min-width: 18rem;
+}
+
+/* Accès rapide depuis la fiche d'un jeu (Game Center › Vue d'ensemble). */
+.mods-quick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  margin-top: 1.4rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: calc(1rem * var(--radius-scale, 1));
+  background: rgba(var(--ink), 0.06);
+  border: 1px solid rgba(var(--ink), 0.1);
+}
+
+.mods-quick p {
+  flex: 1;
+  min-width: 14rem;
+  font-size: 0.92rem;
+}
+
+.mods-quick strong {
+  display: block;
+}

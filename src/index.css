@@ -1,0 +1,27 @@
+@import 'tailwindcss';
+
+:root {
+  /* Base d'échelle de toute l'interface : 16px sur un écran 1920×1080, et
+     proportionnelle à la fenêtre ailleurs (limitée par la largeur ET la hauteur
+     pour que tout tienne à l'écran quel que soit le format). */
+  font-size: clamp(11px, min(0.8334vw, 1.4815vh), 32px);
+  font-family: 'Segoe UI Variable Display', 'Segoe UI', Inter, system-ui, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  color: #fff;
+  background-color: #05070c;
+  color-scheme: dark;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #05070c;
+}
