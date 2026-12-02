@@ -6,6 +6,9 @@
 .qm {
   --ink: 255, 255, 255;
   --surface: 20, 24, 34;
+  /* Fond des tuiles et contour de sélection (blanc, comme sur console). */
+  --tile: 24, 26, 33;
+  --qm-focus: #fff;
   --fg: #fff;
   --edge: 2.4rem;
   --qm-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -41,25 +44,14 @@
   opacity: 1;
 }
 
+/* Conteneur : panneau de la section au-dessus, barre d'icônes collée en bas. */
 .qm__panel {
   position: relative;
   z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  width: min(94vw, 112rem);
-  max-height: min(64vh, 46rem);
-  margin: 0 auto 3.2rem;
-  padding: 1.1rem 1.4rem 0.9rem;
-  border-radius: var(--qm-radius);
-  background:
-    linear-gradient(180deg, rgba(var(--ink), calc(0.05 + var(--glass-sheen, 0.08))) 0%, transparent 40%),
-    rgba(var(--surface), calc(0.82 * var(--panel-alpha, 1)));
-  border: 1px solid rgba(var(--ink), calc(var(--glass-edge, 0.12) + 0.02));
-  box-shadow:
-    0 2.4rem 5rem rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(calc(24px * var(--blur-scale, 1))) saturate(1.2);
+  gap: 1.1rem;
+  width: 100%;
   opacity: 0;
   transform: translateY(2.8rem) scale(0.985);
   transition:
@@ -84,28 +76,43 @@
   transform: none;
 }
 
-/* ---------- En-tête ---------- */
-
-.qm__header {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 1rem;
-  font-size: 0.95rem;
+/* Section active : des tuiles posées directement au-dessus de la barre,
+   sans panneau autour (sobre, façon console). */
+.qm__sheet {
+  display: flex;
+  flex-direction: column;
+  width: calc(100% - 2 * var(--edge));
+  max-width: 112rem;
+  max-height: min(58vh, 42rem);
+  margin: 0 auto;
 }
 
-.qm__who {
+/* ---------- Barre du bas (façon centre de contrôle) ---------- */
+
+.qm-dock {
+  --dock-bg: 3, 5, 12;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.7rem var(--edge) 1.1rem;
+  background: rgba(var(--dock-bg), 0.96);
+  border-top: 1px solid rgba(var(--ink), 0.06);
+  box-shadow: 0 -1.5rem 3rem rgba(0, 0, 0, 0.35);
+}
+
+.qm-dock__top {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
-  color: rgba(var(--ink), 0.85);
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 1.8rem;
 }
 
-.qm__title {
+.qm-dock__title {
   margin: 0;
-  font-size: 1.05rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-size: 1.25rem;
+  font-weight: 400;
+  color: rgba(var(--ink), 0.92);
 }
 
 .qm__status {
@@ -156,19 +163,19 @@
   display: flex;
   align-items: stretch;
   gap: 1rem;
-  min-height: 15rem;
+  min-height: 14rem;
 }
 
 .qm-card {
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
-  gap: 0.7rem;
+  gap: 0.8rem;
   min-width: 0;
-  padding: 1rem 1.1rem;
+  padding: 1.2rem 1.3rem;
   border-radius: var(--qm-card-radius);
-  background: rgba(var(--ink), 0.06);
-  border: 1px solid rgba(var(--ink), 0.06);
+  background: rgba(var(--tile), 0.97);
+  box-shadow: 0 1.2rem 2.6rem rgba(0, 0, 0, 0.45);
 }
 
 .qm-card--wide {
@@ -187,21 +194,28 @@
 .qm-card__header {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
-  color: rgba(var(--ink), 0.7);
+  gap: 0.7rem;
+  color: rgba(var(--ink), 0.62);
 }
 
 .qm-card__header h3 {
   margin: 0;
-  font-size: 0.92rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 0.95rem;
+  font-weight: 400;
 }
 
+/* Pictogramme dans un petit carré cerclé de blanc, en haut à gauche. */
 .qm-card__icon {
-  display: inline-flex;
-  font-size: 1.1rem;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 0.55rem;
+  font-size: 1.15rem;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 0 0 0.09rem rgba(255, 255, 255, 0.75);
 }
 
 .qm-card__aside {
@@ -283,9 +297,7 @@
 }
 
 .qm-actions--wide .qm-action__icon {
-  width: 3.2rem;
-  height: 3.2rem;
-  font-size: 1.5rem;
+  font-size: 1.8rem;
 }
 
 .qm-actions__note {
@@ -295,15 +307,16 @@
 .qm-action {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.55rem 1rem 0.55rem 0.6rem;
+  gap: 0.85rem;
+  padding: 0.85rem 1.1rem;
   border: 0;
   border-radius: calc(0.9rem * var(--radius-scale, 1));
   color: var(--fg);
   font: inherit;
-  font-size: 0.95rem;
+  font-size: 0.98rem;
   text-align: left;
-  background: rgba(var(--ink), 0.07);
+  background: rgba(var(--tile), 0.97);
+  box-shadow: 0 0.8rem 1.8rem rgba(0, 0, 0, 0.35);
   cursor: pointer;
   transition:
     background 0.15s ease,
@@ -314,24 +327,19 @@
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 2.4rem;
-  height: 2.4rem;
-  border-radius: 50%;
-  font-size: 1.15rem;
-  background: rgba(var(--ink), 0.1);
+  font-size: 1.3rem;
 }
 
-.qm-action:hover:not(:disabled),
-.qm-action:focus-visible,
-.qm[data-input='pad'] .qm-action:focus {
-  background: rgba(var(--ink), 0.16);
+.qm-action:hover:not(:disabled) {
+  background: rgba(var(--tile), 1);
 }
 
+/* Sélection : contour blanc détaché de la tuile, comme sur console. */
 .qm-action:focus-visible,
 .qm[data-input='pad'] .qm-action:focus,
 .qm[data-input='keys'] .qm-action:focus {
-  outline: 0.16rem solid var(--select, var(--accent));
-  outline-offset: 0.15rem;
+  outline: 0.18rem solid var(--qm-focus);
+  outline-offset: 0.2rem;
   transform: scale(1.02);
 }
 
@@ -340,30 +348,25 @@
   cursor: default;
 }
 
-.qm-action--accent .qm-action__icon {
-  color: var(--button-text, var(--bg));
-  background: var(--accent);
-}
-
 .qm-action--danger .qm-action__icon {
   color: #ff8d8d;
-  background: rgba(255, 90, 90, 0.16);
 }
 
 .qm-action[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--accent) 24%, transparent);
+  color: rgb(var(--tile));
+  background: #fff;
 }
 
 /* ---------- Focus clavier / manette (éléments génériques) ---------- */
 
 .qm:is([data-input='pad'], [data-input='keys']) :is(.qm-link, .qm-round, .qm-chip, .qm-recent__tile, .qm-list__button, .qm-range):focus,
 .qm :is(.qm-link, .qm-round, .qm-chip, .qm-recent__tile, .qm-list__button, .qm-range):focus-visible {
-  outline: 0.16rem solid var(--select, var(--accent));
-  outline-offset: 0.15rem;
+  outline: 0.18rem solid var(--qm-focus);
+  outline-offset: 0.18rem;
 }
 
 .qm[data-input='pad'] .dialog :focus {
-  outline: 0.16rem solid var(--select, var(--accent));
+  outline: 0.18rem solid var(--qm-focus);
   outline-offset: 0.2rem;
 }
 
@@ -375,20 +378,22 @@
   align-items: flex-end;
   gap: 1.3rem;
   flex: 2.4 1 0;
-  min-height: 15rem;
-  padding: 1.2rem;
+  min-height: 14rem;
+  padding: 1.3rem 1.4rem;
   overflow: hidden;
   border-radius: var(--qm-card-radius);
+  background-color: rgb(var(--tile));
   background-size: cover;
   background-position: center 30%;
+  box-shadow: 0 1.2rem 2.6rem rgba(0, 0, 0, 0.45);
 }
 
 .qm-now__shade {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.55) 55%, rgba(0, 0, 0, 0.2) 100%),
-    linear-gradient(0deg, rgba(0, 0, 0, 0.6), transparent 60%);
+    linear-gradient(0deg, rgba(10, 11, 16, 0.92) 0%, rgba(10, 11, 16, 0.55) 45%, rgba(10, 11, 16, 0.05) 100%),
+    linear-gradient(90deg, rgba(10, 11, 16, 0.45), transparent 60%);
 }
 
 .qm-now__cover {
@@ -412,16 +417,14 @@
 }
 
 .qm-now__eyebrow {
-  font-size: 0.8rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  opacity: 0.75;
+  font-size: 0.95rem;
+  color: rgba(255, 255, 255, 0.7);
 }
 
 .qm-now h2 {
   margin: 0;
-  font-size: 1.9rem;
-  font-weight: 600;
+  font-size: 1.8rem;
+  font-weight: 700;
   line-height: 1.15;
 }
 
@@ -471,7 +474,8 @@
 }
 
 .qm-chip.is-active {
-  background: color-mix(in srgb, var(--accent) 30%, transparent);
+  color: rgb(var(--tile));
+  background: #fff;
 }
 
 /* Derniers jeux (aucun jeu en cours). */
@@ -681,22 +685,46 @@
 /* ---------- Musique ---------- */
 
 .qm-player {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 1.5rem;
+  gap: 1.6rem;
   flex: 2.4 1 0;
-  padding: 1.1rem;
+  padding: 1.3rem;
+  overflow: hidden;
   border-radius: var(--qm-card-radius);
-  background: rgba(var(--ink), 0.06);
+  background: rgb(var(--tile));
+  box-shadow: 0 1.2rem 2.6rem rgba(0, 0, 0, 0.45);
+}
+
+/* Pochette agrandie et floutée en fond, assombrie pour la lisibilité. */
+.qm-player__backdrop {
+  position: absolute;
+  inset: -2rem;
+  background-size: cover;
+  background-position: center;
+  filter: blur(2.2rem) saturate(1.15);
+  opacity: 0.55;
+}
+
+.qm-player__backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(10, 11, 16, 0.35), rgba(10, 11, 16, 0.85) 70%);
+}
+
+.qm-player > :not(.qm-player__backdrop) {
+  position: relative;
 }
 
 .qm-player__art {
   display: grid;
   place-items: center;
   flex: none;
-  width: 11rem;
-  height: 11rem;
-  border-radius: 0.8rem;
+  width: 11.5rem;
+  height: 11.5rem;
+  border-radius: 0.7rem;
   font-size: 3rem;
   color: rgba(var(--ink), 0.4);
   background-color: rgba(var(--ink), 0.08);
@@ -714,17 +742,15 @@
 }
 
 .qm-player__source {
-  font-size: 0.8rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--accent-text, var(--accent));
+  font-size: 0.95rem;
+  color: rgba(var(--ink), 0.65);
 }
 
 .qm-player__title {
   margin: 0;
   overflow: hidden;
-  font-size: 1.6rem;
-  font-weight: 600;
+  font-size: 1.75rem;
+  font-weight: 700;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -767,7 +793,7 @@
   border-radius: 50%;
   color: var(--fg);
   font-size: 1.15rem;
-  background: rgba(var(--ink), 0.1);
+  background: rgba(var(--ink), 0.08);
   cursor: pointer;
   transition:
     background 0.15s ease,
@@ -784,15 +810,15 @@
 }
 
 .qm-round--main {
-  width: 3.8rem;
-  height: 3.8rem;
-  font-size: 1.4rem;
-  color: var(--button-text, var(--bg));
-  background: var(--button, var(--fg));
+  width: 3.6rem;
+  height: 3.6rem;
+  font-size: 1.35rem;
+  color: rgb(var(--tile));
+  background: #fff;
 }
 
 .qm-round--main:hover:not(:disabled) {
-  background: var(--button, var(--fg));
+  background: #fff;
   transform: scale(1.05);
 }
 
@@ -810,11 +836,11 @@
 .qm-range {
   --fill: 50%;
   width: 100%;
-  height: 0.4rem;
+  height: 0.3rem;
   margin: 0;
   border-radius: 99rem;
   appearance: none;
-  background: linear-gradient(90deg, var(--accent) var(--fill), rgba(var(--ink), 0.16) var(--fill));
+  background: linear-gradient(90deg, #fff var(--fill), rgba(var(--ink), 0.2) var(--fill));
   cursor: pointer;
 }
 
@@ -847,6 +873,44 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
   color: rgba(var(--ink), 0.75);
+}
+
+/* Tuile volume : grand pourcentage, libellé, curseur en bas. */
+.qm-volume-card {
+  justify-content: space-between;
+}
+
+.qm-volume__big {
+  margin-top: auto;
+  font-size: 3.2rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.qm-volume__big small {
+  margin-left: 0.1rem;
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+
+.qm-volume__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.qm-volume__text span {
+  font-size: 0.95rem;
+  color: rgba(var(--ink), 0.62);
+}
+
+.qm-volume__text strong {
+  overflow: hidden;
+  font-size: 1.15rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 /* ---------- Téléchargements ---------- */
@@ -949,7 +1013,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--accent);
+  background: #fff;
   transition: width 0.4s ease;
 }
 
@@ -989,89 +1053,113 @@
 
 .qm-nav {
   display: flex;
-  justify-content: center;
-  gap: 0.6rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid rgba(var(--ink), 0.08);
+  justify-content: space-between;
+  align-items: center;
+  max-width: 110rem;
+  width: 100%;
+  margin: 0 auto;
 }
 
 .qm-nav__item {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.2rem;
-  width: 6.4rem;
-  padding: 0.35rem 0 0.2rem;
+  display: grid;
+  place-items: center;
+  width: 4.6rem;
+  height: 4.6rem;
+  padding: 0;
   border: 0;
-  border-radius: 0.8rem;
-  color: rgba(var(--ink), 0.6);
+  color: #fff;
   font: inherit;
   background: none;
   cursor: pointer;
-  transition: color 0.15s ease;
 }
 
 .qm-nav__icon {
   display: grid;
   place-items: center;
-  width: 2.9rem;
-  height: 2.9rem;
+  width: 3.7rem;
+  height: 3.7rem;
   border-radius: 50%;
-  font-size: 1.35rem;
+  font-size: 1.75rem;
   transition:
     background 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease,
     transform 0.18s var(--qm-ease);
 }
 
-.qm-nav__label {
-  font-size: 0.75rem;
-  white-space: nowrap;
-  opacity: 0;
-  transform: translateY(-0.2rem);
-  transition:
-    opacity 0.15s ease,
-    transform 0.15s ease;
+/* Taille fixée : l'icône ne dépend pas de la police héritée. */
+.qm-nav__icon svg {
+  width: 1.85rem;
+  height: 1.85rem;
 }
 
-.qm-nav__item:hover,
-.qm-nav__item.is-active {
-  color: var(--fg);
+.qm-nav__icon--power svg {
+  stroke-width: 2.4;
 }
 
+.qm-nav__item:hover .qm-nav__icon {
+  background: rgba(var(--ink), 0.1);
+}
+
+/* Section ouverte, focus dans son contenu : léger repère. */
 .qm-nav__item.is-active .qm-nav__icon {
-  background: rgba(var(--ink), 0.14);
-}
-
-.qm-nav__item.is-active .qm-nav__label,
-.qm-nav__item:hover .qm-nav__label {
-  opacity: 1;
-  transform: none;
+  background: rgba(var(--ink), 0.16);
 }
 
 .qm-nav__item:focus {
   outline: none;
 }
 
+/* Icône sélectionnée : disque blanc, icône sombre, halo. */
 .qm-nav__item:focus .qm-nav__icon,
 .qm-nav__item:focus-visible .qm-nav__icon {
-  color: var(--button-text, var(--bg));
-  background: var(--select, var(--accent));
-  transform: scale(1.08);
+  color: rgb(var(--dock-bg));
+  background: #fff;
+  box-shadow: 0 0 0 0.28rem rgba(255, 255, 255, 0.22);
+  transform: scale(1.06);
 }
 
+/* Avatar du profil. */
+.qm-nav__icon--avatar .avatar {
+  width: 3rem;
+  height: 3rem;
+  box-shadow: none;
+}
+
+.qm-nav__icon--avatar .avatar__status {
+  width: 0.85rem;
+  height: 0.85rem;
+  min-width: 0;
+  min-height: 0;
+  box-shadow: 0 0 0 0.18rem rgb(var(--dock-bg));
+}
+
+.qm-nav__item:focus .qm-nav__icon--avatar .avatar__status {
+  box-shadow: 0 0 0 0.18rem #fff;
+}
+
+/* Compteur : pastille verte et nombre, en bas à droite de l'icône. */
 .qm-nav__badge {
   position: absolute;
-  top: 0.15rem;
-  left: calc(50% + 0.75rem);
-  min-width: 1.1rem;
-  height: 1.1rem;
-  padding: 0 0.25rem;
-  border-radius: 99rem;
+  right: -0.1rem;
+  bottom: 0.45rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
   color: #fff;
-  font-size: 0.66rem;
-  line-height: 1.1rem;
-  background: #e5484d;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.qm-nav__badge::before {
+  content: '';
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: #2fd86b;
 }
 
 /* ---------- Notification et aide manette ---------- */
@@ -1098,16 +1186,28 @@
   }
 }
 
+/* Aide manette en haut : la barre occupe le bas de l'écran. */
 .qm .hints {
   position: absolute;
-  bottom: 0.7rem;
+  top: 1.2rem;
+  bottom: auto;
 }
 
 /* Petites hauteurs d'écran : le panneau reste lisible. */
 @media (max-height: 720px) {
-  .qm__panel {
-    margin-bottom: 1.2rem;
-    max-height: 80vh;
+  .qm__sheet {
+    max-height: 62vh;
+  }
+
+  .qm-nav__item {
+    width: 3.8rem;
+    height: 3.8rem;
+  }
+
+  .qm-nav__icon {
+    width: 3.1rem;
+    height: 3.1rem;
+    font-size: 1.45rem;
   }
 
   .qm-section {

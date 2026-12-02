@@ -210,24 +210,28 @@ export function QuickMenu() {
       <div className="qm__scrim" onPointerDown={close} />
 
       <div className="qm__panel" role="dialog" aria-modal="true" aria-label="Menu rapide">
-        <header className="qm__header">
-          <div className="qm__who">
-            <Avatar profile={profile} size="small" />
-            <span>{profile.name || 'Joueur'}</span>
+        <div className="qm__sheet">
+          <div className="qm__content" key={`${section}-${openCount}`}>
+            <Section {...sectionProps} />
           </div>
-          <h1 className="qm__title">{label}</h1>
-          <div className="qm__status">
-            {opened?.exclusiveFullscreen && <span className="qm-pill qm-pill--warning">Plein écran exclusif</span>}
-            {!isDesktop && <span className="qm-pill">Mode démo</span>}
-            <time>{time}</time>
-          </div>
-        </header>
-
-        <div className="qm__content" key={`${section}-${openCount}`}>
-          <Section {...sectionProps} />
         </div>
 
-        <QuickMenuNavigation section={section} onSelect={selectSection} badges={badges} />
+        <div className="qm-dock">
+          <header className="qm-dock__top">
+            <h1 className="qm-dock__title">{label}</h1>
+            <div className="qm__status">
+              {opened?.exclusiveFullscreen && <span className="qm-pill qm-pill--warning">Plein écran exclusif</span>}
+              {!isDesktop && <span className="qm-pill">Mode démo</span>}
+              <time>{time}</time>
+            </div>
+          </header>
+          <QuickMenuNavigation
+            section={section}
+            onSelect={selectSection}
+            badges={badges}
+            avatar={<Avatar profile={profile} size="small" />}
+          />
+        </div>
       </div>
 
       {notice && (
