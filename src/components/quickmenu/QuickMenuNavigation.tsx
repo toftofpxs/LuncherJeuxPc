@@ -1,47 +1,91 @@
 import type { ReactNode } from 'react'
 import { QUICK_MENU_SECTIONS, type QuickMenuSection } from '../../types/quickMenu'
-import { DownloadsIcon, GamepadIcon, MusicIcon, PowerIcon, SlidersIcon, UserIcon } from './QuickMenuIcons'
+import { PowerIcon } from './QuickMenuIcons'
+
+/* Icônes pleines de la barre (plus lisibles de loin que les icônes au trait). */
+const solid = { width: '1em', height: '1em', viewBox: '0 0 24 24', fill: 'currentColor', 'aria-hidden': true } as const
+
+const GameSolid = () => (
+  <svg {...solid} fillRule="evenodd">
+    <path d="M7.5 7h9a4.8 4.8 0 0 1 4.7 5.7l-.8 3.9a2.3 2.3 0 0 1-3.9 1.2L14.6 16H9.4l-1.9 1.8a2.3 2.3 0 0 1-3.9-1.2l-.8-3.9A4.8 4.8 0 0 1 7.5 7Zm-.3 3.9h1.6v.8h.8v1.6h-.8v.8H7.2v-.8h-.8v-1.6h.8ZM14.6 11.5a.9.9 0 1 0 1.8 0a.9.9 0 1 0-1.8 0ZM16.1 13.5a.9.9 0 1 0 1.8 0a.9.9 0 1 0-1.8 0Z" />
+  </svg>
+)
+
+const MusicSolid = () => (
+  <svg {...solid}>
+    <path d="M9 4.8 20 3v12.5a2.8 2.8 0 1 1-2-2.7V7.4l-7 1.2v9a2.8 2.8 0 1 1-2-2.7Z" />
+  </svg>
+)
+
+const DownloadsSolid = () => (
+  <svg {...solid}>
+    <path d="M11 3h2v9.6l3.3-3.3 1.4 1.4-5.7 5.7-5.7-5.7 1.4-1.4 3.3 3.3ZM4 19h16v2H4Z" />
+  </svg>
+)
+
+const SettingsSolid = () => (
+  <svg {...solid}>
+    <path d="M3 6h9v2H3zM18 6h3v2h-3zM3 16h3v2H3zM12 16h9v2h-9z" />
+    <circle cx="15" cy="7" r="2.6" />
+    <circle cx="9" cy="17" r="2.6" />
+  </svg>
+)
+
+const ProfileSolid = () => (
+  <svg {...solid}>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4 20a8 8 0 0 1 16 0Z" />
+  </svg>
+)
 
 const ICONS: Record<QuickMenuSection, ReactNode> = {
-  game: <GamepadIcon />,
-  profile: <UserIcon />,
-  music: <MusicIcon />,
-  downloads: <DownloadsIcon />,
-  settings: <SlidersIcon />,
+  game: <GameSolid />,
+  profile: <ProfileSolid />,
+  music: <MusicSolid />,
+  downloads: <DownloadsSolid />,
+  settings: <SettingsSolid />,
   power: <PowerIcon />,
 }
 
 /**
- * Barre d'icônes en bas du menu. Comme sur console, se déplacer sur une
- * icône affiche sa section au-dessus ; ↑ entre dans la section.
+ * Barre d'icônes en bas de l'écran. Comme sur console, se déplacer sur une
+ * icône affiche sa section au-dessus ; ↑ entre dans la section. La section
+ * profil montre l'avatar du joueur.
  */
 export function QuickMenuNavigation({
   section,
   onSelect,
   badges,
+  avatar,
 }: {
   section: QuickMenuSection
   onSelect: (section: QuickMenuSection) => void
   badges: Partial<Record<QuickMenuSection, number>>
+  avatar?: ReactNode
 }) {
   return (
     <nav className="qm-nav" aria-label="Sections du menu rapide">
-      {QUICK_MENU_SECTIONS.map((item) => (
-        <button
-          key={item.id}
-          type="button"
-          className={`qm-nav__item ${item.id === section ? 'is-active' : ''}`}
-          aria-current={item.id === section ? 'true' : undefined}
-          aria-label={item.label}
-          data-qm-tab={item.id}
-          onFocus={() => onSelect(item.id)}
-          onClick={() => onSelect(item.id)}
-        >
-          <span className="qm-nav__icon">{ICONS[item.id]}</span>
-          {!!badges[item.id] && <span className="qm-nav__badge">{badges[item.id]! > 9 ? '9+' : badges[item.id]}</span>}
-          <span className="qm-nav__label">{item.label}</span>
-        </button>
-      ))}
+      {QUICK_MENU_SECTIONS.map((item) => {
+        const isAvatar = item.id === 'profile' && !!avatar
+        const count = badges[item.id]
+        return (
+          <button
+            key={item.id}
+            type="button"
+            className={`qm-nav__item ${item.id === section ? 'is-active' : ''}`}
+            aria-current={item.id === section ? 'true' : undefined}
+            aria-label={count ? `${item.label} (${count})` : item.label}
+            data-qm-tab={item.id}
+            onFocus={() => onSelect(item.id)}
+            onClick={() => onSelect(item.id)}
+          >
+            <span className={`qm-nav__icon ${isAvatar ? 'qm-nav__icon--avatar' : ''} qm-nav__icon--${item.id}`}>
+              {isAvatar ? avatar : ICONS[item.id]}
+            </span>
+            {!!count && <span className="qm-nav__badge">{count > 9 ? '9+' : count}</span>}
+          </button>
+        )
+      })}
     </nav>
   )
 }

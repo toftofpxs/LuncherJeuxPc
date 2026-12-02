@@ -32,6 +32,9 @@ export function QuickMenuMusic({ active }: SectionProps) {
   return (
     <div className="qm-section qm-music">
       <article className="qm-player">
+        {state.artwork && (
+          <div className="qm-player__backdrop" style={{ backgroundImage: `url("${state.artwork}")` }} aria-hidden="true" />
+        )}
         <div
           className={`qm-player__art ${state.artwork ? '' : 'is-empty'}`}
           style={state.artwork ? { backgroundImage: `url("${state.artwork}")` } : undefined}
@@ -100,25 +103,25 @@ export function QuickMenuMusic({ active }: SectionProps) {
         </div>
       </article>
 
-      <Card
-        title={player.volumeTarget === 'player' ? `Volume de ${state.player}` : 'Volume général'}
-        icon={<VolumeIcon />}
-        className="qm-card--narrow"
-      >
+      <Card icon={<VolumeIcon muted={player.volume === 0} />} className="qm-card--narrow qm-volume-card">
         {player.volume == null ? (
           <Empty title="Volume indisponible" />
         ) : (
-          <div className="qm-volume">
+          <>
+            <strong className="qm-volume__big">
+              {Math.round(player.volume)}
+              <small>%</small>
+            </strong>
+            <div className="qm-volume__text">
+              <span>Volume</span>
+              <strong>{player.volumeTarget === 'player' ? state.player : 'Général'}</strong>
+            </div>
             <VolumeSlider
               label={player.volumeTarget === 'player' ? `Volume de ${state.player}` : 'Volume général'}
               value={player.volume}
               onChange={(value) => void player.setVolume(value)}
             />
-            <span className="qm-volume__value">{Math.round(player.volume)}</span>
-          </div>
-        )}
-        {player.volumeTarget === 'master' && (
-          <p className="qm-hint">Le lecteur n’a pas de volume propre dans le mélangeur de Windows : c’est le volume général.</p>
+          </>
         )}
       </Card>
     </div>

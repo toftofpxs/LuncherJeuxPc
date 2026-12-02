@@ -63,10 +63,10 @@ export function Card({
 }) {
   return (
     <section className={`qm-card ${className}`}>
-      {title && (
+      {(title || icon) && (
         <header className="qm-card__header">
           {icon && <span className="qm-card__icon">{icon}</span>}
-          <h3>{title}</h3>
+          {title && <h3>{title}</h3>}
           {aside && <span className="qm-card__aside">{aside}</span>}
         </header>
       )}
