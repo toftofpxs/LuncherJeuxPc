@@ -80,9 +80,11 @@ import {
 } from './lib/gamePresentation'
 import { CENTER_TABS, type CenterTab } from './lib/centerTabs'
 import { SETTINGS_SECTIONS, type SettingsSection, type View } from './lib/settingsSections'
-import { getPreferences, loadSettings, usePreferences, useProfile } from './settings/store'
+import { getPreferences, loadSettings, updatePreferences, usePreferences, useProfile } from './settings/store'
 import type { Preferences } from './settings/types'
 import { isDesktop, libraryService } from './services/libraryService'
+import { quickMenuService } from './services/quickMenuService'
+import { GamepadIcon } from './components/quickmenu/QuickMenuIcons'
 import {
   CATEGORIES,
   CATEGORY_LABELS,
@@ -376,6 +378,43 @@ function App() {
     const next = depth > 0.5
     setInCenter((current) => (current === next ? current : next))
   }
+
+  // Quick Menu : « Accueil », « Paramètres », « Infos du jeu »… ramènent
+  // le Hub au premier plan sur la bonne page.
+  useEffect(() => {
+    const stop = quickMenuService.onNavigate((request) => {
+      if (request.action === 'toggle-fullscreen') {
+        updatePreferences({ fullscreen: !getPreferences().fullscreen })
+        return
+      }
+      setNotificationsOpen(false)
+      setAchievementsFor(null)
+      if (request.view === 'settings') {
+        const section = SETTINGS_SECTIONS.find((item) => item.id === request.section)?.id
+        openSettings(section)
+      } else if (request.view === 'home' && request.gameId) {
+        const gameId = request.gameId
+        setView('home')
+        setCategory('ALL')
+        setSelectedId(gameId)
+        if (request.section === 'options') {
+          scrollToTop()
+          setMenu('game')
+        } else {
+          setMenu(null)
+          setCenterTab('overview')
+          requestAnimationFrame(() => requestAnimationFrame(scrollToCenter))
+        }
+      } else if (request.view === 'home') {
+        setMenu(null)
+        setView('home')
+        scrollToTop()
+      } else if (request.view && ['updates', 'profile', 'performance'].includes(request.view)) {
+        setView(request.view as View)
+      }
+    })
+    return () => void stop.then((unlisten) => unlisten())
+  }, [openSettings, scrollToCenter, scrollToTop])
 
   // Ferme les menus au clic en dehors (remplace l'ancien calque invisible).
   useEffect(() => {
@@ -1242,6 +1281,16 @@ function App() {
             {notifications.unread > 0 && (
               <span className="bell__badge">{notifications.unread > 99 ? '99+' : notifications.unread}</span>
             )}
+          </button>
+
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Menu rapide"
+            title="Menu rapide (touche PS / Xbox)"
+            onClick={() => void quickMenuService.toggle().catch((error) => library.showNotice(String(error)))}
+          >
+            <GamepadIcon />
           </button>
 
           <button

@@ -150,6 +150,14 @@ function starterPresets(): Preset[] {
 
 let loading: Promise<void> | null = null
 
+/** Relit les réglages enregistrés : une autre fenêtre (le Quick Menu) suit
+ * ainsi les changements faits dans la fenêtre principale. Lecture seule :
+ * rien n'est réécrit. */
+export function reloadSettings(): Promise<void> {
+  loading = null
+  return loadSettings()
+}
+
 export function loadSettings(): Promise<void> {
   loading ??= Promise.all(
     (['preferences', 'profile', 'atmospheres', 'presets'] as const).map((key) => settingsService.get(key).catch(() => null)),

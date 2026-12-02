@@ -8,6 +8,7 @@
 //! - `store`    : Gaming Hub Store (catalogue, prix, wishlist)
 //! - `haptics`  : retour haptique de la manette dans l'interface (XInput)
 //! - `perf`     : Game Performance Analyzer (collecte, analyse, recommandations)
+//! - `quickmenu`: Quick Menu (touche PS / Xbox, raccourci), par-dessus les jeux
 //! - `commands` : API exposée à l'interface React
 
 mod commands;
@@ -23,6 +24,7 @@ mod msstore;
 mod news;
 mod notifications;
 mod perf;
+mod quickmenu;
 pub(crate) mod replay;
 mod scanners;
 mod sizes;
@@ -80,6 +82,8 @@ pub fn run() {
             // Instant Replay : fils de capture, raccourci et manette.
             replay::init(app.handle());
             perf::init(app.handle());
+            // Quick Menu : raccourci, manettes, fenêtre préparée.
+            quickmenu::init(app.handle());
             // Ouverture de session Windows : d'abord la petite question.
             let ask = startup::launched_at_login()
                 && startup::should_ask(&app.state::<AppState>().db.lock().unwrap());
@@ -181,6 +185,25 @@ pub fn run() {
             perf::perf_restore_optimization,
             perf::perf_ignore_advice,
             perf::perf_optimizations,
+            quickmenu::quick_menu_context,
+            quickmenu::quick_menu_status,
+            quickmenu::get_quick_menu_config,
+            quickmenu::set_quick_menu_config,
+            quickmenu::quick_menu_set_section,
+            quickmenu::quick_menu_toggle,
+            quickmenu::quick_menu_close,
+            quickmenu::quick_menu_focus_game,
+            quickmenu::quick_menu_close_game,
+            quickmenu::quick_menu_hub,
+            quickmenu::quick_menu_open_system,
+            quickmenu::quick_menu_media,
+            quickmenu::quick_menu_media_control,
+            quickmenu::quick_menu_audio,
+            quickmenu::quick_menu_set_volume,
+            quickmenu::quick_menu_power,
+            quickmenu::quick_menu_set_power,
+            quickmenu::quick_menu_devices,
+            quickmenu::quick_menu_downloads,
         ])
         .run(tauri::generate_context!())
         .expect("erreur au démarrage de Gaming Hub");

@@ -97,6 +97,32 @@ pub(crate) const HELPERS: [&str; 4] = ["CrashReportClient.exe", "UnityCrashHandl
 /// Jeux de la bibliothèque dont un processus tourne, qu'ils aient été lancés
 /// depuis le Hub ou non.
 pub fn running_ids(games: &[Game]) -> Vec<String> {
+    running_processes(games).into_iter().map(|running| running.id).collect()
+}
+
+/// Processus d'un jeu en cours (Quick Menu : durée de session, fenêtre,
+/// fermeture, volume).
+#[derive(Debug, Clone)]
+pub struct RunningGame {
+    pub id: String,
+    /// (pid, démarrage en secondes Unix).
+    pub processes: Vec<(u32, u64)>,
+}
+
+impl RunningGame {
+    /// Démarrage du plus ancien processus du jeu.
+    pub fn started_at(&self) -> Option<u64> {
+        self.processes.iter().map(|(_, start)| *start).filter(|start| *start > 0).min()
+    }
+
+    pub fn pids(&self) -> Vec<u32> {
+        self.processes.iter().map(|(pid, _)| *pid).collect()
+    }
+}
+
+/// Même reconnaissance que `running_ids`, avec les processus de chaque jeu,
+/// dans l'ordre de la bibliothèque.
+pub fn running_processes(games: &[Game]) -> Vec<RunningGame> {
     use sysinfo::{ProcessRefreshKind, UpdateKind};
     let mut guard = PROCESSES.lock().unwrap();
     let system = guard.get_or_insert_with(System::new);
@@ -111,20 +137,25 @@ pub fn running_ids(games: &[Game]) -> Vec<String> {
         .map(|game| (game, Target::of(game)))
         .filter(|(_, target)| !target.is_empty() && target.install_dir.as_deref().is_none_or(|dir| dir.len() > 4))
         .collect();
-    let mut running = Vec::new();
-    for process in system.processes().values() {
+    let mut found: Vec<Vec<(u32, u64)>> = vec![Vec::new(); targets.len()];
+    for (pid, process) in system.processes() {
         let name = process.name().to_string_lossy();
         // Rapporteurs de plantage : ils survivent parfois au jeu.
         if HELPERS.iter().any(|helper| name.eq_ignore_ascii_case(helper)) {
             continue;
         }
-        for (game, target) in &targets {
-            if !running.contains(&game.id) && target.matches(process.exe(), &name) {
-                running.push(game.id.clone());
+        for (index, (_, target)) in targets.iter().enumerate() {
+            if target.matches(process.exe(), &name) {
+                found[index].push((pid.as_u32(), process.start_time()));
             }
         }
     }
-    running
+    targets
+        .iter()
+        .zip(found)
+        .filter(|(_, processes)| !processes.is_empty())
+        .map(|((game, _), processes)| RunningGame { id: game.id.clone(), processes })
+        .collect()
 }
 
 /// Ce qui permet de reconnaître les processus d'un jeu.

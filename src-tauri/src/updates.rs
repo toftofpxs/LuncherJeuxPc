@@ -210,6 +210,43 @@ fn steam_manifest(game: &Game) -> Option<PathBuf> {
     Some(steamapps.join(format!("appmanifest_{}.acf", game.platform_id)))
 }
 
+/// Octets d'un transfert Steam tels que le manifest les publie.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct SteamTransfer {
+    pub downloaded: u64,
+    pub to_download: u64,
+    pub staged: u64,
+    pub to_stage: u64,
+}
+
+pub(crate) fn steam_transfer_of(content: &str) -> SteamTransfer {
+    let mut values: HashMap<String, u64> = HashMap::new();
+    for line in content.lines() {
+        let tokens = quoted_tokens(line);
+        if tokens.len() == 2 {
+            if let Ok(number) = tokens[1].parse::<u64>() {
+                values.entry(tokens[0].to_ascii_lowercase()).or_insert(number);
+            }
+        }
+    }
+    let get = |key: &str| values.get(key).copied().unwrap_or(0);
+    SteamTransfer {
+        downloaded: get("bytesdownloaded"),
+        to_download: get("bytestodownload"),
+        staged: get("bytesstaged"),
+        to_stage: get("bytestostage"),
+    }
+}
+
+/// Quick Menu : octets du téléchargement en cours d'un jeu Steam.
+pub(crate) fn steam_transfer(game: &Game) -> Option<SteamTransfer> {
+    if game.platform != "steam" {
+        return None;
+    }
+    let content = fs::read_to_string(steam_manifest(game)?).ok()?;
+    Some(steam_transfer_of(&content))
+}
+
 fn epic_manifests_dir() -> PathBuf {
     std::env::var_os("PROGRAMDATA")
         .map(PathBuf::from)

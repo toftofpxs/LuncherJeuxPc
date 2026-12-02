@@ -20,6 +20,7 @@ import { WallpaperSettings } from './custom/WallpaperSettings'
 import { Button, Group, Segmented, SettingRow, Toggle } from './Controls'
 import { FolderIcon } from './Icons'
 import { ReplaySettings } from './ReplaySettings'
+import { QuickMenuConfig } from './quickmenu/QuickMenuConfig'
 import { checkUpdates, summarize, useUpdates } from '../hooks/useUpdates'
 import { AUTO_UPDATE_PLATFORMS, LAUNCHER_NAMES } from '../types/updates'
 import {
@@ -183,6 +184,7 @@ export function SettingsPage(props: Props) {
         {section === 'notifications' && (
           <NotificationSettings confirm={setConfirmation} onClear={props.onClearNotifications} />
         )}
+        {section === 'quickmenu' && <QuickMenuConfig onNotice={props.onNotice} />}
         {section === 'controller' && <ControllerSettings />}
         {section === 'system' && <SystemSettings confirm={setConfirmation} onNotice={props.onNotice} />}
         {section === 'privacy' && <PrivacySettings {...props} confirm={setConfirmation} />}
