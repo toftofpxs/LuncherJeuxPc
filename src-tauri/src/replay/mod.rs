@@ -13,7 +13,7 @@
 mod audio;
 pub(crate) mod ffmpeg;
 pub mod gallery;
-mod input;
+pub(crate) mod input;
 mod ring;
 mod toast;
 

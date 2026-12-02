@@ -63,7 +63,7 @@ function keyName(code: string): string | null {
 }
 
 /** Bouton qui enregistre la prochaine combinaison de touches. */
-function HotkeyInput({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+export function HotkeyInput({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const [listening, setListening] = useState(false)
 
   useEffect(() => {

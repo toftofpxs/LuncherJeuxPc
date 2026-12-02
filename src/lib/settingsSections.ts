@@ -10,6 +10,7 @@ export const SETTINGS_SECTIONS = [
   { id: 'presets', label: 'Presets', hint: 'Configurations, export, import' },
   { id: 'library', label: 'Bibliothèque', hint: 'Analyse, mises à jour, jeux masqués' },
   { id: 'replay', label: 'Instant Replay', hint: 'Clips rétroactifs, raccourci, qualité' },
+  { id: 'quickmenu', label: 'Quick Menu', hint: 'Touche PS / Xbox, raccourci, affichage' },
   { id: 'storage', label: 'Stockage', hint: 'Disques, espace, taille des jeux' },
   { id: 'performance', label: 'Performances', hint: 'Processeur, mémoire, GPU en direct' },
   { id: 'notifications', label: 'Notifications', hint: 'Types d’alertes, bannières' },

@@ -1,7 +1,7 @@
 {
   "identifier": "default",
   "description": "Permissions de la fenêtre principale",
-  "windows": ["main", "prompt", "replay-toast"],
+  "windows": ["main", "prompt", "replay-toast", "quick-menu"],
   "permissions": [
     "core:default",
     "dialog:default",
