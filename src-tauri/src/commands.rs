@@ -26,9 +26,19 @@ pub fn get_games(state: State<'_, AppState>) -> AppResult<Vec<Game>> {
 /// Exécutée hors du thread principal : le scan lit le disque et le registre.
 #[tauri::command(async)]
 pub fn scan_library(app: AppHandle, state: State<'_, AppState>) -> AppResult<Vec<Game>> {
-    let detected = scanners::scan_all();
+    let mut detected = scanners::scan_all();
     let games = {
         let mut conn = state.db.lock().unwrap();
+        // Un jeu ajouté à la main n'est pas repris une seconde fois depuis
+        // la liste du logiciel de la carte graphique.
+        let custom: Vec<Game> = db::list_games(&conn)?.into_iter().filter(|game| game.platform == "custom").collect();
+        detected.retain(|found| {
+            found.platform != crate::models::Platform::Other
+                || !custom.iter().any(|game| {
+                    scanners::normalize_title(&game.title) == found.platform_id
+                        || game.install_path.as_deref().map(Path::new) == found.install_path.as_deref()
+                })
+        });
         let changes = db::sync_detected(&mut conn, &detected)?;
         notifications::library_changed(&app, &conn, &changes);
         for (appid, stats) in scanners::steam_stats() {

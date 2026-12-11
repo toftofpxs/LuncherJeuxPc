@@ -37,7 +37,7 @@ export type LiveSession = {
   waiting: boolean
   fpsStatus: FpsStatus
   fpsDetail: string | null
-  gpuSource: 'adlx' | 'pdh' | 'none'
+  gpuSource: 'adlx' | 'nvml' | 'pdh' | 'none'
   freezes: number
   stutters: number
   samples: PerfSample[]
@@ -161,7 +161,7 @@ export type PerfReport = {
   diagnosis: string
   limiter: Limiter
   background: { name: string; cpu: number; memoryMb: number }[]
-  sources: { fpsStatus: FpsStatus; fpsDetail: string | null; gpu: 'adlx' | 'pdh' | 'none'; cpuTemp: boolean }
+  sources: { fpsStatus: FpsStatus; fpsDetail: string | null; gpu: 'adlx' | 'nvml' | 'pdh' | 'none'; cpuTemp: boolean }
   resolution: [number, number] | null
   cpuName: string | null
   gpuName: string | null
@@ -259,6 +259,7 @@ export type PerfTools = {
     access: 'ok' | 'denied' | 'unknown'
   }
   adlx: boolean
+  nvml: boolean
 }
 
 export const PERF_SECTIONS = [
@@ -300,4 +301,12 @@ export const LIMITER_LABELS: Record<Limiter, string> = {
   capped: 'FPS plafonnés',
   balanced: 'Aucun',
   unknown: 'Indéterminé',
+}
+
+/** Source des capteurs de la carte graphique, pour les textes. */
+export const GPU_SOURCE_LABELS: Record<LiveSession['gpuSource'], string> = {
+  adlx: 'AMD ADLX',
+  nvml: 'NVIDIA NVML',
+  pdh: 'les compteurs de performance de Windows',
+  none: 'aucune source',
 }

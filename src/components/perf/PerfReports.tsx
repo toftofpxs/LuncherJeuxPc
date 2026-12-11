@@ -4,6 +4,7 @@ import { perfService } from '../../services/perfService'
 import type { Game } from '../../types/game'
 import {
   EVENT_LABELS,
+  GPU_SOURCE_LABELS,
   LIMITER_LABELS,
   SEVERITY_LABELS,
 
@@ -411,7 +412,7 @@ export function ReportView({
         )}
         <p className="settings__note">
           Sources : images par PresentMon ({report.sources.fpsStatus === 'ok' ? 'mesurées' : 'indisponibles'}), carte
-          graphique par {report.sources.gpu === 'adlx' ? 'AMD ADLX' : 'les compteurs de performance de Windows'},
+          graphique par {GPU_SOURCE_LABELS[report.sources.gpu]},
           processeur et mémoire par Windows. La température du processeur n’est pas accessible sans pilote tiers :
           elle n’est ni mesurée ni estimée.
         </p>

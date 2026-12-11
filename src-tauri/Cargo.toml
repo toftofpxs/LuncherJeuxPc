@@ -1,6 +1,6 @@
 [package]
 name = "gaming-hub"
-version = "0.2.11"
+version = "0.2.16"
 description = "Gaming Hub - launcher de jeux PC"
 edition = "2021"
 
@@ -25,6 +25,8 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 ureq = { version = "2", features = ["json"] }
 thiserror = "2"
 tauri-plugin-single-instance = "2"
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
 
 [target.'cfg(windows)'.dependencies]
 # Compteurs de performance (GPU), ouverture des URI de lancement (ShellExecuteW),

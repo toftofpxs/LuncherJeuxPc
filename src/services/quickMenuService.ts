@@ -107,7 +107,6 @@ let demoConfig: QuickMenuConfig = {
   guideButton: true,
   psButton: true,
   padCombo: 'off',
-  blur: true,
   lastSection: 'game',
 }
 let demoMaster = { volume: 0.6, muted: false }

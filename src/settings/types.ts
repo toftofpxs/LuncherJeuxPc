@@ -4,7 +4,7 @@ import type { Platform } from '../types/game'
  * les valeurs enregistrées avant leur arrivée. */
 export type ThemeId = 'dark' | 'playstation' | 'midnight' | 'cyberpunk' | 'amoled' | 'light' | 'custom'
 
-/** Pack sonore de l'interface (effets et musique d'ambiance globale). */
+/** Pack sonore des effets de l'interface. */
 export type SoundPackId = 'classic' | 'playstation' | 'futuristic' | 'minimal' | 'cyberpunk'
 
 /** Préférences d'affichage, persistées sous la clé « preferences ». */
@@ -40,19 +40,12 @@ export type Preferences = {
   atmosphere: boolean
   /** Couleurs tirées du visuel du jeu sélectionné. */
   atmosphereColors: boolean
-  /** Ambiances sonores par jeu. */
-  atmosphereSound: boolean
-  /** Pendant qu'un jeu tourne : tout garder, garder le visuel seul, ou revenir à l'interface neutre. */
-  atmosphereWhilePlaying: 'keep' | 'visual' | 'off'
+  /** Pendant qu'un jeu tourne : garder le visuel du jeu, ou revenir à l'interface neutre. */
+  atmosphereWhilePlaying: 'visual' | 'off'
   /** Sons de l'interface. */
   sfxEnabled: boolean
-  /** Musique d'ambiance globale. */
-  musicEnabled: boolean
   masterVolume: number
   sfxVolume: number
-  musicVolume: number
-  /** Volume des ambiances de jeux (multiplié par celui de chaque jeu). */
-  ambienceVolume: number
   soundPack: SoundPackId
   /** Survol et pression des cartes et boutons (micro-interactions). */
   microInteractions: boolean
@@ -79,6 +72,8 @@ export type Preferences = {
   notifyPerformance: boolean
   /** Bannière à l'arrivée d'une notification. */
   notifyBanners: boolean
+  /** Recherche automatique des nouvelles versions du Hub (notification). */
+  hubUpdateCheck: boolean
   /** Symboles des boutons de la manette. */
   padGlyphs: 'auto' | 'xbox' | 'playstation' | 'generic'
   /** Retour haptique de la manette dans l'interface. */
@@ -141,10 +136,6 @@ export type GameAtmosphere = {
   autoColors: boolean
   /** Couleur imposée (si `autoColors` est désactivé). */
   accent: string
-  /** `auto`, `none`, identifiant d'une ambiance générée, ou chemin d'un fichier importé. */
-  sound: string
-  soundEnabled: boolean
-  soundVolume: number
 }
 
 export const DEFAULT_ATMOSPHERE: GameAtmosphere = {
@@ -153,9 +144,6 @@ export const DEFAULT_ATMOSPHERE: GameAtmosphere = {
   rotate: false,
   autoColors: true,
   accent: '',
-  sound: 'auto',
-  soundEnabled: true,
-  soundVolume: 70,
 }
 
 /** Configuration complète enregistrée (Paramètres › Presets). */
@@ -189,14 +177,10 @@ export const CUSTOMIZATION_KEYS = [
   'wallpaperMotion',
   'atmosphere',
   'atmosphereColors',
-  'atmosphereSound',
   'atmosphereWhilePlaying',
   'sfxEnabled',
-  'musicEnabled',
   'masterVolume',
   'sfxVolume',
-  'musicVolume',
-  'ambienceVolume',
   'soundPack',
   'motion',
   'transitions',
@@ -224,14 +208,10 @@ export const DEFAULT_PREFERENCES: Preferences = {
   wallpaperMotion: true,
   atmosphere: true,
   atmosphereColors: true,
-  atmosphereSound: true,
   atmosphereWhilePlaying: 'visual',
   sfxEnabled: true,
-  musicEnabled: true,
   masterVolume: 80,
   sfxVolume: 55,
-  musicVolume: 35,
-  ambienceVolume: 45,
   soundPack: 'playstation',
   microInteractions: true,
   motion: 'full',
@@ -250,6 +230,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   launchVia: {},
   fivemServers: [],
   notifyBanners: true,
+  hubUpdateCheck: true,
   padGlyphs: 'auto',
   padHints: true,
   haptics: true,

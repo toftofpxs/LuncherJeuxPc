@@ -279,7 +279,10 @@ const GAME_COLUMNS: &str = "id, title, platform, platform_id, install_path, exec
      cover_url, backdrop_url, description, publisher, release_year, genres, favorite, \
      last_played, play_count, added_at, steam_appid, header_url, \n     CASE WHEN manual_minutes IS NULL THEN MAX(playtime_minutes, amd_minutes, tracked_seconds / 60) \
      ELSE manual_minutes + MAX((tracked_seconds - manual_base_tracked) / 60, amd_minutes - manual_base_amd, \
-     playtime_minutes - manual_base_platform, 0) END, achievements, average_fps, \
+     playtime_minutes - manual_base_platform, 0) END, achievements, \
+     COALESCE(average_fps, (SELECT SUM(p.fps_avg * p.duration_seconds) / SUM(p.duration_seconds) \
+       FROM perf_sessions p WHERE p.game_id = games.id AND p.finished = 1 \
+       AND p.fps_avg IS NOT NULL AND p.duration_seconds > 0)), \
      developer, release_date, size_bytes, installed_version, last_updated, manual_minutes IS NOT NULL";
 
 fn row_to_game(row: &Row) -> rusqlite::Result<Game> {
@@ -422,6 +425,18 @@ pub fn sync_detected(conn: &mut Connection, detected: &[DetectedGame]) -> AppRes
                 game.version,
                 game.last_updated,
             ])?;
+        }
+    }
+    // Jeu réinstallé (connu mais désinstallé avant l'analyse) : il redevient
+    // « nouveau » pour être mis en avant dans la bibliothèque.
+    {
+        let mut stmt = tx.prepare("UPDATE games SET added_at = ?2 WHERE id = ?1")?;
+        let added_at = now();
+        for game in detected {
+            let id = game.id();
+            if matches!(before.get(&id), Some((_, false, _))) {
+                stmt.execute(params![id, added_at])?;
+            }
         }
     }
     tx.commit()?;
@@ -846,6 +861,20 @@ mod tests {
         assert_eq!(get_setting(&conn, "profile").unwrap().as_deref(), Some(r#"{"name":"B"}"#));
         delete_setting(&conn, "profile").unwrap();
         assert_eq!(get_setting(&conn, "profile").unwrap(), None);
+        drop(conn);
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn reinstalled_games_become_new_again() {
+        let (path, mut conn) = temp_db("reinstall");
+        sync_detected(&mut conn, &[detected("a"), detected("b")]).unwrap();
+        conn.execute("UPDATE games SET added_at = 5", []).unwrap();
+        sync_detected(&mut conn, &[detected("a")]).unwrap(); // b désinstallé
+        sync_detected(&mut conn, &[detected("a"), detected("b")]).unwrap(); // b réinstallé
+        let added = |id: &str| get_game(&conn, id).unwrap().unwrap().added_at;
+        assert_eq!(added("epic:a"), 5, "un jeu resté installé garde sa date");
+        assert!(added("epic:b") > 5, "un jeu réinstallé est daté de nouveau");
         drop(conn);
         let _ = std::fs::remove_file(path);
     }

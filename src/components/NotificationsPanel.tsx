@@ -11,6 +11,7 @@ const KIND_ICON: Record<NotificationKind, () => React.JSX.Element> = {
   news: NewsIcon,
   session: ClockIcon,
   performance: GaugeIcon,
+  hub_update: SparkIcon,
 }
 
 function formatAgo(timestamp: number): string {

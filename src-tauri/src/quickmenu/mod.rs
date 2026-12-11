@@ -44,7 +44,7 @@ const PAD_EVENT: &str = "quick-menu-pad";
 /// Vers la fenêtre principale.
 const NAVIGATE: &str = "quick-menu-navigate";
 /// Durée de l'animation de fermeture (la fenêtre est masquée ensuite).
-const CLOSE_ANIMATION: Duration = Duration::from_millis(150);
+const CLOSE_ANIMATION: Duration = Duration::from_millis(200);
 /// Deux bascules plus rapprochées : la seconde est ignorée (même appui vu
 /// par XInput et par HID, rebond).
 const TOGGLE_DEBOUNCE: Duration = Duration::from_millis(350);
@@ -64,8 +64,6 @@ pub struct QuickMenuConfig {
     pub ps_button: bool,
     /// Combinaison de secours (voir `pad::combo_mask`), « off » : aucune.
     pub pad_combo: String,
-    /// Flou de l'arrière-plan (effet acrylique de Windows).
-    pub blur: bool,
     /// Dernière section consultée, rouverte à l'ouverture suivante.
     pub last_section: String,
 }
@@ -78,7 +76,6 @@ impl Default for QuickMenuConfig {
             guide_button: true,
             ps_button: true,
             pad_combo: "off".into(),
-            blur: true,
             last_section: "game".into(),
         }
     }
@@ -114,8 +111,6 @@ struct Runtime {
     exclusive: bool,
     source: &'static str,
     last_toggle: Option<Instant>,
-    /// Effet de flou appliqué à la fenêtre.
-    blur_applied: Option<bool>,
 }
 
 struct QuickMenu {
@@ -250,29 +245,17 @@ fn open(menu: &QuickMenu, source: &'static str) {
     // Un jeu en plein écran exclusif sera réduit par Windows dès que le
     // menu prendra le focus : comportement de secours, signalé.
     let exclusive = !own && window::exclusive_fullscreen();
-    let (blur, section) = {
-        let config = menu.config.lock().unwrap();
-        (config.blur, config.last_section.clone())
-    };
-    let apply_blur = {
+    let section = menu.config.lock().unwrap().last_section.clone();
+    {
         let mut runtime = menu.runtime.lock().unwrap();
         runtime.previous = if foreground == overlay { 0 } else { foreground };
         runtime.from_hub = own;
         runtime.exclusive = exclusive;
         runtime.source = source;
         runtime.last_toggle = Some(Instant::now());
-        let changed = runtime.blur_applied != Some(blur);
-        runtime.blur_applied = Some(blur);
-        changed
-    };
-    if apply_blur {
-        use tauri::window::{Effect, EffectsBuilder};
-        let _ = if blur {
-            window.set_effects(EffectsBuilder::new().effect(Effect::Acrylic).build())
-        } else {
-            window.set_effects(None)
-        };
     }
+    // Pas d'effet acrylique natif : il apparaissait d'un coup, sans fondu,
+    // et clignotait avec les changements de focus. Le voile CSS en fondu suffit.
     OPEN.store(true, Ordering::SeqCst);
     let _ = menu.app.emit_to(
         LABEL,

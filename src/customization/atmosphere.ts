@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { AmbienceId } from '../audio/music'
-import { backdropImage, steamArt } from '../lib/gamePresentation'
+import { backdropSources, fallbackGradient, steamArt } from '../lib/gamePresentation'
 import { atmosphereOf, useAtmospheres } from '../settings/store'
 import type { GameAtmosphere, Preferences } from '../settings/types'
 import type { Game } from '../types/game'
@@ -11,7 +10,7 @@ import { visualOf, wallpaperPreset, type BackdropVisual } from './wallpapers'
 
 /**
  * Dynamic Game Atmosphere : ce que le jeu sélectionné impose à l'interface
- * (fond, couleurs, ambiance sonore), d'après les réglages globaux et ceux
+ * (fond, couleurs), d'après les réglages globaux et ceux
  * du jeu (« Personnaliser l'ambiance »).
  */
 
@@ -28,23 +27,15 @@ export function artworkSources(game: Game): string[] {
   return [...new Set(list.filter((source): source is string => !!source))]
 }
 
-/** Ambiance sonore déduite du jeu (titre, genres). */
-export function autoAmbience(game: Game): AmbienceId {
-  const title = game.title.toLowerCase()
-  const genres = game.genres.map((genre) => genre.toLowerCase())
-  const text = `${title} ${(game.description ?? '').toLowerCase().slice(0, 400)}`
-  if (/cyberpunk|neon|ghostrunner|synth|tron|hacker/.test(text)) return 'synthwave'
-  if (/horror|horreur|resident evil|silent hill|dead space|outlast|amnesia|phasmophobia|alien|zombie|dead by daylight/.test(text)) return 'dark'
-  if (/red dead|western|wild west|far ouest|cowboy|outlaw/.test(text)) return 'western'
-  if (/god of war|skyrim|valheim|viking|nordique|norse|frost|winter|hellblade/.test(text)) return 'nordic'
-  if (/minecraft|stardew|terraria|animal crossing|sims|farming|cozy|garden|zelda/.test(text)) return 'serene'
-  if (genres.some((genre) => /racing|course|sports?/.test(genre)) || /forza|horizon|need for speed|gran turismo|assetto|beamng|\bf1\b|rally|dirt|crew|rocket league/.test(title)) {
-    return 'drive'
-  }
-  if (genres.some((genre) => /casual|occasionnel|simulation|indie|indépendant/.test(genre))) return 'serene'
-  if (genres.some((genre) => /action|fps|shooter/.test(genre))) return 'synthwave'
-  return 'airy'
+/** Grands visuels du jeu proposés comme fonds (les petites bannières et la
+ * jaquette, trop peu définies pour un plein écran, n'en font pas partie). */
+export function backgroundChoices(game: Game): string[] {
+  const list = [game.backdropUrl, steamArt(game, 'library_hero.jpg')]
+  return [...new Set(list.filter((source): source is string => !!source))]
 }
+
+/** Identifiant Steam du jeu (ses captures d'écran servent de fonds). */
+export const steamAppIdOf = (game: Game) => game.steamAppId ?? (game.platform === 'steam' ? game.platformId : null)
 
 /** Lueurs d'ambiance tirées d'une couleur imposée à la main. */
 function colorsFromAccent(accent: string): DynamicColors {
@@ -88,7 +79,7 @@ export function useGameAtmosphere(game: Game | undefined, preferences: Preferenc
   let visual: BackdropVisual | null = visualOf(preferences.wallpaper)
   if (preferences.backdrop === 'solid') visual = null
   else if (preferences.backdrop !== 'wallpaper' && game && active) {
-    visual = (custom && visualOf(custom)) || { key: game.id, background: backdropImage(game) }
+    visual = (custom && visualOf(custom)) || { key: game.id, background: fallbackGradient(game), images: backdropSources(game) }
   }
 
   // Couleurs : extraites (et mises en cache) du visuel affiché.

@@ -32,6 +32,7 @@ mod startup;
 mod store;
 mod system;
 mod tracker;
+mod hub_update;
 mod updates;
 
 use std::collections::HashMap;
@@ -66,6 +67,9 @@ pub fn run() {
             std::thread::spawn(move || startup::bring_to_front(&app));
         }))
         .plugin(tauri_plugin_dialog::init())
+        // Mises à jour publiées sur GitHub (voir .github/workflows/release.yml).
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
@@ -82,6 +86,10 @@ pub fn run() {
             // Instant Replay : fils de capture, raccourci et manette.
             replay::init(app.handle());
             perf::init(app.handle());
+            // Temps de jeu des jeux lancés hors du Hub.
+            tracker::spawn_discovery(app.handle().clone());
+            // Nouvelles versions du Hub, signalées par une notification.
+            hub_update::spawn(app.handle().clone());
             // Quick Menu : raccourci, manettes, fenêtre préparée.
             quickmenu::init(app.handle());
             // Ouverture de session Windows : d'abord la petite question.

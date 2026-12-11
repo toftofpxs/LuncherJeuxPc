@@ -136,6 +136,9 @@ export type BackdropVisual = {
   background?: string
   video?: string
   animated?: boolean
+  /** Images candidates, de la plus nette à la plus sûre : le fond prend la
+   * première qui charge et adapte son cadrage à sa taille réelle. */
+  images?: string[]
 }
 
 /** Fond d'une source (preset, URL ou fichier importé). */
@@ -146,5 +149,5 @@ export function visualOf(source: string): BackdropVisual | null {
   const src = toSrc(source)
   if (!src) return null
   if (isVideo(source)) return { key: source, video: src }
-  return { key: source, background: `url("${src}")` }
+  return { key: source, background: `url("${src}")`, images: [src] }
 }

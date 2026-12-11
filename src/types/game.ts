@@ -1,4 +1,4 @@
-export type Platform = 'steam' | 'epic' | 'ubisoft' | 'ea' | 'xbox' | 'rockstar' | 'custom'
+export type Platform = 'steam' | 'epic' | 'ubisoft' | 'ea' | 'xbox' | 'rockstar' | 'other' | 'custom'
 
 /** Miroir de la struct Rust `Game` (src-tauri/src/models.rs). */
 export type Achievement = {
@@ -112,6 +112,7 @@ export const CATEGORIES = [
   'PLATFORM_UBISOFT',
   'PLATFORM_EA',
   'PLATFORM_ROCKSTAR',
+  'PLATFORM_OTHER',
   'PLATFORM_CUSTOM',
 ] as const
 
@@ -140,6 +141,7 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   PLATFORM_UBISOFT: 'Ubisoft',
   PLATFORM_EA: 'EA',
   PLATFORM_ROCKSTAR: 'Rockstar',
+  PLATFORM_OTHER: 'Autres jeux',
   PLATFORM_CUSTOM: 'Ajoutés',
 }
 
@@ -153,5 +155,6 @@ export const PLATFORM_LABELS: Record<Platform, string> = {
   ea: 'EA App',
   xbox: 'Xbox',
   rockstar: 'Rockstar Games',
+  other: 'PC',
   custom: 'PC',
 }

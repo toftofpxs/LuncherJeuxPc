@@ -54,7 +54,7 @@ export type DiskInfo = {
   fileSystem: string
 }
 
-export type NotificationKind = 'new_game' | 'update' | 'patch' | 'news' | 'session' | 'performance'
+export type NotificationKind = 'new_game' | 'update' | 'patch' | 'news' | 'session' | 'performance' | 'hub_update'
 
 export type AppNotification = {
   id: number

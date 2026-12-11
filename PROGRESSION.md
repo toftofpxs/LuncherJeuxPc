@@ -545,3 +545,51 @@ Menu rapide inspiré du Quick Menu de la PS5, ouvert par la touche PS, la touche
 **Vérifié** : `tsc`, `oxlint`, `vite build`, 123 tests Rust (10 nouveaux : décodage des rapports DualSense / DualShock 4 USB et Bluetooth, navigation et répétition, vitesse de téléchargement, noms des lecteurs, réglages). Application desktop lancée (`GAMING_HUB_CAPTURE_OVERLAY=1 npm run app:dev` rend la fenêtre visible aux captures d'écran, version de développement seulement) : Ctrl+Shift+Space ouvre le menu au premier plan par-dessus une autre application (Bloc-notes) et par-dessus le Hub, flou acrylique, navigation au clavier, section mémorisée, Échap puis Échap rend le focus à la fenêtre d'origine, le raccourci referme le menu, « Accueil du Hub » et « Raccourcis du menu » ramènent le Hub sur la bonne page ; volume Windows, état du mode d'alimentation, absence de lecture multimédia et alerte Xbox Game Bar lus réellement. Rendu des six sections en mode démo (Edge headless).
 
 **Non vérifié** : aucune manette n'était branchée (touche Xbox via `XInputGetStateEx`, touche PS en HID et navigation à la manette à essayer pour de vrai) ; aucun jeu réel lancé (la base de cette machine contient un seul jeu, jamais joué) : retour au jeu, fermeture, volume du jeu, comportement en plein écran exclusif à essayer ; aucune musique jouée (pochette, commandes, recherche) ; aucun téléchargement Steam en cours (vitesse) ; bascule du mode performances non déclenchée (réglage système).
+
+### Version 0.2.12 – Silence, nouveaux jeux en tête, Quick Menu stable (11/12/2026)
+
+- **Musique et ambiances sonores des jeux supprimées** : plus de musique d'ambiance générée ni d'ambiance sonore par jeu (module `audio/music.ts` retiré, réglages et volumes correspondants enlevés des paramètres, des presets et de la fenêtre « Personnaliser l'ambiance »). Les sons d'interface et la partie visuelle de Dynamic Game Atmosphere (fonds, couleurs) restent. « Pendant une partie » : « Garder le visuel » ou « Désactiver » (l'ancien « Tout garder » est converti).
+- **Jeux récemment installés en tête** (tri « Dernière utilisation ») : un jeu ajouté après la première analyse et pas encore lancé passe devant pendant 14 jours. Un jeu réinstallé (connu mais désinstallé) reprend une date d'ajout récente (`db::sync_detected`).
+- **Succès** : la pastille « 0 / 44 » ne se coupe plus sur deux lignes ; jauge bornée à 100 %.
+- **Quick Menu** : effet acrylique natif de Windows retiré (il apparaissait d'un coup, sans fondu, et clignotait avec les changements de focus) ainsi que son réglage ; le voile sombre en fondu reste. Fermeture attendue 200 ms pour que la fenêtre soit masquée après la fin de l'animation.
+
+**Vérifié** : `tsc`, `oxlint`, `vite build`, 124 tests Rust (1 nouveau : un jeu réinstallé est daté de nouveau).
+
+**Non vérifié** : ouverture du Quick Menu dans l'application desktop par-dessus un jeu (rendu sans acrylique), tri réel avec Deathloop.
+
+### Version 0.2.13 – PC NVIDIA, jeux hors launchers, visuels nets (11/12/2026)
+
+- **Jeux repérés par le logiciel de la carte graphique** (`scanners/nvidia.rs`, `scanners::graphics_software_games`) : la liste des jeux de NVIDIA App / GeForce Experience (`%LOCALAPPDATA%\NVIDIA\NvBackend\journalBS.main.xml`, lecture tolérante car le format n'est pas documenté) et celle d'AMD Software (`gmdb.blb`, jusqu'ici utilisée pour les heures seulement) ajoutent les jeux installés hors des launchers reconnus (Riot, Battle.net, GOG, jeux autonomes). Nouvelle plateforme `other` (« Autres jeux », lancement par l'exécutable). Écartés : jeux déjà trouvés (même dossier, sous-dossier ou titre), launchers, paquets WindowsApps, exécutables absents, jeux ajoutés à la main.
+- **Capteurs NVIDIA** (`perf/nvml.rs`) : charge, température, fréquence, puissance et mémoire vidéo par NVML (`nvml.dll` du pilote GeForce), équivalent d'ADLX pour AMD ; compteurs Windows sinon.
+- **Temps de jeu et FPS sur tout PC** : les jeux lancés hors du Hub (Steam, raccourci, NVIDIA App…) sont repérés toutes les 20 s (`tracker::spawn_discovery`), leur session est chronométrée et analysée (analyse automatique). NVIDIA n'enregistre ni heures ni FPS : sur un PC sans AMD Software, ce sont ces mesures qui comptent. FPS moyen affiché : celui d'AMD, sinon la moyenne des analyses du Hub pondérée par leur durée.
+- **Visuels nets et bien cadrés** (`lib/imageFit.ts`, `components/BackdropImage.tsx`) : le fond essaie les images de la plus nette à la plus sûre (`library_hero_2x.jpg` en tête) et adapte le cadrage à la taille réelle de celle qui charge : plein écran si le format et la définition le permettent, bannière panoramique (visuels « hero » de Steam en 3:1) affichée en entier sur toute la largeur et fondue vers le bas, image trop petite ou verticale utilisée seulement en ambiance floutée. Plus d'agrandissement ×2,3 rogné (Rainbow Six Siege). « Personnaliser l'ambiance » propose les captures d'écran Steam en 1920 × 1080 au lieu des petites bannières.
+
+**Vérifié** : `tsc`, `oxlint`, `vite build`, 127 tests Rust (3 nouveaux : lecture du journal NVIDIA, jeux ajoutés depuis NVIDIA / AMD sans doublons ni launchers). Rendu en mode démo (Edge headless, 2560 × 1440) avec le visuel « hero » de Rainbow Six Siege : bannière entière et nette, sans erreur. Cadrage calculé pour les tailles réelles des visuels Steam.
+
+**Non vérifié** : aucun PC NVIDIA disponible : format réel de `journalBS.main.xml` (diagnostic : `cargo test nvidia_live -- --ignored --nocapture`), capteurs NVML (`cargo test nvml_live -- --ignored --nocapture`). Détection des jeux lancés hors du Hub et ajout des jeux d'AMD Software sur cette machine dans l'application desktop.
+
+### Version 0.2.14 – Plus de logiciels pris pour des jeux (11/12/2026)
+
+- AMD Software liste tout programme qui utilise la carte graphique (Excel, Word, Python, Lecteur Windows Media, Cinema 4D, processus de FiveM…) : ils apparaissaient dans « Autres jeux » depuis la 0.2.13. Ne sont désormais repris de sa liste que les programmes dont AMD a mesuré des FPS (ce qu'il ne fait que pour les jeux), hors des dossiers de logiciels (`AppData`, Office, Windows, Python, Adobe, Maxon, Blender, NVIDIA). Les entrées déjà ajoutées disparaissent à la prochaine analyse de la bibliothèque.
+
+**Vérifié** : 127 tests Rust (cas d'Excel ajouté au test), analyse réelle de ce PC : plus aucun logiciel détecté, tous les jeux viennent de leur launcher.
+
+### Version 0.2.15 – Téléchargement depuis GitHub et mises à jour automatiques (11/12/2026)
+
+- **Release automatique** (`.github/workflows/release.yml`) : à chaque push sur `main` dont la version n'a pas encore de release, GitHub Actions compile l'installeur Windows (NSIS), le signe pour les mises à jour et publie la release `vX.Y.Z` avec `latest.json` et une copie au nom fixe `GamingHub-Setup.exe`. Un push sans changement de version ne publie rien.
+- **Mises à jour dans le Hub** (`tauri-plugin-updater`, `tauri-plugin-process`, `components/UpdatePrompt.tsx`) : vérification 8 s après le démarrage puis toutes les 6 h ; fenêtre « Mise à jour disponible » (Plus tard / Mettre à jour maintenant, progression), installation silencieuse puis redémarrage. Signature vérifiée avec la clé publique de `tauri.conf.json` ; la clé privée reste hors du dépôt (secret GitHub `TAURI_SIGNING_PRIVATE_KEY`, `*.key` ignoré).
+- Installeur NSIS seul (`bundle.targets`), artefacts de mise à jour activés (`createUpdaterArtifacts`).
+- **README** réécrit : lien de téléchargement direct, installation (SmartScreen), fonctionnalités, publication d'une version.
+
+**Vérifié** : `tsc`, `oxlint`, compilation locale de l'installeur signé (installeur + `.sig` produits).
+
+**Non vérifié** : premier passage du workflow sur GitHub (nécessite le secret), mise à jour réelle d'un Hub installé (possible à partir de la deuxième release publiée).
+
+### Version 0.2.16 – Paramètres › Mises à jour du Hub (11/12/2026)
+
+- **Nouvelle section « Mises à jour du Hub »** (`custom/HubUpdateSettings.tsx`) : version installée, bouton Rechercher (recherche aussi à l'ouverture de la section), notes de la nouvelle version, « Installer et redémarrer » avec progression, réglage « Rechercher automatiquement », lien vers les releases GitHub.
+- **Notification à chaque nouvelle version** (`hub_update.rs`) : recherche 15 s après le démarrage puis toutes les 6 h (version installée seulement, pas en développement) ; notification « Gaming Hub X est disponible » (type `hub_update`, une seule par version, texte tiré du message de la release), qui ouvre la section ci-dessus. Remplace la fenêtre automatique de la 0.2.15.
+
+**Vérifié** : `tsc`, `oxlint`, compilation Rust, tests.
+
+**Non vérifié** : recherche réelle contre GitHub (première release pas encore publiée).
