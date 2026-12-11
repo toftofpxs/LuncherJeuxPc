@@ -14,6 +14,7 @@ import { AnimationSettings } from './custom/AnimationSettings'
 import { AppearanceSettings } from './custom/AppearanceSettings'
 import { AtmosphereSettings } from './custom/AtmosphereSettings'
 import { AudioSettings } from './custom/AudioSettings'
+import { HubUpdateSettings } from './custom/HubUpdateSettings'
 import { PresetSettings } from './custom/PresetSettings'
 import { ProfileSettings } from './custom/ProfileSettings'
 import { WallpaperSettings } from './custom/WallpaperSettings'
@@ -187,6 +188,7 @@ export function SettingsPage(props: Props) {
         {section === 'quickmenu' && <QuickMenuConfig onNotice={props.onNotice} />}
         {section === 'controller' && <ControllerSettings />}
         {section === 'system' && <SystemSettings confirm={setConfirmation} onNotice={props.onNotice} />}
+        {section === 'hubupdate' && <HubUpdateSettings onNotice={props.onNotice} />}
         {section === 'privacy' && <PrivacySettings {...props} confirm={setConfirmation} />}
       </div>
 

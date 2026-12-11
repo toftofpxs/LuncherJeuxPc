@@ -668,6 +668,9 @@
 .trophy-button {
   display: grid;
   grid-template-columns: auto auto;
+  flex-shrink: 0;
+  white-space: nowrap;
+  min-width: max-content;
   align-items: center;
   align-content: center;
   column-gap: 0.55rem;

@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { setMusic } from '../../audio/music'
 import { playSfx } from '../../audio/sfx'
 import { customizationService } from '../../services/customizationService'
 import { Modal } from './Modal'
@@ -11,7 +10,6 @@ export function QuitDialog({ onClose, onError }: { onClose: () => void; onError:
   const quit = async () => {
     setLeaving(true)
     playSfx('quit')
-    setMusic(null, 0, 0.6)
     // Le son de fermeture a le temps de se jouer.
     await new Promise((resolve) => window.setTimeout(resolve, 750))
     try {

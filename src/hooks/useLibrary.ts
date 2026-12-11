@@ -76,7 +76,7 @@ export function useLibrary() {
         // Les jeux d'Epic, Ubisoft, EA et Xbox passent par leur launcher, qui
         // peut mettre plusieurs secondes à s'ouvrir s'il était fermé.
         setNotice(
-          game.platform === 'custom' || game.platform === 'rockstar' || game.platform === 'steam'
+          game.platform === 'custom' || game.platform === 'other' || game.platform === 'rockstar' || game.platform === 'steam'
             ? `Lancement de ${game.title}…`
             : `Lancement de ${game.title} via ${PLATFORM_LABELS[game.platform]}… Le launcher peut mettre quelques secondes à s’ouvrir.`,
         )

@@ -16,6 +16,7 @@ export const SETTINGS_SECTIONS = [
   { id: 'notifications', label: 'Notifications', hint: 'Types d’alertes, bannières' },
   { id: 'controller', label: 'Manette', hint: 'Boutons, vibrations, aide à l’écran' },
   { id: 'system', label: 'Préférences générales', hint: 'Démarrage avec Windows, version' },
+  { id: 'hubupdate', label: 'Mises à jour du Hub', hint: 'Version, recherche, installation' },
   { id: 'privacy', label: 'Confidentialité', hint: 'Données locales, historique' },
 ] as const
 

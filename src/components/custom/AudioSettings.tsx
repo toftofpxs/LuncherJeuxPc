@@ -1,6 +1,4 @@
-import { AMBIENCES } from '../../audio/music'
 import { playSfx, SFX_LABELS, SOUND_PACKS, type SfxEvent } from '../../audio/sfx'
-import { PACK_MUSIC } from '../../audio/useAudio'
 import { updatePreferences, usePreferences } from '../../settings/store'
 import { DEFAULT_PREFERENCES, type Preferences, type SoundPackId } from '../../settings/types'
 import type { Confirmation } from '../ConfirmDialog'
@@ -19,9 +17,6 @@ export function AudioSettings({ confirm }: { confirm: (c: Confirmation) => void 
         <SettingRow label="Sons d’interface" description="Navigation, validation, retour, menus, lancement d’un jeu, notifications.">
           <Toggle label="Sons d’interface" checked={preferences.sfxEnabled} onChange={(sfxEnabled) => set({ sfxEnabled })} />
         </SettingRow>
-        <SettingRow label="Musique d’ambiance" description="Musique discrète de l’interface, remplacée par l’ambiance du jeu sélectionné si elle est active. Coupée pendant une partie (voir Dynamic Game Atmosphere).">
-          <Toggle label="Musique d’ambiance" checked={preferences.musicEnabled} onChange={(musicEnabled) => set({ musicEnabled })} />
-        </SettingRow>
       </Group>
 
       <Group title="Volumes">
@@ -30,12 +25,6 @@ export function AudioSettings({ confirm }: { confirm: (c: Confirmation) => void 
         </SettingRow>
         <SettingRow label="Effets sonores">
           <Slider label="Volume des effets" value={preferences.sfxVolume} onChange={(sfxVolume) => set({ sfxVolume })} />
-        </SettingRow>
-        <SettingRow label="Musique">
-          <Slider label="Volume de la musique" value={preferences.musicVolume} onChange={(musicVolume) => set({ musicVolume })} />
-        </SettingRow>
-        <SettingRow label="Ambiances des jeux">
-          <Slider label="Volume des ambiances" value={preferences.ambienceVolume} onChange={(ambienceVolume) => set({ ambienceVolume })} />
         </SettingRow>
       </Group>
 
@@ -58,7 +47,6 @@ export function AudioSettings({ confirm }: { confirm: (c: Confirmation) => void 
               >
                 <strong>{pack.label}</strong>
                 <small>{pack.description}</small>
-                <small className="pack-card__music">Musique : {AMBIENCES[PACK_MUSIC[id]].label}</small>
               </button>
             )
           })}
@@ -88,11 +76,8 @@ export function AudioSettings({ confirm }: { confirm: (c: Confirmation) => void 
               action: () =>
                 set({
                   sfxEnabled: DEFAULT_PREFERENCES.sfxEnabled,
-                  musicEnabled: DEFAULT_PREFERENCES.musicEnabled,
                   masterVolume: DEFAULT_PREFERENCES.masterVolume,
                   sfxVolume: DEFAULT_PREFERENCES.sfxVolume,
-                  musicVolume: DEFAULT_PREFERENCES.musicVolume,
-                  ambienceVolume: DEFAULT_PREFERENCES.ambienceVolume,
                   soundPack: DEFAULT_PREFERENCES.soundPack,
                 }),
             })

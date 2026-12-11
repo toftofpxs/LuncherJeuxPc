@@ -1,0 +1,88 @@
+# Publication du Gaming Hub : à chaque push sur `main` dont la version
+# (src-tauri/tauri.conf.json) n'a pas encore de release, l'installeur Windows
+# est compilé, signé pour les mises à jour automatiques et publié dans une
+# release GitHub. Les Hubs installés la détectent (`latest.json`) et proposent
+# de se mettre à jour.
+#
+# Secret requis (Settings › Secrets and variables › Actions) :
+#   TAURI_SIGNING_PRIVATE_KEY : contenu du fichier de clé privée de signature.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version à publier
+        id: version
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
+            echo "La release v$VERSION existe déjà : rien à publier (augmentez la version pour publier)."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.version.outputs.publish == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.version.outputs.publish == 'true'
+
+      - uses: swatinem/rust-cache@v2
+        if: steps.version.outputs.publish == 'true'
+        with:
+          workspaces: src-tauri
+
+      - name: Dépendances
+        if: steps.version.outputs.publish == 'true'
+        run: npm ci
+
+      - name: Compilation et release
+        if: steps.version.outputs.publish == 'true'
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+        with:
+          tagName: v__VERSION__
+          releaseName: Gaming Hub v__VERSION__
+          releaseBody: |
+            Téléchargez **GamingHub-Setup.exe** ci-dessous et lancez-le.
+            Déjà installé ? Le Hub propose lui-même la mise à jour au démarrage.
+
+            Modifications : ${{ github.event.head_commit.message }}
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true
+
+      # Lien de téléchargement stable pour le README
+      # (…/releases/latest/download/GamingHub-Setup.exe).
+      - name: Installeur au nom fixe
+        if: steps.version.outputs.publish == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp "src-tauri/target/release/bundle/nsis/Gaming Hub_${{ steps.version.outputs.version }}_x64-setup.exe" GamingHub-Setup.exe
+          gh release upload "v${{ steps.version.outputs.version }}" GamingHub-Setup.exe --clobber

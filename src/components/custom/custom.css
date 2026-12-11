@@ -91,6 +91,40 @@
   transform: scale(1.03);
 }
 
+/* Cadrage adapté à la taille réelle du visuel (voir lib/imageFit.ts). */
+.backdrop__media--image {
+  transition: opacity 0.45s ease;
+}
+
+@starting-style {
+  .backdrop__media--image,
+  .backdrop__ambient {
+    opacity: 0;
+  }
+}
+
+/* Bannière panoramique : toute la largeur, en haut, sans rognage ; son bas
+   se fond dans la version floutée qui remplit l'écran. */
+.backdrop__media--wide {
+  bottom: auto;
+  height: auto;
+  background-size: 100% 100%;
+  background-position: center top;
+  mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
+  transform-origin: center top;
+}
+
+/* Ambiance floutée : image trop petite ou verticale, ou fond sous une bannière. */
+.backdrop__ambient {
+  position: absolute;
+  inset: -10%;
+  background-size: cover;
+  background-position: center;
+  filter: blur(56px) saturate(1.25) brightness(calc(0.7 * var(--wp-bright, 1)));
+  opacity: var(--wp-opacity, 1);
+  transition: opacity 0.45s ease;
+}
+
 @keyframes backdrop-depth {
   from {
     opacity: 0;
@@ -861,11 +895,6 @@
   color: rgba(var(--ink), 0.6);
 }
 
-.pack-card__music {
-  margin-top: 0.3rem;
-  color: var(--accent-text) !important;
-}
-
 .shell[data-micro='on'] .pack-card:hover {
   transform: translate3d(0, -0.15rem, 0);
 }
@@ -1106,4 +1135,12 @@
 .preset-create .field {
   flex: 1;
   max-width: none;
+}
+
+/* Notes de version (fenêtre « Mise à jour disponible »). */
+.update-notes {
+  max-height: 12rem;
+  overflow: auto;
+  white-space: pre-line;
+  color: rgba(var(--ink), 0.7);
 }

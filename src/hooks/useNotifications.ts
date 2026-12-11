@@ -12,6 +12,7 @@ export const KIND_PREFERENCE: Record<NotificationKind, keyof Preferences> = {
   news: 'notifyNews',
   session: 'notifySessions',
   performance: 'notifyPerformance',
+  hub_update: 'hubUpdateCheck',
 }
 
 /**

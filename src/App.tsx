@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
 import { AchievementsPanel } from './components/AchievementsPanel'
 import { Avatar } from './components/Avatar'
+import { BackdropImage } from './components/BackdropImage'
 import { GameCenter } from './components/GameCenter'
 import { NotificationsPanel } from './components/NotificationsPanel'
 import { HintBar, type Hint } from './components/PadGlyph'
@@ -64,7 +65,7 @@ import { shellAppearance } from './customization/themes'
 import { useGameAtmosphere } from './customization/atmosphere'
 import type { BackdropVisual } from './customization/wallpapers'
 import { playSfx } from './audio/sfx'
-import { useAudioDirector, useUiSounds } from './audio/useAudio'
+import { useAudioEngine, useUiSounds } from './audio/useAudio'
 import { GameAtmosphereDialog } from './components/custom/GameAtmosphereDialog'
 import { nudgeRange } from './lib/rangeInput'
 import './components/custom/custom.css'
@@ -133,7 +134,7 @@ const formatClock = (date: Date) =>
 type BackdropLayer = { id: number; visual: BackdropVisual | null; signature: string; from: number; index: number }
 
 const signatureOf = (visual: BackdropVisual | null) =>
-  visual ? `${visual.key}|${visual.background ?? ''}|${visual.video ?? ''}` : 'theme'
+  visual ? `${visual.key}|${visual.background ?? ''}|${visual.video ?? ''}|${visual.images?.join('|') ?? ''}` : 'theme'
 
 /**
  * Fond plein écran (Dynamic Game Atmosphere). Le nouveau visuel apparaît en
@@ -159,6 +160,11 @@ function Backdrop({ visual, index }: { visual: BackdropVisual | null; index: num
         >
           {layer.visual?.video ? (
             <video className="backdrop__media" src={layer.visual.video} autoPlay muted loop playsInline />
+          ) : layer.visual?.images?.length ? (
+            <BackdropImage
+              images={layer.visual.images}
+              fallback={layer.visual.background?.startsWith('url(') ? undefined : layer.visual.background}
+            />
           ) : layer.visual ? (
             <div className="backdrop__media" style={{ backgroundImage: layer.visual.background }} />
           ) : null}
@@ -196,6 +202,9 @@ const SORTERS: Record<Preferences['homeOrder'], (a: Game, b: Game) => number> = 
   playtime: (a, b) => b.playtimeMinutes - a.playtimeMinutes,
   added: (a, b) => b.addedAt - a.addedAt,
 }
+
+/** Un jeu installé reste mis en avant 14 jours, tant qu'il n'a pas été lancé. */
+const NEW_GAME_SECONDS = 14 * 86_400
 
 function App() {
   const library = useLibrary()
@@ -459,7 +468,17 @@ function App() {
         (!needle || game.title.toLowerCase().includes(needle)),
     )
     const sorter = SORTERS[preferences.homeOrder]
-    return [...filtered].sort(sorter)
+    if (preferences.homeOrder !== 'recent') return [...filtered].sort(sorter)
+    // Jeux installés récemment et pas encore lancés : en tête, pour voir
+    // tout de suite ce qui vient d'arriver. Les jeux de la première analyse
+    // (même date d'ajout que le plus ancien) ne sont pas concernés.
+    const firstScan = Math.min(...games.map((game) => game.addedAt))
+    const now = Date.now() / 1000
+    const fresh = (game: Game) =>
+      game.addedAt > firstScan + 60 && now - game.addedAt < NEW_GAME_SECONDS && (game.lastPlayed ?? 0) < game.addedAt
+    return [...filtered].sort(
+      (a, b) => Number(fresh(b)) - Number(fresh(a)) || (fresh(a) && fresh(b) ? b.addedAt - a.addedAt : sorter(a, b)),
+    )
   }, [games, activeCategory, query, preferences.homeOrder])
 
   // La sélection suit l'identifiant du jeu : elle survit aux rafraîchissements
@@ -470,17 +489,11 @@ function App() {
   )
   const activeGame = visibleGames[activeIndex]
 
-  // Dynamic Game Atmosphere : fond, couleurs et ambiance sonore du jeu sélectionné.
+  // Dynamic Game Atmosphere : fond et couleurs du jeu sélectionné.
   const activeRunning = !!activeGame && running.has(activeGame.id)
   const atmosphere = useGameAtmosphere(activeGame, preferences, activeRunning)
   const appearance = shellAppearance(preferences, atmosphere.dynamic)
-  useAudioDirector({
-    preferences,
-    game: activeGame,
-    onHome: view === 'home',
-    anyRunning: running.size > 0,
-    gameRunning: activeRunning,
-  })
+  useAudioEngine(preferences)
   useUiSounds()
   // Ouverture et fermeture des menus et panneaux.
   const overlayOpen = !!menu || notificationsOpen || !!achievementsFor
@@ -1024,6 +1037,11 @@ function App() {
       openPerformance({ section: 'reports', gameId: notification.gameId ?? undefined })
       return
     }
+    if (notification.kind === 'hub_update') {
+      setNotificationsOpen(false)
+      openSettings('hubupdate')
+      return
+    }
     const game = notification.gameId ? games.find((g) => g.id === notification.gameId) : undefined
     if (!game) {
       if (notification.kind === 'update' && !notification.gameId) {
@@ -1449,7 +1467,7 @@ function App() {
                   <span
                     className="meter__fill"
                     style={{
-                      width: `${(activeGame.achievements.unlocked / activeGame.achievements.total) * 100}%`,
+                      width: `${Math.min(100, (activeGame.achievements.unlocked / Math.max(1, activeGame.achievements.total)) * 100)}%`,
                     }}
                   />
                 </span>
@@ -1635,6 +1653,7 @@ function App() {
           onNotice={library.showNotice}
         />
       )}
+
 
       {keyboardTarget && <VirtualKeyboard ref={keyboard} target={keyboardTarget} onClose={closeKeyboard} />}
 

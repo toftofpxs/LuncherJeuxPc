@@ -114,12 +114,6 @@ export function QuickMenuConfig({ onNotice }: { onNotice: (message: string) => v
 
       <Group title="Affichage">
         <SettingRow
-          label="Flou de l’arrière-plan"
-          description="Effet de verre de Windows derrière le menu. À désactiver si l’ouverture paraît lente sur ce PC."
-        >
-          <Toggle checked={config.blur} label="Flou de l’arrière-plan" onChange={(blur) => void save({ blur })} />
-        </SettingRow>
-        <SettingRow
           label="Jeux en plein écran exclusif"
           description="Windows réduit un jeu en plein écran exclusif dès qu’une autre fenêtre s’affiche : le menu apparaît alors sur le bureau et « Revenir au jeu » le restaure. En plein écran fenêtré (sans bordure), le menu s’affiche par-dessus le jeu."
         >

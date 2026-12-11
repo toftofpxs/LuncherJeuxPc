@@ -2,6 +2,7 @@
 //!
 //! - `frames` / `presentmon` : images présentées par le jeu (PresentMon, ETW)
 //! - `adlx`      : capteurs de la carte graphique AMD (ADLX)
+//! - `nvml`      : capteurs de la carte graphique NVIDIA (NVML)
 //! - `hardware`  : profil matériel détecté
 //! - `analysis`  : statistiques, événements, note de fluidité, diagnostic
 //! - `advisor`   : recommandations graphiques et fichiers de configuration
@@ -16,6 +17,7 @@ mod adlx;
 mod advisor;
 mod analysis;
 mod frames;
+mod nvml;
 pub(crate) mod hardware;
 pub mod model;
 mod presentmon;
@@ -293,12 +295,12 @@ fn run(app: &AppHandle, game: &Game, target: &Target, mode: &'static str, wait: 
     let profile = hardware_profile(&state, false);
     let probe = GpuProbe::open();
     #[cfg(windows)]
-    let amd = adlx::Adlx::open();
+    let sensors = GpuSensors::open();
     #[cfg(windows)]
-    let (gpu_source, amd_vram) = (if amd.is_some() { "adlx" } else { "pdh" }, amd.as_ref().and_then(|a| a.vram_total_mb));
+    let (gpu_source, sensor_vram) = (sensors.source(), sensors.vram_total_mb());
     #[cfg(not(windows))]
-    let (gpu_source, amd_vram) = ("none", None::<u32>);
-    let vram_total_mb = amd_vram.or(probe.vram_total.map(|bytes| (bytes / MIB) as u32));
+    let (gpu_source, sensor_vram) = ("none", None::<u32>);
+    let vram_total_mb = sensor_vram.or(probe.vram_total.map(|bytes| (bytes / MIB) as u32));
 
     let presentmon_exe = data_dir(app).ok().and_then(|dir| presentmon::locate(&dir));
     let mut capture: Option<Capture> = None;
@@ -405,7 +407,7 @@ fn run(app: &AppHandle, game: &Game, target: &Target, mode: &'static str, wait: 
 
         let (pdh_usage, pdh_vram, _) = probe.read();
         #[cfg(windows)]
-        let metrics = amd.as_ref().map(|a| a.read()).unwrap_or_default();
+        let metrics = sensors.read();
         #[cfg(not(windows))]
         let metrics = GpuMetricsFallback::default();
         let cpus = system.cpus();
@@ -546,6 +548,49 @@ fn run(app: &AppHandle, game: &Game, target: &Target, mode: &'static str, wait: 
     Some(session_id)
 }
 
+/// Capteurs de la carte graphique : bibliothèque du constructeur (AMD ADLX,
+/// NVIDIA NVML), sinon compteurs de Windows seuls.
+#[cfg(windows)]
+enum GpuSensors {
+    Amd(adlx::Adlx),
+    Nvidia(nvml::Nvml),
+    Windows,
+}
+
+#[cfg(windows)]
+impl GpuSensors {
+    fn open() -> Self {
+        if let Some(amd) = adlx::Adlx::open() {
+            return GpuSensors::Amd(amd);
+        }
+        nvml::Nvml::open().map_or(GpuSensors::Windows, GpuSensors::Nvidia)
+    }
+
+    fn source(&self) -> &'static str {
+        match self {
+            GpuSensors::Amd(_) => "adlx",
+            GpuSensors::Nvidia(_) => "nvml",
+            GpuSensors::Windows => "pdh",
+        }
+    }
+
+    fn vram_total_mb(&self) -> Option<u32> {
+        match self {
+            GpuSensors::Amd(amd) => amd.vram_total_mb,
+            GpuSensors::Nvidia(nvidia) => nvidia.vram_total_mb,
+            GpuSensors::Windows => None,
+        }
+    }
+
+    fn read(&self) -> adlx::GpuMetrics {
+        match self {
+            GpuSensors::Amd(amd) => amd.read(),
+            GpuSensors::Nvidia(nvidia) => nvidia.read(),
+            GpuSensors::Windows => adlx::GpuMetrics::default(),
+        }
+    }
+}
+
 #[cfg(not(windows))]
 #[derive(Default)]
 struct GpuMetricsFallback {
@@ -667,6 +712,8 @@ pub struct Tools {
     presentmon: ToolStatus,
     /// Bibliothèque ADLX du pilote AMD présente.
     adlx: bool,
+    /// Bibliothèque NVML du pilote NVIDIA présente.
+    nvml: bool,
 }
 
 #[tauri::command(async)]
@@ -675,6 +722,7 @@ pub fn perf_tools(app: AppHandle) -> AppResult<Tools> {
     Ok(Tools {
         presentmon: presentmon::status(&data_dir(&app)?),
         adlx: system.join("System32").join("amdadlx64.dll").is_file(),
+        nvml: system.join("System32").join("nvml.dll").is_file(),
     })
 }
 

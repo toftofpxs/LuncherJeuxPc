@@ -33,7 +33,7 @@ function PresetSwatch({ preset }: { preset: Preset }) {
 
 function describe(preset: Preset): string {
   const values = { ...DEFAULT_PREFERENCES, ...preset.values }
-  return [resolveTheme(values).label, SOUND_PACKS[values.soundPack].label, values.musicEnabled ? 'musique' : 'sans musique'].join(' · ')
+  return [resolveTheme(values).label, SOUND_PACKS[values.soundPack].label].join(' · ')
 }
 
 export function PresetSettings({ confirm, onNotice }: { confirm: (c: Confirmation) => void; onNotice: (message: string) => void }) {

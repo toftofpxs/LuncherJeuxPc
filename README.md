@@ -1,32 +1,57 @@
-# React + TypeScript + Vite
+<p align="center">
+  <img src="src-tauri/icons/128x128@2x.png" width="128" alt="Gaming Hub" />
+</p>
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+<h1 align="center">Gaming Hub</h1>
 
-Currently, two official plugins are available:
+<p align="center">
+  Tous vos jeux PC réunis dans une interface façon console, pilotable à la manette.
+</p>
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+<p align="center">
+  <a href="https://github.com/toftofpxs/LuncherJeuxPc/releases/latest/download/GamingHub-Setup.exe"><b>⬇ Télécharger Gaming Hub pour Windows (.exe)</b></a>
+  <br />
+  <sub><a href="https://github.com/toftofpxs/LuncherJeuxPc/releases/latest">Toutes les versions et les nouveautés</a></sub>
+</p>
 
-## React Compiler
+---
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Installation
 
-## Expanding the Oxlint configuration
+1. Téléchargez **GamingHub-Setup.exe** avec le lien ci-dessus.
+2. Lancez-le. Windows SmartScreen peut afficher « Windows a protégé votre ordinateur » : l’installeur n’est pas signé par un éditeur reconnu. Cliquez sur **Informations complémentaires**, puis sur **Exécuter quand même**.
+3. Le Hub s’ouvre et retrouve vos jeux installés.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
+**Mises à jour :** inutile de retélécharger. À chaque nouvelle version, le Hub propose lui-même de se mettre à jour au démarrage. Vos jeux, réglages et clips sont conservés.
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+## Ce que fait le Hub
+
+- **Bibliothèque unique** : Steam, Epic Games, Xbox / Microsoft Store, Ubisoft Connect, EA app, Rockstar, ainsi que les jeux repérés par NVIDIA App ou AMD Software (Riot, jeux autonomes…). Vous pouvez aussi ajouter un jeu à la main.
+- **Interface console** : navigation au clavier ou à la manette (Xbox, DualSense, DualShock 4), fonds et couleurs qui suivent le jeu sélectionné, thèmes et presets.
+- **Temps de jeu et succès** : heures de Steam et d’AMD Software, mesure par le Hub pour les autres jeux, succès Steam.
+- **Performances** : FPS, 1 % low, saccades, charge et températures du processeur et de la carte graphique (AMD et NVIDIA), avec un rapport après chaque partie.
+- **Instant Replay** : enregistrement des dernières minutes de jeu en un raccourci.
+- **Quick Menu** : touche PS / Xbox en jeu pour le volume, la musique, les téléchargements et l’alimentation.
+- **Store, mises à jour des jeux, mods**.
+
+Configuration requise : Windows 10 ou 11, 64 bits.
+
+## Développement
+
+Prérequis : [Node.js](https://nodejs.org) 22 et [Rust](https://rustup.rs).
+
+```bash
+npm install
+npm run app:dev     # application desktop en développement
+npm run dev         # interface seule dans le navigateur (mode démo)
+npm run app:build   # installeur local (src-tauri/target/release/bundle/nsis)
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+### Publier une version
+
+1. Augmentez la version dans `package.json`, `src-tauri/tauri.conf.json` et `src-tauri/Cargo.toml`.
+2. Poussez sur `main`.
+
+Le workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) compile alors l’installeur et publie la release. Les Hubs installés la proposent ensuite en mise à jour. Un push qui ne change pas la version ne publie rien.
+
+Pour signer les mises à jour, le dépôt a besoin du secret `TAURI_SIGNING_PRIVATE_KEY` (Settings › Secrets and variables › Actions). Il contient la clé privée dont la clé publique figure dans `tauri.conf.json` (`plugins.updater.pubkey`). Ne publiez jamais cette clé privée.

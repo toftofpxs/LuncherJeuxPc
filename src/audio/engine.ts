@@ -1,7 +1,7 @@
 /**
  * Moteur audio unique du Hub : un seul `AudioContext` pour toute
- * l'application, avec deux bus (effets d'interface, musique) reliés au volume
- * général, et une réverbération partagée générée une fois pour toutes.
+ * l'application, avec un bus d'effets d'interface relié au volume général et une
+ * réverbération partagée générée une fois pour toutes.
  *
  * Le contexte est créé à la première demande et repris au premier geste de
  * l'utilisateur (restriction de lecture automatique du moteur web).
@@ -10,7 +10,6 @@ export type Engine = {
   ctx: AudioContext
   master: GainNode
   sfx: GainNode
-  music: GainNode
   /** Entrée de la réverbération partagée (envoi). */
   reverb: GainNode
 }
@@ -40,7 +39,6 @@ export function getEngine(): Engine | null {
   const ctx = new Context({ latencyHint: 'interactive' })
   const master = ctx.createGain()
   const sfx = ctx.createGain()
-  const music = ctx.createGain()
   const reverb = ctx.createGain()
   const convolver = ctx.createConvolver()
   convolver.buffer = impulse(ctx, 3.2, 2.6)
@@ -52,10 +50,9 @@ export function getEngine(): Engine | null {
   limiter.knee.value = 8
   limiter.ratio.value = 6
   sfx.connect(master)
-  music.connect(master)
   reverb.connect(convolver).connect(wet).connect(master)
   master.connect(limiter).connect(ctx.destination)
-  engine = { ctx, master, sfx, music, reverb }
+  engine = { ctx, master, sfx, reverb }
   return engine
 }
 

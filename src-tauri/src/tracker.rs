@@ -53,6 +53,33 @@ pub fn track(app: AppHandle, game: Game, session: i64) {
     });
 }
 
+/// Intervalle de recherche des jeux lancés hors du Hub.
+const DISCOVERY_INTERVAL: Duration = Duration::from_secs(20);
+
+/// Jeux lancés hors du Hub (depuis Steam, un raccourci, NVIDIA App…) : leur
+/// session est ouverte et chronométrée comme un lancement depuis le Hub, et
+/// analysée si l'analyse automatique est activée. C'est la source du temps
+/// de jeu et des FPS sur un PC sans AMD Software (NVIDIA, Intel).
+pub fn spawn_discovery(app: AppHandle) {
+    thread::spawn(move || loop {
+        thread::sleep(DISCOVERY_INTERVAL);
+        let state = app.state::<AppState>();
+        let Ok(games) = db::list_games(&state.db.lock().unwrap()) else { continue };
+        for running in running_processes(&games) {
+            let already = state.tracking.lock().unwrap().contains_key(&running.id)
+                || state.launches.lock().unwrap().get(&running.id).is_some_and(|at| at.elapsed() < START_TIMEOUT);
+            if already {
+                continue;
+            }
+            let Some(game) = games.iter().find(|game| game.id == running.id).cloned() else { continue };
+            let Ok(session) = db::record_launch(&state.db.lock().unwrap(), &game.id) else { continue };
+            crate::perf::on_launch(&app, &game);
+            track(app.clone(), game, session);
+            let _ = app.emit(LIBRARY_UPDATED, ());
+        }
+    });
+}
+
 /// Surveille la session ; renvoie le temps de jeu mesuré, en secondes.
 fn watch(app: &AppHandle, id: &str, session: i64, target: &Target) -> i64 {
     let mut system = System::new();

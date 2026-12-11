@@ -1,12 +1,10 @@
 import { useMemo, useState } from 'react'
-import { AMBIENCES, isAmbienceId } from '../../audio/music'
-import { autoAmbience } from '../../customization/atmosphere'
 import { fallbackGradient, tileImage } from '../../lib/gamePresentation'
 import { atmosphereOf, resetAtmosphere, updatePreferences, useAtmospheres, usePreferences } from '../../settings/store'
 import type { Preferences } from '../../settings/types'
 import type { Game } from '../../types/game'
 import type { Confirmation } from '../ConfirmDialog'
-import { Button, Group, Segmented, SettingRow, Slider, Toggle } from '../Controls'
+import { Button, Group, Segmented, SettingRow, Toggle } from '../Controls'
 import { GameAtmosphereDialog } from './GameAtmosphereDialog'
 
 /** Résumé de l'ambiance d'un jeu, pour la liste. */
@@ -16,13 +14,6 @@ function summary(game: Game): string {
   const parts = [
     atmosphere.backgrounds.length ? `${atmosphere.backgrounds.length} fond${atmosphere.backgrounds.length > 1 ? 's' : ''}` : 'Visuel du jeu',
     atmosphere.autoColors ? 'couleurs auto' : atmosphere.accent ? 'couleur choisie' : 'couleurs du thème',
-    !atmosphere.soundEnabled || atmosphere.sound === 'none'
-      ? 'sans son'
-      : atmosphere.sound === 'auto'
-        ? `${AMBIENCES[autoAmbience(game)].label} (auto)`
-        : isAmbienceId(atmosphere.sound)
-          ? AMBIENCES[atmosphere.sound].label
-          : 'fichier audio',
   ]
   return parts.join(' · ')
 }
@@ -58,10 +49,9 @@ export function AtmosphereSettings({
       <Group>
         <p className="settings__note">
           Quand vous parcourez la bibliothèque, l’interface prend l’univers du jeu sélectionné : son visuel en fond,
-          ses couleurs dominantes (extraites automatiquement et mises en cache) et une ambiance sonore adaptée, avec des
-          transitions progressives d’un jeu à l’autre.
+          ses couleurs dominantes (extraites automatiquement et mises en cache), avec des transitions progressives d’un jeu à l’autre.
         </p>
-        <SettingRow label="Dynamic Game Atmosphere" description="Interrupteur global. Désactivé : fond global, couleurs du thème et musique globale pour tous les jeux.">
+        <SettingRow label="Dynamic Game Atmosphere" description="Interrupteur global. Désactivé : fond global, et couleurs du thème pour tous les jeux.">
           <Toggle label="Dynamic Game Atmosphere" checked={preferences.atmosphere} onChange={(atmosphere) => set({ atmosphere })} />
         </SettingRow>
       </Group>
@@ -79,24 +69,13 @@ export function AtmosphereSettings({
         </SettingRow>
       </Group>
 
-      <Group title="Univers sonore">
-        <SettingRow label="Ambiances sonores par jeu" description="Compositions originales générées en direct (ou vos propres fichiers), avec fondu enchaîné entre deux jeux.">
-          <Toggle label="Ambiances sonores par jeu" checked={preferences.atmosphereSound} onChange={(atmosphereSound) => set({ atmosphereSound })} />
-        </SettingRow>
-        <SettingRow label="Volume des ambiances de jeux">
-          <Slider label="Volume des ambiances de jeux" value={preferences.ambienceVolume} onChange={(ambienceVolume) => set({ ambienceVolume })} />
-        </SettingRow>
-      </Group>
-
       <Group title="Pendant une partie">
         <SettingRow
           label="Quand un jeu est lancé"
           description={
-            preferences.atmosphereWhilePlaying === 'keep'
-              ? 'Le visuel et le son du jeu restent actifs dans le Hub.'
-              : preferences.atmosphereWhilePlaying === 'visual'
-                ? 'Le visuel reste, le son du Hub se coupe pour ne pas couvrir le jeu.'
-                : 'Le Hub revient à son apparence neutre et se tait.'
+            preferences.atmosphereWhilePlaying === 'visual'
+              ? 'Le visuel du jeu reste affiché dans le Hub.'
+              : 'Le Hub revient à son apparence neutre.'
           }
         >
           <Segmented
@@ -104,8 +83,7 @@ export function AtmosphereSettings({
             value={preferences.atmosphereWhilePlaying}
             onChange={(atmosphereWhilePlaying) => set({ atmosphereWhilePlaying })}
             options={[
-              { value: 'keep', label: 'Tout garder' },
-              { value: 'visual', label: 'Visuel seul' },
+              { value: 'visual', label: 'Garder le visuel' },
               { value: 'off', label: 'Désactiver' },
             ]}
           />
@@ -133,7 +111,7 @@ export function AtmosphereSettings({
             onClick={() =>
               confirm({
                 title: 'Restaurer toutes les ambiances automatiques ?',
-                message: 'Fonds, couleurs et sons choisis jeu par jeu seront oubliés. Les fichiers importés restent dans le Hub.',
+                message: 'Fonds et couleurs choisis jeu par jeu seront oubliés. Les fichiers importés restent dans le Hub.',
                 confirmLabel: 'Restaurer',
                 action: () => games.forEach((game) => game.id in atmospheres && resetAtmosphere(game.id)),
               })

@@ -10,6 +10,9 @@ pub enum Platform {
     Ea,
     Xbox,
     Rockstar,
+    /// Jeu hors launcher repéré par le logiciel de la carte graphique
+    /// (NVIDIA App, AMD Software) : lancé par son exécutable.
+    Other,
 }
 
 impl Platform {
@@ -21,6 +24,7 @@ impl Platform {
             Platform::Ea => "ea",
             Platform::Xbox => "xbox",
             Platform::Rockstar => "rockstar",
+            Platform::Other => "other",
         }
     }
 }
@@ -99,7 +103,7 @@ pub struct Game {
 #[serde(rename_all = "camelCase")]
 pub struct Notification {
     pub id: i64,
-    /// `new_game`, `update`, `patch`, `news` ou `session`.
+    /// `new_game`, `update`, `patch`, `news`, `session`, `performance` ou `hub_update`.
     pub kind: String,
     pub title: String,
     pub body: Option<String>,

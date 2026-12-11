@@ -319,6 +319,7 @@ fn observe(game: &Game) -> Observed {
             "Rockstar Games Launcher n'expose pas localement les versions disponibles.",
             installed,
         ),
+        "other" => Observed::unavailable("Jeu installé hors launcher : aucune source de mise à jour connue.", installed),
         _ => Observed::unavailable("Jeu ajouté à la main : aucune source de mise à jour configurée.", installed),
     }
 }

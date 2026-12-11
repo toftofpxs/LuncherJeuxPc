@@ -18,7 +18,6 @@ export type QuickMenuConfig = {
   guideButton: boolean
   psButton: boolean
   padCombo: 'off' | 'view_menu' | 'l3_r3' | 'lb_rb_view'
-  blur: boolean
   lastSection: QuickMenuSection
 }
 

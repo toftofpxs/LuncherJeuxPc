@@ -5,6 +5,7 @@ import { perfAvailable, perfService } from '../../services/perfService'
 import { updatePreferences, usePreferences } from '../../settings/store'
 import type { Game } from '../../types/game'
 import {
+  GPU_SOURCE_LABELS,
   PERF_SECTIONS,
   type HardwareProfile,
   type LiveSession,
@@ -155,7 +156,7 @@ function LiveDashboard({ live, onNotice, onOpenHardware }: { live: LiveSession; 
           )}
           <p className="settings__note">
             Un relevé par seconde, sans rien injecter dans le jeu. Capteurs de la carte graphique :{' '}
-            {live.gpuSource === 'adlx' ? 'AMD ADLX' : 'compteurs de performance de Windows'}. Le rapport complet est
+            {GPU_SOURCE_LABELS[live.gpuSource]}. Le rapport complet est
             généré à la fermeture du jeu.
           </p>
         </>
@@ -436,10 +437,12 @@ function Hardware({ onNotice }: { onNotice: (m: string) => void }) {
           description={
             tools.adlx
               ? 'AMD ADLX (fourni avec le pilote Radeon) : charge, température, point chaud, fréquence, puissance et mémoire vidéo.'
-              : 'ADLX n’est pas présent (carte non AMD ou pilote ancien) : charge et mémoire vidéo par les compteurs de Windows ; température, fréquence et puissance ne sont pas mesurées.'
+              : tools.nvml
+                ? 'NVIDIA NVML (fourni avec le pilote GeForce) : charge, température, fréquence, puissance et mémoire vidéo.'
+                : 'Ni AMD ADLX ni NVIDIA NVML (carte Intel ou pilote ancien) : charge et mémoire vidéo par les compteurs de Windows ; température, fréquence et puissance ne sont pas mesurées.'
           }
         >
-          <span className="setting__value">{tools.adlx ? 'AMD ADLX' : 'Compteurs Windows'}</span>
+          <span className="setting__value">{tools.adlx ? 'AMD ADLX' : tools.nvml ? 'NVIDIA NVML' : 'Compteurs Windows'}</span>
         </SettingRow>
         <SettingRow
           label="Processeur et mémoire"

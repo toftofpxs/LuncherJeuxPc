@@ -99,6 +99,20 @@ export function backdropImage(game: Game): string {
   return images ? `${images}, ${fallbackGradient(game)}` : fallbackGradient(game)
 }
 
+/** Sources du grand visuel, de la plus nette à la plus sûre (le fond essaie
+ * chacune dans l'ordre et adapte le cadrage à celle qui charge). */
+export function backdropSources(game: Game): string[] {
+  const list = [
+    steamArt(game, 'library_hero_2x.jpg'),
+    toSrc(game.backdropUrl),
+    steamArt(game, 'library_hero.jpg'),
+    game.headerUrl,
+    steamArt(game, 'header.jpg'),
+    toSrc(game.coverUrl),
+  ]
+  return [...new Set(list.filter((url): url is string => !!url))]
+}
+
 /** Logo détouré du jeu, quand la plateforme en fournit un. */
 export function logoUrl(game: Game): string | null {
   return steamArt(game, 'logo.png')

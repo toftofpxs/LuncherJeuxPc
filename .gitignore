@@ -26,3 +26,6 @@ src-tauri/gen
 *.njsproj
 *.sln
 *.sw?
+
+# Clés de signature des mises à jour : jamais dans le dépôt
+*.key

@@ -63,6 +63,8 @@ function merge<T extends object>(defaults: T, stored: unknown): T {
 
 /** Valeurs d'anciennes versions converties. */
 function migratePreferences(preferences: Preferences): Preferences {
+  // « Tout garder » (0.2.10) gardait aussi le son, retiré depuis : même effet que « Visuel seul ».
+  if ((preferences.atmosphereWhilePlaying as string) === 'keep') preferences = { ...preferences, atmosphereWhilePlaying: 'visual' }
   // « Assombri » (0.2.x) : visuel du jeu avec une luminosité réduite.
   if (preferences.backdrop === 'dimmed') {
     return { ...preferences, backdrop: 'artwork', wallpaperBrightness: Math.min(preferences.wallpaperBrightness, 50) }
@@ -125,7 +127,7 @@ function starterPresets(): Preset[] {
       glass: 70,
       wallpaper: 'preset:neon-grid',
     }),
-    make('Midnight Mode', { theme: 'midnight', accent: '#7aa2ff', soundPack: 'minimal', musicVolume: 25, wallpaper: 'preset:aurora' }),
+    make('Midnight Mode', { theme: 'midnight', accent: '#7aa2ff', soundPack: 'minimal', wallpaper: 'preset:aurora' }),
     make('PlayStation Experience', {
       theme: 'playstation',
       accent: '#3d8bff',
@@ -139,7 +141,6 @@ function starterPresets(): Preset[] {
       theme: 'amoled',
       accent: '#ffffff',
       soundPack: 'minimal',
-      musicEnabled: false,
       glass: 20,
       blur: 30,
       navStyle: 'minimal',
