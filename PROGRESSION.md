@@ -658,3 +658,11 @@ Menu rapide inspiré du Quick Menu de la PS5, ouvert par la touche PS, la touche
 - Rejoindre une vraie partie Steam.
 - Affichage de la fenêtre flottante au-dessus d'un jeu.
 - Section Amis du Quick Menu dans l'app installée.
+
+### Version 0.2.21 – Correctif : gel du Hub après la connexion au compte (13/12/2026)
+
+- La fenêtre de notification sociale était créée à l'avance par une commande synchrone (`prewarm_social_toast`), donc sur le thread principal : sous Windows, cela bloque l'application (le Hub s'affichait puis ne répondait plus, visible en ouvrant l'onglet Amis). La commande, et `open_social_target` qui peut ouvrir la fenêtre principale, sont désormais asynchrones.
+
+**Vérifié** : `cargo check`, `cargo test`.
+
+**Non vérifié** : dans l'app installée, avec un compte connecté.
