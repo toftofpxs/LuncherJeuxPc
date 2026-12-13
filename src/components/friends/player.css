@@ -1,39 +1,216 @@
-/* ---------- Profil joueur (bannière et en-tête : .profile de App.css) ---------- */
+/* ---------- Profil joueur ---------- */
 
-.player .profile__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  padding-bottom: 0.4rem;
+.player {
+  padding-bottom: 5rem;
 }
 
-.player-meta {
-  margin-top: 0.3rem;
-  font-size: 0.92rem;
+/* En-tête : bannière plein cadre sous la barre du haut, identité en bas. */
+.player-hero {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 25rem;
+  padding: 6.4rem var(--edge) 2rem;
+  isolation: isolate;
+  animation: fade-in 0.5s var(--ease) both;
+}
+
+.player-hero__banner {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(120% 90% at 20% 0%, color-mix(in srgb, var(--accent) 45%, transparent), transparent 70%),
+    linear-gradient(135deg, color-mix(in srgb, var(--accent) 30%, rgb(var(--paper))), rgb(var(--paper)) 80%);
+  background-size: cover;
+  background-position: center;
+  animation: player-banner-in 1.2s var(--ease) both;
+}
+
+/* Fondu vers le fond de page, lisibilité du texte posé dessus. */
+.player-hero__banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.35) 0%, transparent 35%, transparent 45%, var(--bg) 100%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.45), transparent 60%);
+}
+
+@keyframes player-banner-in {
+  from {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}
+
+.player-hero__content {
+  display: flex;
+  align-items: flex-end;
+  gap: 1.8rem;
+  width: 100%;
+  max-width: 82rem;
+  animation: hero-in 0.6s var(--ease) 0.1s both;
+}
+
+.player-hero__content .avatar--large {
+  width: 8.5rem;
+  height: 8.5rem;
+  box-shadow:
+    0 0 0 0.3rem var(--bg),
+    0 1rem 2.4rem rgba(0, 0, 0, 0.5);
+}
+
+.player-hero__identity {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.player-hero__name {
+  margin: 0;
+  overflow: hidden;
+  font-size: 2.6rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 0 0.2rem 1rem rgba(0, 0, 0, 0.5);
+}
+
+.player-hero__status {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  font-size: 1.02rem;
+  color: rgba(var(--ink), 0.85);
+}
+
+.player-hero__game {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.player-hero__meta {
+  margin: 0;
+  font-size: 0.9rem;
   color: rgba(var(--ink), 0.6);
 }
 
-.player-loading {
-  padding: 8rem var(--edge);
+.player-hero__bio {
+  max-width: 44rem;
+  margin: 0.3rem 0 0;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: rgba(var(--ink), 0.85);
+  overflow-wrap: anywhere;
 }
 
+.player-hero__actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding-bottom: 0.3rem;
+}
+
+.player-main {
+  max-width: calc(82rem + 2 * var(--edge));
+  padding: 0 var(--edge);
+}
+
+.player-main--alone {
+  padding-top: 8rem;
+}
+
+.player-editor {
+  margin-bottom: 1.6rem;
+  animation: page-in 0.35s var(--ease) both;
+}
+
+/* Compteurs */
 .player-counters {
-  margin: 2.2rem var(--edge) 1.6rem;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 2.2rem;
 }
 
+.player-counter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 1rem 1.2rem;
+  border-radius: calc(1rem * var(--radius-scale, 1));
+  background: rgba(var(--ink), 0.06);
+  border: 1px solid rgba(var(--ink), 0.08);
+  animation: page-in 0.45s var(--ease) both;
+  animation-delay: calc(0.15s + var(--i, 0) * 60ms);
+}
+
+.player-counter__value {
+  overflow: hidden;
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-counter__label {
+  font-size: 0.9rem;
+  color: rgba(var(--ink), 0.65);
+}
+
+.player-counter__hint {
+  font-size: 0.78rem;
+  color: rgba(var(--ink), 0.45);
+}
+
+.player-counters--stats {
+  margin-bottom: 0;
+}
+
+/* Onglets : pas de défilement horizontal (rien n'est rogné). */
 .player-nav {
-  margin: 0 var(--edge) 1.2rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 2.1rem;
+  margin-bottom: 1.6rem;
+  padding: 0.4rem 0.2rem 0.5rem;
+  border-bottom: 1px solid rgba(var(--ink), 0.08);
+  animation: page-in 0.45s var(--ease) 0.3s both;
+}
+
+.player-nav .tab {
+  font-size: 1.15rem;
+  line-height: 1.4;
 }
 
 .player-body {
   display: flex;
   flex-direction: column;
   gap: 1.2rem;
-  padding: 0 var(--edge);
+  animation: page-in 0.35s var(--ease) both;
 }
 
 .player-foot {
   font-size: 0.85rem;
+}
+
+@media (max-width: 1000px) {
+  .player-hero__content {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .player-counters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .player-columns {
@@ -115,6 +292,8 @@
   background: none;
   cursor: pointer;
   transition: background-color 0.2s ease, transform 0.2s ease;
+  animation: page-in 0.4s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 25ms);
 }
 
 .player-tile:hover,
@@ -145,7 +324,7 @@
 }
 
 .player-tile small {
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   color: rgba(var(--ink), 0.55);
 }
 
@@ -197,10 +376,6 @@
 .player-bars small {
   color: rgba(var(--ink), 0.6);
   font-variant-numeric: tabular-nums;
-}
-
-.player-stats {
-  margin: 0 0 0.4rem;
 }
 
 /* Succès */

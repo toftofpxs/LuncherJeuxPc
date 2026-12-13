@@ -89,6 +89,24 @@ function GameRow({ entry, local, detail, onOpen }: { entry: LibraryEntry; local:
   )
 }
 
+/** Noms courts (tuiles). */
+const SHORT_PLATFORM: Record<LibraryEntry['platform'], string> = {
+  steam: 'Steam',
+  epic: 'Epic Games',
+  ubisoft: 'Ubisoft',
+  ea: 'EA',
+  xbox: 'Xbox',
+  rockstar: 'Rockstar',
+  other: 'Autre',
+  custom: 'Ajouté',
+}
+
+/** « 97 h · 6/709 succès » (vide si rien n'est connu). */
+const numbers = (entry: LibraryEntry) =>
+  [entry.playtimeMinutes !== null ? hours(entry.playtimeMinutes) : null, entry.total !== null ? `${entry.unlocked}/${entry.total} succès` : null]
+    .filter(Boolean)
+    .join(' · ')
+
 const gameDetail = (entry: LibraryEntry) =>
   [
     PLATFORM_NAMES[entry.platform],
@@ -179,14 +197,15 @@ function Library({ library, locals, onOpenGame }: SectionProps) {
         />
       </div>
       <ul className="player-library">
-        {list.map((entry) => {
+        {list.map((entry, index) => {
           const local = locals.get(entry.key)
           return (
             <li key={entry.key}>
-              <button type="button" className="player-tile" onClick={() => onOpenGame(entry)} title={entry.title}>
+              <button type="button" className="player-tile" style={{ '--i': Math.min(index, 24) } as React.CSSProperties} onClick={() => onOpenGame(entry)} title={entry.title}>
                 <Cover entry={entry} local={local} className="player-tile__art" />
                 <strong>{entry.title}</strong>
-                <small>{gameDetail(entry)}</small>
+                <small>{SHORT_PLATFORM[entry.platform]}</small>
+                <small className="player-tile__numbers">{numbers(entry) || ' '}</small>
                 {entry.total !== null && (
                   <span className="player-bar" aria-hidden>
                     <span style={{ width: `${percent(entry.unlocked ?? 0, entry.total)}%` }} />
@@ -331,12 +350,12 @@ function Stats({ library, friendsCount }: { library: LibrarySnapshot; friendsCou
   ]
   return (
     <>
-      <div className="stats player-stats">
-        {tiles.map(([label, value, hint]) => (
-          <div key={label} className="stat">
-            <span className="stat__value">{value}</span>
-            <span className="stat__label">{label}</span>
-            {hint && <span className="stat__hint">{hint}</span>}
+      <div className="player-counters player-counters--stats">
+        {tiles.map(([label, value, hint], index) => (
+          <div key={label} className="player-counter" style={{ '--i': index } as React.CSSProperties}>
+            <span className="player-counter__value">{value}</span>
+            <span className="player-counter__label">{label}</span>
+            {hint && <span className="player-counter__hint">{hint}</span>}
           </div>
         ))}
       </div>
@@ -439,8 +458,22 @@ export function PlayerProfilePage({ playerId, section, onSectionChange, games, o
     }
   }
 
-  if (error && !page) return <div className="page perf friends"><Empty>{error}</Empty></div>
-  if (!page) return <div className="page perf friends"><p className="is-muted player-loading">Chargement du profil…</p></div>
+  if (error && !page)
+    return (
+      <div className="page player">
+        <div className="player-main player-main--alone">
+          <Empty>{error}</Empty>
+        </div>
+      </div>
+    )
+  if (!page)
+    return (
+      <div className="page player">
+        <div className="player-main player-main--alone">
+          <p className="is-muted">Chargement du profil…</p>
+        </div>
+      </div>
+    )
 
   const sum = library ? totals(library) : null
   const gamesCount = sum?.games ?? page.gamesCount
@@ -474,107 +507,111 @@ export function PlayerProfilePage({ playerId, section, onSectionChange, games, o
   const sectionProps: SectionProps | null = library ? { library, locals, onOpenGame: openGame } : null
 
   return (
-    <div className="page profile player" style={page.accentColor ? ({ '--accent': page.accentColor } as React.CSSProperties) : undefined}>
-      <div className="profile__banner" style={page.bannerUrl ? { backgroundImage: `url("${page.bannerUrl}")` } : undefined} />
-      <header className="profile__head">
-        <PlayerAvatar url={page.avatarUrl} name={page.username} status={status ?? undefined} size="large" />
-        <div className="profile__identity">
-          <h1 className="page__title">{page.username}</h1>
-          <p className="profile__status">
-            {status ? (
-              <>
-                <span className={`status-dot status-dot--${status}`} />
-                {activity && status !== 'offline' ? `En jeu : ${activityText(activity)}` : STATUS_TEXT[status]}
-              </>
-            ) : (
-              <span className="is-muted">Statut visible de ses amis seulement</span>
-            )}
-          </p>
-          <p className="player-meta">
-            {formatHubId(page.hubId)} · Membre depuis le {longDate(page.createdAt)}
-          </p>
-          {page.bio && <p className="profile__bio">{page.bio}</p>}
-        </div>
-        <div className="profile__actions">
-          {isSelf ? (
-            <Button onClick={() => setEditing((value) => !value)}>{editing ? 'Fermer l’édition' : 'Modifier le profil'}</Button>
-          ) : page.relation === 'friend' ? (
-            <>
-              {friend && <JoinControl activity={friend.activity} context={joinContext} onNotice={onNotice} only="join" />}
-              <Button variant="primary" onClick={() => onMessage(page.id)}>
-                Message
-              </Button>
-            </>
-          ) : page.relation === 'received' && page.requestId ? (
-            <>
-              <Button variant="primary" disabled={busy} onClick={() => void act(() => friendsService.respond(page.requestId!, true), `${page.username} est maintenant votre ami.`)}>
-                Accepter la demande
-              </Button>
-              <Button disabled={busy} onClick={() => void act(() => friendsService.respond(page.requestId!, false), 'Demande refusée.')}>
-                Refuser
-              </Button>
-            </>
-          ) : page.relation === 'sent' && page.requestId ? (
-            <Button disabled={busy} onClick={() => void act(() => friendsService.cancel(page.requestId!), 'Demande annulée.')}>
-              Annuler la demande
-            </Button>
-          ) : (
-            <Button variant="primary" disabled={busy} onClick={() => void act(() => friendsService.sendRequest(page.id), `Demande envoyée à ${page.username}.`)}>
-              Ajouter en ami
-            </Button>
-          )}
-        </div>
-      </header>
-
-      {isSelf && editing && friends.me && (
-        <div className="player-body">
-          <ProfileEditor me={friends.me} onClose={() => setEditing(false)} onNotice={onNotice} />
-        </div>
-      )}
-
-      <div className="stats stats--profile player-counters">
-        {counters.map(([label, value]) => (
-          <div key={label} className="stat">
-            <span className="stat__value">{value}</span>
-            <span className="stat__label">{label}</span>
+    <div className="page player" style={page.accentColor ? ({ '--accent': page.accentColor } as React.CSSProperties) : undefined}>
+      <section className="player-hero">
+        <div className="player-hero__banner" style={page.bannerUrl ? { backgroundImage: `url("${page.bannerUrl}")` } : undefined} />
+        <div className="player-hero__content">
+          <PlayerAvatar url={page.avatarUrl} name={page.username} status={status ?? undefined} size="large" />
+          <div className="player-hero__identity">
+            <h1 className="player-hero__name">{page.username}</h1>
+            <p className="player-hero__status">
+              {status ? (
+                <>
+                  <span className={`status-dot status-dot--${status}`} />
+                  {activity && status !== 'offline' ? <span className="player-hero__game">En jeu : {activityText(activity)}</span> : STATUS_TEXT[status]}
+                </>
+              ) : (
+                <span className="is-muted">Statut visible de ses amis seulement</span>
+              )}
+            </p>
+            <p className="player-hero__meta">
+              {formatHubId(page.hubId)} · Membre depuis le {longDate(page.createdAt)}
+            </p>
+            {page.bio && <p className="player-hero__bio">{page.bio}</p>}
           </div>
-        ))}
-      </div>
+          <div className="player-hero__actions">
+            {isSelf ? (
+              <Button onClick={() => setEditing((value) => !value)}>{editing ? 'Fermer l’édition' : 'Modifier le profil'}</Button>
+            ) : page.relation === 'friend' ? (
+              <>
+                {friend && <JoinControl activity={friend.activity} context={joinContext} onNotice={onNotice} only="join" />}
+                <Button variant="primary" onClick={() => onMessage(page.id)}>
+                  Message
+                </Button>
+              </>
+            ) : page.relation === 'received' && page.requestId ? (
+              <>
+                <Button variant="primary" disabled={busy} onClick={() => void act(() => friendsService.respond(page.requestId!, true), `${page.username} est maintenant votre ami.`)}>
+                  Accepter la demande
+                </Button>
+                <Button disabled={busy} onClick={() => void act(() => friendsService.respond(page.requestId!, false), 'Demande refusée.')}>
+                  Refuser
+                </Button>
+              </>
+            ) : page.relation === 'sent' && page.requestId ? (
+              <Button disabled={busy} onClick={() => void act(() => friendsService.cancel(page.requestId!), 'Demande annulée.')}>
+                Annuler la demande
+              </Button>
+            ) : (
+              <Button variant="primary" disabled={busy} onClick={() => void act(() => friendsService.sendRequest(page.id), `Demande envoyée à ${page.username}.`)}>
+                Ajouter en ami
+              </Button>
+            )}
+          </div>
+        </div>
+      </section>
 
-      <nav className="perf__nav updates__filters friends__nav player-nav" aria-label="Profil" data-hscroll="">
-        {PROFILE_SECTIONS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={`tab ${item.id === section ? 'is-active' : ''}`}
-            aria-current={item.id === section ? 'true' : undefined}
-            onClick={() => onSectionChange(item.id)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </nav>
-
-      <div className="player-body" key={section}>
-        {isSelf && (
-          <p className="is-muted player-foot">
-            {friends.me?.libraryVisibility === 'private'
-              ? 'Bibliothèque visible de vous seul : rien n’est publié.'
-              : `Bibliothèque visible par : ${VISIBILITY_TEXT[friends.me?.libraryVisibility ?? 'friends'].toLowerCase()}. Elle est publiée automatiquement depuis ce PC (jeux masqués exclus).`}
-          </p>
+      <div className="player-main">
+        {isSelf && editing && friends.me && (
+          <div className="player-editor">
+            <ProfileEditor me={friends.me} onClose={() => setEditing(false)} onNotice={onNotice} />
+          </div>
         )}
-        {!sectionProps
-          ? hidden
-          : section === 'overview'
-            ? <Overview {...sectionProps} />
-            : section === 'library'
-              ? <Library {...sectionProps} />
-              : section === 'activity'
-                ? <Activity {...sectionProps} current={status && status !== 'offline' ? activity : null} />
-                : section === 'achievements'
-                  ? <Achievements {...sectionProps} />
-                  : <Stats library={sectionProps.library} friendsCount={page.friendsCount} />}
-        {error && page && <p className="settings__note is-error">{error}</p>}
+
+        <div className="player-counters">
+          {counters.map(([label, value], index) => (
+            <div key={label} className="player-counter" style={{ '--i': index } as React.CSSProperties}>
+              <span className="player-counter__value">{value}</span>
+              <span className="player-counter__label">{label}</span>
+            </div>
+          ))}
+        </div>
+
+        <nav className="player-nav" aria-label="Sections du profil">
+          {PROFILE_SECTIONS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`tab ${item.id === section ? 'is-active' : ''}`}
+              aria-current={item.id === section ? 'true' : undefined}
+              onClick={() => onSectionChange(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="player-body" key={section}>
+          {isSelf && (
+            <p className="is-muted player-foot">
+              {friends.me?.libraryVisibility === 'private'
+                ? 'Bibliothèque visible de vous seul : rien n’est publié.'
+                : `Bibliothèque visible par : ${VISIBILITY_TEXT[friends.me?.libraryVisibility ?? 'friends'].toLowerCase()}. Elle est publiée automatiquement depuis ce PC (jeux masqués exclus).`}
+            </p>
+          )}
+          {!sectionProps
+            ? hidden
+            : section === 'overview'
+              ? <Overview {...sectionProps} />
+              : section === 'library'
+                ? <Library {...sectionProps} />
+                : section === 'activity'
+                  ? <Activity {...sectionProps} current={status && status !== 'offline' ? activity : null} />
+                  : section === 'achievements'
+                    ? <Achievements {...sectionProps} />
+                    : <Stats library={sectionProps.library} friendsCount={page.friendsCount} />}
+          {error && page && <p className="settings__note is-error">{error}</p>}
+        </div>
       </div>
     </div>
   )

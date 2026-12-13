@@ -702,3 +702,15 @@ Menu rapide inspiré du Quick Menu de la PS5, ouvert par la touche PS, la touche
 **Non vérifié** :
 - Contre le projet Supabase réel (migration 4 à exécuter).
 - Affichage de la page et envoi de la bannière dans l'app.
+
+### Version 0.2.23 – Profil joueur : mise en page refaite (14/12/2026)
+
+- La page de profil a sa propre mise en page (`player.css`) au lieu de reprendre les styles de la page Profil, des statistiques et des filtres, qui se contrariaient. Corrigé : le pseudo passait sous la barre du haut, les onglets étaient rognés à mi-hauteur, et les textes des jeux étaient coupés (« Xbox / Microsoft Store · 4… »).
+- En-tête : bannière plein cadre qui commence sous la barre du haut et se fond dans la page, avatar, pseudo, statut ou jeu en cours, identifiant, date d'inscription, description, actions.
+- Compteurs et onglets propres au profil. Les onglets passent à la ligne au lieu de défiler.
+- Tuiles de la bibliothèque : plateforme (nom court) et chiffres (temps, succès) sur deux lignes.
+- Animations d'entrée : bannière, identité, compteurs en cascade, onglets, contenu de chaque section, tuiles en cascade. Elles respectent le réglage « Animations réduites / désactivées ».
+
+**Vérifié** : `tsc`, `oxlint`, build Vite.
+
+**Non vérifié** : rendu dans l'app (compte connecté nécessaire).
