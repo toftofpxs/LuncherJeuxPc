@@ -44,7 +44,7 @@ pub fn scan() -> Vec<DetectedGame> {
     games
 }
 
-pub(super) fn steam_root() -> Option<PathBuf> {
+pub(crate) fn steam_root() -> Option<PathBuf> {
     let candidates = [
         (HKEY_CURRENT_USER, "Software\\Valve\\Steam", "SteamPath"),
         (HKEY_LOCAL_MACHINE, "SOFTWARE\\WOW6432Node\\Valve\\Steam", "InstallPath"),

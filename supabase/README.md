@@ -1,6 +1,6 @@
 # Service en ligne du Gaming Hub (Supabase)
 
-Comptes, profils publics, présence, amis et messagerie privée. Le reste du Hub (bibliothèque,
+Comptes, profils publics, présence, amis, messagerie privée et jeu en cours. Le reste du Hub (bibliothèque,
 statistiques, réglages) reste dans la base SQLite locale et ne dépend pas de ce
 service.
 
@@ -10,7 +10,7 @@ service.
 2. **SQL Editor** : exécuter, dans l'ordre, chaque fichier de `migrations/`
    (une nouvelle requête par fichier, contenu entier collé) :
    `20261213000000_friends.sql` (amis), puis `20261214000000_messages.sql`
-   (messagerie).
+   (messagerie), puis `20261215000000_activity.sql` (jeu en cours, Steam).
 3. **Authentication › Sign In / Providers › Email** : laisser « Email »
    activé. Choisir pour la confirmation d'adresse :
    - activée (recommandé) : le joueur clique sur le lien reçu, puis se
@@ -27,6 +27,24 @@ service.
      deux valeurs ;
    - pour les releases : GitHub › Settings › Secrets and variables › Actions ›
      **Variables** : `SUPABASE_URL` et `SUPABASE_ANON_KEY`.
+
+### Facultatif : « Rejoindre la partie » pour les jeux Steam
+
+Sans cette étape, les amis voient le jeu lancé et sa plateforme, mais aucun
+bouton « Rejoindre » n'apparaît.
+
+1. Obtenir une clé Steam Web API sur <https://steamcommunity.com/dev/apikey>
+   (compte Steam requis, nom de domaine libre).
+2. **Edge Functions › Secrets** : ajouter `STEAM_WEB_API_KEY` avec cette clé.
+   Elle reste sur le serveur ; l'application ne la voit jamais.
+3. **Edge Functions › Deploy a new function › Via Editor** : nom
+   `steam-presence`, coller le contenu de `functions/steam-presence/index.ts`,
+   déployer (laisser « Verify JWT » activé). `SUPABASE_URL` et
+   `SUPABASE_SERVICE_ROLE_KEY` sont fournis automatiquement à la fonction.
+   En ligne de commande : `supabase functions deploy steam-presence`.
+4. Chaque joueur lie son compte Steam dans la page Amis (« Jeu en cours ») et
+   met « Détails des jeux » en **Public** dans la confidentialité de son profil
+   Steam : c'est la seule façon pour Steam de publier son salon ou son serveur.
 
 Sans ces valeurs, la page Amis indique que le service n'est pas configuré ;
 aucun joueur n'est simulé.
@@ -46,6 +64,13 @@ aucun joueur n'est simulé.
   amitié retirée, l'historique reste lisible mais plus rien ne peut être envoyé.
 - Indicateur de saisie : canal Realtime privé `typing:<id1>:<id2>`, autorisé
   aux deux amis seulement (règles sur `realtime.messages`), rien n'est stocké.
+- Jeu en cours : la table `presence` n'est lisible que par son propriétaire ;
+  les amis lisent `friend_presence`, copie tenue par un déclencheur où un
+  joueur Invisible apparaît hors ligne, sans jeu. Le compte Steam lié
+  (`steam_links`) n'est lisible par aucun client ; seule la fonction
+  `steam-presence` (clé `service_role`, côté serveur) le lit, pour relever un
+  salon ou serveur rejoignable (gardé 3 minutes, et seulement pour le jeu
+  annoncé).
 - Avatars : bucket public `avatars`, chacun n'écrit que dans son dossier
   (`<id>/…`), 512 Ko au plus, PNG / JPEG / WebP.
 
@@ -53,5 +78,6 @@ aucun joueur n'est simulé.
 
 `npm run test:db` exécute la migration sur un vrai PostgreSQL (PGlite, sans
 Docker) avec des substituts des schémas de Supabase, puis vérifie les règles
-(64 cas : unicité du pseudo, RLS, demandes, présence, mode invisible,
-messages, pagination, accusés de lecture, canal de saisie, limite de débit…).
+(85 cas : unicité du pseudo, RLS, demandes, présence, mode invisible,
+messages, pagination, accusés de lecture, canal de saisie, limite de débit,
+jeu en cours, compte Steam lié, partie rejoignable…).

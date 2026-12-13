@@ -51,11 +51,28 @@ export type PlayerProfile = {
 
 export type MyProfile = PlayerProfile & { email: string | null; status: ChosenStatus; avatarPath: string | null }
 
+/** Plateformes de la bibliothèque (voir `types/game.ts`). */
+export type ActivityPlatform = 'steam' | 'epic' | 'ubisoft' | 'ea' | 'xbox' | 'rockstar' | 'other' | 'custom'
+
+/** Salon ou serveur Steam rejoignable, relevé par la fonction Edge `steam-presence`. */
+export type SteamJoin = { appid: string; lobby: string | null; server: string | null; steam_id: string }
+
+/** Jeu en cours d'un ami (partagé par son launcher). */
+export type FriendActivity = {
+  game: string
+  platform: ActivityPlatform | null
+  /** Identifiant du jeu sur sa plateforme (appid Steam…). */
+  platformId: string | null
+  startedAt: string | null
+  steamJoin: SteamJoin | null
+}
+
 export type FriendEntry = PlayerProfile & {
   status: OnlineStatus
   /** Dernier signe de vie (ISO), `null` : inconnu ou invisible. */
   lastSeen: string | null
   since: string
+  activity: FriendActivity | null
 }
 
 export type FriendRequest = {
@@ -98,6 +115,7 @@ const MESSAGES: Record<string, string> = {
   not_friends: 'Vous n’êtes plus amis : la conversation est en lecture seule.',
   invalid_message: 'Message vide ou trop long (2000 caractères au plus).',
   too_fast: 'Vous envoyez trop de messages à la suite : patientez quelques secondes.',
+  invalid_steam_id: 'Identifiant Steam invalide.',
   'Invalid login credentials': 'E-mail ou mot de passe incorrect.',
   'Email not confirmed': 'Adresse e-mail pas encore confirmée : ouvrez le lien reçu par e-mail.',
   'User already registered': 'Un compte existe déjà avec cette adresse e-mail.',
@@ -226,15 +244,66 @@ export const accountService = {
   setStatus: (status: ChosenStatus) => rpc<void>('heartbeat', { new_status: status }),
   heartbeat: () => rpc<void>('heartbeat'),
   goOffline: () => rpc<void>('go_offline'),
+
+  /** Jeu en cours (`null` : aucun), visible des amis seulement. */
+  setActivity: (activity: { game: string; platform: ActivityPlatform; platformId: string | null } | null) =>
+    rpc<void>('set_activity', {
+      game: activity?.game ?? null,
+      platform: activity?.platform ?? null,
+      platform_id: activity?.platformId ?? null,
+    }),
+
+  /** Compte Steam lié (SteamID64), `null` : aucun. */
+  steamLink: () => rpc<string | null>('my_steam_link'),
+  linkSteam: (steamId: string) => rpc<void>('link_steam', { steam_id: steamId }),
+  unlinkSteam: () => rpc<void>('unlink_steam'),
+
+  /**
+   * Demande au serveur de relire la présence Steam publique (fonction Edge
+   * `steam-presence`, clé Steam Web API côté serveur). `configured: false` :
+   * fonction absente ou clé non renseignée.
+   */
+  async refreshSteamPresence(): Promise<{ configured: boolean; linked?: boolean; visible?: boolean; joinable?: boolean }> {
+    const { data, error } = await supabase().functions.invoke('steam-presence', { body: {} })
+    if (error) {
+      const status = (error as { context?: { status?: number } }).context?.status
+      if (status === 404 || status === 503) return { configured: false }
+      throw new Error(friendlyError(error))
+    }
+    return { configured: true, ...(data as { linked?: boolean; visible?: boolean; joinable?: boolean }) }
+  },
 }
 
 /* ---------------- Amis ---------------- */
 
 export const friendsService = {
   async friends(): Promise<FriendEntry[]> {
-    type Row = ProfileRow & { status: OnlineStatus; last_seen: string | null; since: string }
+    type Row = ProfileRow & {
+      status: OnlineStatus
+      last_seen: string | null
+      since: string
+      activity_game: string | null
+      activity_platform: ActivityPlatform | null
+      activity_platform_id: string | null
+      activity_started: string | null
+      steam_join: SteamJoin | null
+    }
     const rows = await rpc<Row[]>('my_friends')
-    return rows.map((row) => ({ ...toPlayer(row), status: row.status, lastSeen: row.last_seen, since: row.since }))
+    return rows.map((row) => ({
+      ...toPlayer(row),
+      status: row.status,
+      lastSeen: row.last_seen,
+      since: row.since,
+      activity: row.activity_game
+        ? {
+            game: row.activity_game,
+            platform: row.activity_platform,
+            platformId: row.activity_platform_id,
+            startedAt: row.activity_started,
+            steamJoin: row.steam_join,
+          }
+        : null,
+    }))
   },
 
   async requests(): Promise<FriendRequest[]> {
@@ -275,7 +344,7 @@ export const friendsService = {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'friendships' }, (payload) =>
         onChange('friends', (payload.new ?? payload.old) as Record<string, unknown>),
       )
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'presence' }, (payload) =>
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'friend_presence' }, (payload) =>
         onChange('presence', payload.new as Record<string, unknown>),
       )
       .subscribe()

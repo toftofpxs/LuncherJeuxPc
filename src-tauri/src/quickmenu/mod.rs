@@ -49,7 +49,7 @@ const CLOSE_ANIMATION: Duration = Duration::from_millis(200);
 /// par XInput et par HID, rebond).
 const TOGGLE_DEBOUNCE: Duration = Duration::from_millis(350);
 
-pub const SECTIONS: [&str; 6] = ["game", "profile", "music", "downloads", "settings", "power"];
+pub const SECTIONS: [&str; 7] = ["game", "profile", "social", "music", "downloads", "settings", "power"];
 const COMBOS: [&str; 4] = ["off", "view_menu", "l3_r3", "lb_rb_view"];
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -521,13 +521,21 @@ struct Navigate {
     action: Option<String>,
 }
 
+/// Ramène le Hub au premier plan sur une page (`view`, `section`), depuis
+/// une autre fenêtre que le Quick Menu (notification flottante…).
+pub fn open_hub_page(app: &AppHandle, view: &str, section: Option<String>) -> AppResult<()> {
+    startup::open_main(app).map_err(|e| AppError::msg(e.to_string()))?;
+    let _ = app.emit_to(MAIN, NAVIGATE, Navigate { view: Some(view.into()), section, game_id: None, action: None });
+    Ok(())
+}
+
 /// Actions sur le Hub : accueil, page, fiche d'un jeu, réduire, plein
 /// écran, quitter, redémarrer.
 #[tauri::command(async)]
 pub fn quick_menu_hub(app: AppHandle, action: String, section: Option<String>, game_id: Option<String>) -> AppResult<()> {
     let menu = instance()?;
     match action.as_str() {
-        "home" | "settings" | "game" | "updates" | "profile" | "performance" => {
+        "home" | "settings" | "game" | "updates" | "profile" | "performance" | "friends" => {
             let view = match action.as_str() {
                 "game" => "home",
                 other => other,

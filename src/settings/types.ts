@@ -70,8 +70,17 @@ export type Preferences = {
   notifyNews: boolean
   notifySessions: boolean
   notifyPerformance: boolean
-  /** Messages et demandes d'amis du compte Gaming Hub. */
+  /** Activité sociale du compte Gaming Hub (interrupteur général)… */
   notifySocial: boolean
+  /** … et ses catégories. */
+  notifyFriendOnline: boolean
+  notifyFriendOffline: boolean
+  notifyFriendGame: boolean
+  notifyMessages: boolean
+  notifyFriendRequests: boolean
+  notifyRequestAccepted: boolean
+  /** Jeu en cours partagé avec les amis. */
+  shareActivity: boolean
   /** Bannière à l'arrivée d'une notification. */
   notifyBanners: boolean
   /** Recherche automatique des nouvelles versions du Hub (notification). */
@@ -229,6 +238,13 @@ export const DEFAULT_PREFERENCES: Preferences = {
   notifySessions: true,
   notifyPerformance: true,
   notifySocial: true,
+  notifyFriendOnline: true,
+  notifyFriendOffline: false,
+  notifyFriendGame: true,
+  notifyMessages: true,
+  notifyFriendRequests: true,
+  notifyRequestAccepted: true,
+  shareActivity: true,
   perfAuto: true,
   launchVia: {},
   fivemServers: [],

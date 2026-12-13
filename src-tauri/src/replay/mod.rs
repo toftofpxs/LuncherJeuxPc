@@ -15,7 +15,7 @@ pub(crate) mod ffmpeg;
 pub mod gallery;
 pub(crate) mod input;
 mod ring;
-mod toast;
+pub(crate) mod toast;
 
 use std::collections::VecDeque;
 use std::fs::{self, OpenOptions};

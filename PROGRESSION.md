@@ -627,3 +627,34 @@ Menu rapide inspiré du Quick Menu de la PS5, ouvert par la touche PS, la touche
 **Vérifié** : `tsc`, `oxlint`, build Vite, `cargo check`, `npm run test:db` (64 cas, dont 25 pour la messagerie : non-amis refusés, RLS, idempotence, pagination sans trou, accusés de lecture, canal de saisie, limite de débit, lecture seule après fin d'amitié).
 
 **Non vérifié** : contre le projet Supabase réel (migration à exécuter) : temps réel, canal privé de saisie, reconnexion ; affichage dans l'app.
+
+### Version 0.2.20 – Jeu en cours, notifications sociales et Quick Menu Amis, étapes 3 à 5 (13/12/2026)
+
+- **Base distante** (`supabase/migrations/20261215000000_activity.sql`, à exécuter après les deux autres) : jeu en cours dans la présence (`set_activity` : nom, plateforme, identifiant), effacé à la déconnexion. Correction de confidentialité : la présence brute n'est plus lisible que par son propriétaire ; les amis lisent `friend_presence`, tenue par un déclencheur, où un joueur Invisible est hors ligne et sans jeu (avant, un ami pouvait lire le vrai statut d'un joueur Invisible). Compte Steam lié (`link_steam`, `steam_links` illisible par les clients).
+- **Partager mon jeu en cours** (`social/activityPublisher.ts`, réglage dans la page Amis) : toutes les 20 s, le jeu de la bibliothèque dont un processus tourne est annoncé aux amis.
+- **Rejoindre la partie** (`social/joinAdapters.ts`, un adaptateur par plateforme) :
+  - Steam : bouton seulement si Steam a signalé un salon ou un serveur il y a moins de 3 min (fonction Edge `supabase/functions/steam-presence`, clé Steam Web API côté serveur, compte Steam lié et « Détails des jeux » publics) et si le jeu est installé ici ; ouverture par les URI officielles `steam://joinlobby` / `steam://connect` (`social.rs`, valeurs vérifiées).
+  - Epic Games et Xbox : pas d'accès possible pour un launcher tiers aux sessions, seulement une indication (invitation dans le jeu, l'app Xbox ou la Game Bar). Autres plateformes : rien.
+- **Page Amis** : jeu, plateforme et durée sous chaque ami, Rejoindre ou indication ; carte « Jeu en cours » (partage, compte Steam détecté sur ce PC via `loginusers.vdf`, Lier / Délier, état de la présence Steam).
+- **Notifications sociales** (`social/socialEvents.ts`, `social/socialNotifications.ts`) : ami en ligne, hors ligne (désactivée par défaut), lance un jeu, message, demande reçue, demande acceptée. Chacune a son réglage dans Paramètres › Notifications › Social. Elles sont conservées dans le centre de notifications (lu / non lu, clic vers la conversation, les demandes ou la liste d'amis).
+- **Fenêtre flottante** (`social.rs`, `components/SocialToast.tsx`) : en haut à droite pendant 5 s quand le Hub n'est pas au premier plan. Elle ne prend pas le focus, est invisible des captures et s'ouvre dans le Hub au clic. Elle n'apparaît pas au-dessus d'un jeu en plein écran exclusif (limite de Windows).
+- **Quick Menu › Amis** (`quickmenu/QuickMenuSocial.tsx`, nouvelle section, les autres sont inchangées) :
+  - Amis en ligne avec leur jeu, nombre d'amis connectés.
+  - Profil d'un ami : statut, identifiant, jeu, Rejoindre ou indication.
+  - Conversation rapide : derniers messages, réponses en un appui, saisie libre.
+  - Messages récents, demandes (Accepter / Refuser, Gérer).
+  - Activité sociale récente avec Tout marquer comme lu.
+  - Pastille : demandes reçues + conversations non lues.
+  - La section Profil devient « Profil et notifications » et montre le jeu des amis.
+
+**Vérifié** :
+- `tsc`, `oxlint`, build Vite.
+- `cargo test` : 129 tests, dont la lecture de `loginusers.vdf` et la validation des URI Steam.
+- `npm run test:db` : 85 cas. Les nouveaux couvrent la présence brute illisible par les amis, l'Invisible sans jeu, l'activité effacée à la déconnexion, la partie Steam gardée seulement pour le jeu annoncé et le lien Steam privé.
+
+**Non vérifié** :
+- Contre le projet Supabase réel : migration 3 à exécuter, temps réel de `friend_presence`.
+- Fonction `steam-presence` : non déployée, clé Steam à fournir.
+- Rejoindre une vraie partie Steam.
+- Affichage de la fenêtre flottante au-dessus d'un jeu.
+- Section Amis du Quick Menu dans l'app installée.

@@ -348,7 +348,15 @@ export interface SystemService {
   clearNotifications(): Promise<void>
   onNotificationsUpdated(callback: () => void): Promise<() => void>
   /** Message reçu, demande d'ami : notification du centre (une par `dedupe`). */
-  pushSocial(event: { title: string; body: string | null; target: string; dedupe: string }): Promise<void>
+  pushSocial(event: {
+    category: string
+    title: string
+    body: string | null
+    target: string
+    dedupe: string
+    avatarUrl: string | null
+    toast: boolean
+  }): Promise<void>
 }
 
 const tauriSystem: SystemService = {

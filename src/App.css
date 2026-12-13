@@ -3323,6 +3323,97 @@
   }
 }
 
+/* ---------- Notification sociale flottante ---------- */
+
+.social-toast {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100vw;
+  height: 100vh;
+  padding: 0 1rem;
+  border: 0;
+  border-left: 0.22rem solid #4f8cff;
+  background: rgb(14, 17, 24);
+  color: #fff;
+  font-family: inherit;
+  text-align: left;
+  user-select: none;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.social-toast.is-shown {
+  animation: replay-toast-in 0.22s ease-out both;
+}
+
+.social-toast:hover {
+  background: rgb(20, 24, 34);
+}
+
+.social-toast--message {
+  border-left-color: #43d17a;
+}
+
+.social-toast--request,
+.social-toast--accepted {
+  border-left-color: #f5b942;
+}
+
+.social-toast--offline {
+  border-left-color: rgba(255, 255, 255, 0.3);
+}
+
+.social-toast__avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  overflow: hidden;
+  border-radius: 50%;
+  background: linear-gradient(140deg, #8fd0ff, #3d5cff);
+  font-weight: 700;
+}
+
+.social-toast__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.social-toast__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.social-toast__text small {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.social-toast__text strong,
+.social-toast__text span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.social-toast__text strong {
+  font-size: 0.98rem;
+}
+
+.social-toast__text span {
+  font-size: 0.86rem;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+
 /* ---------- Galerie des clips ---------- */
 
 .clips {

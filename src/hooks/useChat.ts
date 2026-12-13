@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { chatService, type ChatMessage, type Conversation } from '../services/chatService'
 import { friendlyError, friendsConfigured } from '../services/friendsService'
-import { systemService } from '../services/libraryService'
+import { notifySocial } from '../social/socialNotifications'
 import { isQuickMenuWindow } from '../services/quickMenuService'
 import { friendsActions } from './useFriends'
 
@@ -151,9 +151,13 @@ function notifyMessage(friendId: string, message: ChatMessage, firstUnread: bool
   const name = conversation?.friend.username ?? 'Un ami'
   const preview = message.body.length > 140 ? `${message.body.slice(0, 140)}…` : message.body
   // Une notification par série de messages non lus.
-  void systemService
-    .pushSocial({ title: `${name} vous a écrit`, body: preview, target: `messages/${friendId}`, dedupe: `message:${friendId}:${message.id}` })
-    .catch(() => {})
+  notifySocial('message', {
+    title: `${name} vous a écrit`,
+    body: preview,
+    target: `messages/${friendId}`,
+    dedupe: `${friendId}:${message.id}`,
+    avatarUrl: conversation?.friend.avatarUrl ?? null,
+  })
 }
 
 function onRealtime(message: ChatMessage, kind: 'insert' | 'update') {

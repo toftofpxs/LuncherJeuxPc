@@ -43,6 +43,7 @@ import { FriendsPage } from './components/friends/FriendsPage'
 import { FRIENDS_SECTIONS, type FriendsSection } from './types/friends'
 import { useFriends } from './hooks/useFriends'
 import { chatActions, unreadTotal, useChat } from './hooks/useChat'
+import { startSocialEvents } from './social/socialEvents'
 import { useFullscreen } from './hooks/useFullscreen'
 import { rumble, type HapticEvent } from './lib/haptics'
 import { useGamepad, type PadButton } from './hooks/useGamepad'
@@ -88,7 +89,7 @@ import { CENTER_TABS, type CenterTab } from './lib/centerTabs'
 import { SETTINGS_SECTIONS, type SettingsSection, type View } from './lib/settingsSections'
 import { getPreferences, loadSettings, updatePreferences, usePreferences, useProfile } from './settings/store'
 import type { Preferences } from './settings/types'
-import { isDesktop, libraryService, systemService } from './services/libraryService'
+import { isDesktop, libraryService } from './services/libraryService'
 import { quickMenuService } from './services/quickMenuService'
 import { GamepadIcon } from './components/quickmenu/QuickMenuIcons'
 import {
@@ -337,26 +338,20 @@ function App() {
   const [friendsSection, setFriendsSection] = useState<FriendsSection>('friends')
   const friends = useFriends()
   const incomingRequests = useMemo(() => friends.requests.filter((request) => request.direction === 'incoming'), [friends.requests])
-  const seenRequests = useRef<Set<string> | null>(null)
-  useEffect(() => {
-    // Premier chargement : rien d'annoncé ; ensuite, chaque nouvelle demande.
-    if (friends.userId === null) {
-      seenRequests.current = null
-      return
+  // Connexions, jeux lancés, demandes reçues ou acceptées → notifications.
+  useEffect(() => startSocialEvents(), [])
+  /** Ouvre la page Amis sur « messages/<id> », « requests » ou « friends ». */
+  const openSocialTarget = useCallback((target: string | null) => {
+    if (target?.startsWith('messages/')) {
+      chatActions.open(target.slice('messages/'.length))
+      setFriendsSection('messages')
+    } else if (target === 'requests' || target === 'add' || target === 'messages') {
+      setFriendsSection(target)
+    } else {
+      setFriendsSection('friends')
     }
-    const ids = new Set(incomingRequests.map((request) => request.id))
-    const known = seenRequests.current
-    if (known) {
-      const fresh = incomingRequests.find((request) => !known.has(request.id))
-      if (fresh) {
-        // Centre de notifications (bannière selon les réglages), une par demande.
-        void systemService
-          .pushSocial({ title: `${fresh.player.username} vous a envoyé une demande d’ami`, body: null, target: 'requests', dedupe: `request:${fresh.id}` })
-          .catch(() => {})
-      }
-    }
-    seenRequests.current = ids
-  }, [incomingRequests, friends.userId])
+    setView('friends')
+  }, [])
   const unreadMessages = unreadTotal(useChat())
   const friendsBadge = incomingRequests.length + unreadMessages
   const openMods = useCallback((tool: ModToolId) => {
@@ -449,12 +444,14 @@ function App() {
         setMenu(null)
         setView('home')
         scrollToTop()
-      } else if (request.view && ['updates', 'profile', 'performance', 'friends'].includes(request.view)) {
+      } else if (request.view === 'friends') {
+        openSocialTarget(request.section)
+      } else if (request.view && ['updates', 'profile', 'performance'].includes(request.view)) {
         setView(request.view as View)
       }
     })
     return () => void stop.then((unlisten) => unlisten())
-  }, [openSettings, scrollToCenter, scrollToTop])
+  }, [openSettings, openSocialTarget, scrollToCenter, scrollToTop])
 
   // Ferme les menus au clic en dehors (remplace l'ancien calque invisible).
   useEffect(() => {
@@ -1074,16 +1071,9 @@ function App() {
       return
     }
     if (notification.kind === 'social') {
-      // « hub:messages/<id> » ou « hub:requests » (voir push_social_notification).
+      // « hub:messages/<id> », « hub:requests »… (voir social.rs).
       setNotificationsOpen(false)
-      const target = notification.url?.replace(/^hub:/, '') ?? ''
-      if (target.startsWith('messages/')) {
-        chatActions.open(target.slice('messages/'.length))
-        setFriendsSection('messages')
-      } else {
-        setFriendsSection('requests')
-      }
-      setView('friends')
+      openSocialTarget(notification.url?.replace(/^hub:/, '') ?? null)
       return
     }
     if (notification.kind === 'hub_update') {

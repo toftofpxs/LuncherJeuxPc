@@ -85,7 +85,7 @@ const hubProvider: SocialProvider = {
         name: friend.username,
         avatarUrl: friend.avatarUrl,
         presence: friend.status,
-        playing: null,
+        playing: friend.activity?.game ?? null,
       })),
       conversations: conversations
         .filter((c) => c.last)

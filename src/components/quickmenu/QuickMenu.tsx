@@ -19,11 +19,14 @@ import type { SectionProps } from './QuickMenuParts'
 import { QuickMenuPower } from './QuickMenuPower'
 import { QuickMenuProfile } from './QuickMenuProfile'
 import { QuickMenuSettings } from './QuickMenuSettings'
+import { QuickMenuSocial } from './QuickMenuSocial'
+import { socialService } from '../../services/socialService'
 import './quickmenu.css'
 
 const SECTION_COMPONENTS: Record<QuickMenuSection, (props: SectionProps) => React.ReactNode> = {
   game: QuickMenuGame,
   profile: QuickMenuProfile,
+  social: QuickMenuSocial,
   music: QuickMenuMusic,
   downloads: QuickMenuDownloads,
   settings: QuickMenuSettings,
@@ -79,9 +82,12 @@ export function QuickMenu() {
     void Promise.all([
       systemService.notifications().catch(() => []),
       updateService.states().catch(() => []),
-    ]).then(([notifications, updates]) =>
+      socialService.snapshot().catch(() => null),
+    ]).then(([notifications, updates, social]) =>
       setBadges({
         profile: notifications.filter((item) => !item.read).length,
+        // Demandes reçues + conversations non lues.
+        social: social ? social.invitations.length + social.conversations.filter((message) => !message.read).length : 0,
         downloads: updates.filter((info) => ['available', 'downloading', 'installing', 'pending'].includes(info.status)).length,
       }),
     )
