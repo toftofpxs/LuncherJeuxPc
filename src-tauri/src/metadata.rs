@@ -1,5 +1,6 @@
 //! Métadonnées des jeux Steam via l'API publique du Steam Store (sans clé).
-//! Le résultat est mis en cache dans SQLite : chaque jeu n'est demandé qu'une fois.
+//! Le résultat est mis en cache dans SQLite et revérifié chaque semaine
+//! (visuels renouvelés à chaque saison pour certains jeux).
 
 use std::sync::atomic::Ordering;
 use std::thread;
@@ -11,6 +12,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use crate::db::{Artwork, PendingMetadata};
 use crate::models::Metadata;
 use crate::scanners::{normalize_title, steam_art_urls};
+use crate::store::providers::steam as steam_store;
 use crate::{db, msstore, AppState};
 
 pub const LIBRARY_UPDATED: &str = "library-updated";
@@ -101,22 +103,40 @@ fn lookup(agent: &ureq::Agent, game: &PendingMetadata) -> Option<Lookup> {
     let meta = fetch_steam(agent, &appid)?;
     thread::sleep(REQUEST_INTERVAL);
 
-    // Un jeu Steam a déjà ses visuels. Ceux du catalogue Epic sont officiels :
-    // on les garde. Ailleurs (logo local Xbox, rien pour Ubisoft / EA), les
-    // visuels Steam sont meilleurs.
-    let artwork = (!is_steam).then(|| {
-        let (cover_url, backdrop_url) = steam_art_urls(&appid);
-        Artwork {
+    // Visuels Steam à leur adresse exacte (elle change quand le jeu renouvelle
+    // ses visuels) ; l'adresse reconstituée peut garder une ancienne image.
+    // Ceux du catalogue Epic sont officiels et tenus à jour : on les garde.
+    // Ailleurs (logo local Xbox, rien pour Ubisoft / EA), les visuels Steam
+    // sont meilleurs.
+    let exact = current_steam_art(&appid);
+    thread::sleep(REQUEST_INTERVAL);
+    let artwork = if is_steam {
+        exact.map(|(cover_url, backdrop_url)| Artwork { cover_url, backdrop_url, replace_existing: true })
+    } else {
+        let (cover_url, backdrop_url) = exact.unwrap_or_else(|| steam_art_urls(&appid));
+        Some(Artwork {
             cover_url,
             backdrop_url,
             replace_existing: game.platform != "epic",
-        }
-    });
+        })
+    };
     Some(Lookup {
         appid: Some(appid),
         meta,
         artwork,
     })
+}
+
+/// Jaquette et fond actuels d'un jeu Steam (adresses exactes), si Steam les
+/// donne. Échec réseau : `None`, les visuels connus restent en place.
+fn current_steam_art(appid: &str) -> Option<(String, String)> {
+    let game = steam_store::items(&[appid.to_string()]).ok()?.into_iter().next()?;
+    let cover = game.cover_url.filter(|url| steam_store::is_exact_art(url))?;
+    let backdrop = game
+        .hero_url
+        .filter(|url| steam_store::is_exact_art(url))
+        .unwrap_or_else(|| steam_art_urls(appid).1);
+    Some((cover, backdrop))
 }
 
 /// Cherche un jeu par son titre (voir `find_match` pour les règles).

@@ -57,7 +57,7 @@ fn init(conn: Connection) -> AppResult<Connection> {
 }
 
 /// Version du schéma, stockée dans `PRAGMA user_version`.
-const SCHEMA_VERSION: i64 = 13;
+const SCHEMA_VERSION: i64 = 14;
 
 fn migrate(conn: &Connection) -> AppResult<()> {
     let version: i64 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
@@ -271,6 +271,11 @@ fn migrate(conn: &Connection) -> AppResult<()> {
             let _ = conn.execute(&format!("ALTER TABLE games ADD COLUMN {column}"), []);
         }
     }
+    if version < 14 {
+        // Date de la dernière recherche de métadonnées : les visuels changent
+        // (nouvelle saison, refonte) et sont revérifiés périodiquement.
+        let _ = conn.execute("ALTER TABLE games ADD COLUMN metadata_at INTEGER", []);
+    }
     conn.execute_batch(&format!("PRAGMA user_version = {SCHEMA_VERSION}"))?;
     Ok(())
 }
@@ -401,8 +406,15 @@ pub fn sync_detected(conn: &mut Connection, detected: &[DetectedGame]) -> AppRes
                 install_path = excluded.install_path,
                 executable   = excluded.executable,
                 launch_uri   = excluded.launch_uri,
-                cover_url    = COALESCE(games.cover_url, excluded.cover_url),
-                backdrop_url = COALESCE(games.backdrop_url, excluded.backdrop_url),
+                -- Epic : visuels officiels du catalogue local, tenus à jour par
+                -- le launcher (nouvelle saison…) : les derniers l'emportent.
+                -- Ailleurs, ceux des métadonnées (meilleurs) sont gardés.
+                cover_url    = CASE WHEN excluded.platform = 'epic' AND excluded.cover_url IS NOT NULL
+                                    THEN excluded.cover_url
+                                    ELSE COALESCE(games.cover_url, excluded.cover_url) END,
+                backdrop_url = CASE WHEN excluded.platform = 'epic' AND excluded.backdrop_url IS NOT NULL
+                                    THEN excluded.backdrop_url
+                                    ELSE COALESCE(games.backdrop_url, excluded.backdrop_url) END,
                 installed    = 1",
         )?;
         let added_at = now();
@@ -596,14 +608,20 @@ pub struct PendingMetadata {
     pub launch_uri: Option<String>,
 }
 
-/// Jeux installés dont les métadonnées n'ont pas encore été cherchées.
+/// Délai avant de revérifier les métadonnées (et visuels) d'un jeu.
+const METADATA_MAX_AGE: i64 = 7 * 24 * 3600;
+
+/// Jeux installés dont les métadonnées n'ont pas encore été cherchées, ou
+/// l'ont été il y a plus d'une semaine (visuels d'une nouvelle saison…).
 pub fn games_missing_metadata(conn: &Connection) -> AppResult<Vec<PendingMetadata>> {
     let mut stmt = conn.prepare(
         "SELECT id, platform, platform_id, title, launch_uri FROM games
-         WHERE installed = 1 AND metadata_fetched = 0",
+         WHERE installed = 1
+           AND (metadata_fetched = 0 OR metadata_at IS NULL OR metadata_at < ?1)
+         ORDER BY metadata_fetched, metadata_at",
     )?;
     let rows = stmt
-        .query_map([], |row| {
+        .query_map([now() - METADATA_MAX_AGE], |row| {
             Ok(PendingMetadata {
                 id: row.get(0)?,
                 platform: row.get(1)?,
@@ -636,6 +654,7 @@ pub fn save_metadata(
     conn.execute(
         "UPDATE games SET description = ?2, publisher = ?3, release_year = ?4, genres = ?5,
                           steam_appid = ?6, header_url = ?10, metadata_fetched = 1,
+                          metadata_at = ?13,
                           developer = ?11, release_date = ?12,
                           cover_url = CASE WHEN ?7 IS NOT NULL AND (?9 OR cover_url IS NULL)
                                            THEN ?7 ELSE cover_url END,
@@ -655,6 +674,7 @@ pub fn save_metadata(
             meta.header_url,
             meta.developer,
             meta.release_date,
+            now(),
         ],
     )?;
     Ok(())
