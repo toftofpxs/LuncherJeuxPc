@@ -188,12 +188,14 @@ function ChatView({
   status,
   isFriend,
   thread,
+  onOpenProfile,
 }: {
   me: { id: string; username: string; avatarUrl: string | null }
   friend: PlayerProfile
   status: OnlineStatus
   isFriend: boolean
   thread: Thread | undefined
+  onOpenProfile?: (id: string) => void
 }) {
   const chat = useChat()
   const [draft, setDraft] = useState('')
@@ -268,6 +270,7 @@ function ChatView({
           <small className={friendTyping ? 'chat-typing-text' : undefined}>{friendTyping ? 'écrit…' : statusLine}</small>
         </span>
         {chat.connection === 'offline' && <span className="chat-view__offline">Reconnexion…</span>}
+        {onOpenProfile && <Button onClick={() => onOpenProfile(friend.id)}>Voir le profil</Button>}
       </header>
 
       <div className="chat-view__scroll" ref={scroller} onScroll={onScroll}>
@@ -380,7 +383,7 @@ function ChatView({
 /* Section Messages                                                    */
 /* ------------------------------------------------------------------ */
 
-export function ChatPanel() {
+export function ChatPanel({ onOpenProfile }: { onOpenProfile?: (id: string) => void } = {}) {
   const chat = useChat()
   const friends = useFriends()
 
@@ -419,6 +422,7 @@ export function ChatPanel() {
           status={active.status}
           isFriend={friends.friends.some((friend) => friend.id === active.friend.id)}
           thread={chat.threads[active.friend.id]}
+          onOpenProfile={onOpenProfile}
         />
       ) : (
         <section className="chat-view chat-view--empty">

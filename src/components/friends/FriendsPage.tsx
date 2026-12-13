@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { friendsActions, useFriends } from '../../hooks/useFriends'
 import {
   accountService,
@@ -20,6 +20,7 @@ import '../perf/perf.css'
 import './friends.css'
 import { PlayerAvatar } from './PlayerAvatar'
 import { ChatPanel } from './ChatPanel'
+import { ProfileEditor } from './ProfileEditor'
 import { ActivityCard } from './ActivityCard'
 import { JoinControl } from './FriendActivity'
 import { useJoinContext } from '../../social/useJoinContext'
@@ -32,7 +33,12 @@ type Props = {
   section: FriendsSection
   onSectionChange: (section: FriendsSection) => void
   onNotice: (message: string) => void
+  /** Ouvre le profil d'un joueur. */
+  onOpenProfile: (id: string) => void
 }
+
+/** Ouverture d'un profil, pour les lignes de joueurs de la page. */
+const OpenProfile = createContext<((id: string) => void) | null>(null)
 
 /* ------------------------------------------------------------------ */
 /* Éléments communs                                                    */
@@ -64,18 +70,31 @@ function Row({
   activity,
   children,
 }: {
-  player: { username: string; avatarUrl: string | null }
+  player: { id: string; username: string; avatarUrl: string | null }
   detail: ReactNode
   status?: OnlineStatus
   /** Ligne « en jeu » et indication pour rejoindre, sous le détail. */
   activity?: ReactNode
   children?: ReactNode
 }) {
+  const openProfile = useContext(OpenProfile)
   return (
     <li className="friends-row">
-      <PlayerAvatar url={player.avatarUrl} name={player.username} status={status} />
+      {openProfile ? (
+        <button type="button" className="friends-row__who" title={`Voir le profil de ${player.username}`} onClick={() => openProfile(player.id)}>
+          <PlayerAvatar url={player.avatarUrl} name={player.username} status={status} />
+        </button>
+      ) : (
+        <PlayerAvatar url={player.avatarUrl} name={player.username} status={status} />
+      )}
       <span className="perf-row__text">
-        <strong>{player.username}</strong>
+        {openProfile ? (
+          <button type="button" className="friends-row__name" onClick={() => openProfile(player.id)}>
+            {player.username}
+          </button>
+        ) : (
+          <strong>{player.username}</strong>
+        )}
         <small>{detail}</small>
         {activity}
       </span>
@@ -209,108 +228,9 @@ function AuthPanel({ onNotice }: { onNotice: (m: string) => void }) {
 
 const CHOSEN: ChosenStatus[] = ['online', 'away', 'busy', 'invisible']
 
-function ProfileEditor({ me, onClose, onNotice }: { me: MyProfile; onClose: () => void; onNotice: (m: string) => void }) {
-  const [username, setUsername] = useState(me.username)
-  const [avatarPath, setAvatarPath] = useState(me.avatarPath)
-  const [preview, setPreview] = useState(me.avatarUrl)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const fileRef = useRef<HTMLInputElement>(null)
-  // Images envoyées pendant l'édition, à effacer si elles ne sont pas gardées.
-  const uploaded = useRef<string[]>([])
-
-  const pick = async (file: File | undefined) => {
-    if (!file) return
-    setBusy(true)
-    setError(null)
-    try {
-      const path = await accountService.uploadAvatar(me.id, file)
-      uploaded.current.push(path)
-      setAvatarPath(path)
-      setPreview(URL.createObjectURL(file))
-    } catch (failure) {
-      setError(friendlyError(failure))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const cleanup = (keep: string | null) => {
-    for (const path of [...uploaded.current, me.avatarPath]) {
-      if (path && path !== keep) void accountService.removeAvatarFile(path).catch(() => {})
-    }
-  }
-
-  const save = async () => {
-    setBusy(true)
-    setError(null)
-    try {
-      await accountService.updateProfile(username.trim(), avatarPath)
-      cleanup(avatarPath)
-      await friendsActions.reloadMe()
-      onNotice('Profil en ligne mis à jour.')
-      onClose()
-    } catch (failure) {
-      setError(friendlyError(failure))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <section className="perf-card friends-editor">
-      <h2 className="center__subtitle">Modifier le profil en ligne</h2>
-      <div className="friends-editor__body">
-        <PlayerAvatar url={preview} name={username || me.username} size="large" />
-        <div className="friends-editor__fields">
-          <label className="friends-auth__field">
-            <span>Pseudo</span>
-            <input className="field" type="text" maxLength={20} value={username} onChange={(event) => setUsername(event.target.value)} />
-            <small className={USERNAME_RULE.test(username.trim()) ? 'is-muted' : 'is-error'}>
-              3 à 20 caractères : lettres, chiffres, « _ », « . » ou « - ».
-            </small>
-          </label>
-          <div className="friends-auth__actions">
-            <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(event) => void pick(event.target.files?.[0])} />
-            <Button disabled={busy} onClick={() => fileRef.current?.click()}>
-              Choisir un avatar…
-            </Button>
-            {avatarPath && (
-              <Button
-                disabled={busy}
-                onClick={() => {
-                  setAvatarPath(null)
-                  setPreview(null)
-                }}
-              >
-                Retirer l’avatar
-              </Button>
-            )}
-          </div>
-          <small className="is-muted">L’image est recadrée en carré (256 px) avant l’envoi.</small>
-        </div>
-      </div>
-      {error && <p className="settings__note is-error">{error}</p>}
-      <div className="friends-auth__actions">
-        <Button variant="primary" disabled={busy || !USERNAME_RULE.test(username.trim())} onClick={() => void save()}>
-          Enregistrer
-        </Button>
-        <Button
-          disabled={busy}
-          onClick={() => {
-            cleanup(me.avatarPath)
-            onClose()
-          }}
-        >
-          Annuler
-        </Button>
-      </div>
-    </section>
-  )
-}
-
 function MyCard({ me, onNotice }: { me: MyProfile; onNotice: (m: string) => void }) {
   const [editing, setEditing] = useState(false)
+  const openProfile = useContext(OpenProfile)
   if (editing) return <ProfileEditor me={me} onClose={() => setEditing(false)} onNotice={onNotice} />
   return (
     <section className="perf-card friends-me">
@@ -334,6 +254,11 @@ function MyCard({ me, onNotice }: { me: MyProfile; onNotice: (m: string) => void
         />
       </div>
       <div className="friends-me__actions">
+        {openProfile && (
+          <Button variant="primary" onClick={() => openProfile(me.id)}>
+            Voir mon profil
+          </Button>
+        )}
         <Button onClick={() => setEditing(true)}>Modifier le profil</Button>
         <Button onClick={() => void friendsActions.signOut().then(() => onNotice('Déconnecté.'), (error) => onNotice(friendlyError(error)))}>
           Se déconnecter
@@ -596,7 +521,7 @@ function AddFriend({ onNotice, version }: { onNotice: (m: string) => void; versi
 /* Page                                                                */
 /* ------------------------------------------------------------------ */
 
-export function FriendsPage({ section, onSectionChange, onNotice }: Props) {
+export function FriendsPage({ section, onSectionChange, onNotice, onOpenProfile }: Props) {
   const friends = useFriends()
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
   const incoming = friends.requests.filter((request) => request.direction === 'incoming').length
@@ -641,43 +566,45 @@ export function FriendsPage({ section, onSectionChange, onNotice }: Props) {
           <ActivityCard onNotice={onNotice} />
         </>
       )}
-      {section === 'messages' && <ChatPanel />}
+      {section === 'messages' && <ChatPanel onOpenProfile={onOpenProfile} />}
       {section === 'requests' && <RequestsList requests={friends.requests} onNotice={onNotice} />}
       {section === 'add' && <AddFriend onNotice={onNotice} version={friends.requests} />}
     </>
   )
 
   return (
-    <div className="page perf friends">
-      <header className="perf__head">
-        <h1 className="page__title">Amis</h1>
+    <OpenProfile.Provider value={onOpenProfile}>
+      <div className="page perf friends">
+        <header className="perf__head">
+          <h1 className="page__title">Amis</h1>
+          {signedIn && friends.me && (
+            <span className="is-muted">
+              {online} en ligne sur {friends.friends.length}
+            </span>
+          )}
+        </header>
         {signedIn && friends.me && (
-          <span className="is-muted">
-            {online} en ligne sur {friends.friends.length}
-          </span>
+          <nav className="perf__nav updates__filters friends__nav" aria-label="Amis" data-hscroll="">
+            {FRIENDS_SECTIONS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`tab ${item.id === section ? 'is-active' : ''}`}
+                aria-current={item.id === section ? 'true' : undefined}
+                onClick={() => onSectionChange(item.id)}
+              >
+                {item.label}
+                {item.id === 'requests' && incoming > 0 && <span className="friends__badge">{incoming}</span>}
+                {item.id === 'messages' && unread > 0 && <span className="friends__badge">{unread > 99 ? '99+' : unread}</span>}
+              </button>
+            ))}
+          </nav>
         )}
-      </header>
-      {signedIn && friends.me && (
-        <nav className="perf__nav updates__filters friends__nav" aria-label="Amis" data-hscroll="">
-          {FRIENDS_SECTIONS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`tab ${item.id === section ? 'is-active' : ''}`}
-              aria-current={item.id === section ? 'true' : undefined}
-              onClick={() => onSectionChange(item.id)}
-            >
-              {item.label}
-              {item.id === 'requests' && incoming > 0 && <span className="friends__badge">{incoming}</span>}
-              {item.id === 'messages' && unread > 0 && <span className="friends__badge">{unread > 99 ? '99+' : unread}</span>}
-            </button>
-          ))}
-        </nav>
-      )}
-      <div className="perf__body" key={signedIn ? section : 'auth'}>
-        {body}
+        <div className="perf__body" key={signedIn ? section : 'auth'}>
+          {body}
+        </div>
+        {confirmation && <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />}
       </div>
-      {confirmation && <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />}
-    </div>
+    </OpenProfile.Provider>
   )
 }

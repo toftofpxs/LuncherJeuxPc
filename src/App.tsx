@@ -40,7 +40,8 @@ import {
   UsersIcon,
 } from './components/Icons'
 import { FriendsPage } from './components/friends/FriendsPage'
-import { FRIENDS_SECTIONS, type FriendsSection } from './types/friends'
+import { PlayerProfilePage } from './components/friends/PlayerProfilePage'
+import { FRIENDS_SECTIONS, PROFILE_SECTIONS, type FriendsSection, type ProfileSection } from './types/friends'
 import { useFriends } from './hooks/useFriends'
 import { chatActions, unreadTotal, useChat } from './hooks/useChat'
 import { startSocialEvents } from './social/socialEvents'
@@ -336,12 +337,24 @@ function App() {
   const [modsTool, setModsTool] = useState<ModToolId>('content_manager')
   // Amis : section affichée, demandes reçues (pastille et annonce).
   const [friendsSection, setFriendsSection] = useState<FriendsSection>('friends')
+  // Profil de joueur ouvert dans la page Amis (Retour revient à la liste).
+  const [playerProfile, setPlayerProfile] = useState<{ id: string; section: ProfileSection } | null>(null)
+  const openPlayerProfile = useCallback((id: string) => {
+    setPlayerProfile({ id, section: 'overview' })
+    setView('friends')
+  }, [])
   const friends = useFriends()
   const incomingRequests = useMemo(() => friends.requests.filter((request) => request.direction === 'incoming'), [friends.requests])
   // Connexions, jeux lancés, demandes reçues ou acceptées → notifications.
   useEffect(() => startSocialEvents(), [])
   /** Ouvre la page Amis sur « messages/<id> », « requests » ou « friends ». */
   const openSocialTarget = useCallback((target: string | null) => {
+    if (target?.startsWith('profile/')) {
+      setPlayerProfile({ id: target.slice('profile/'.length), section: 'overview' })
+      setView('friends')
+      return
+    }
+    setPlayerProfile(null)
     if (target?.startsWith('messages/')) {
       chatActions.open(target.slice('messages/'.length))
       setFriendsSection('messages')
@@ -745,6 +758,11 @@ function App() {
           setStoreSection(next.id)
         }
         focusIn('.store__nav')
+      } else if (view === 'friends' && playerProfile) {
+        const index = PROFILE_SECTIONS.findIndex((item) => item.id === playerProfile.section)
+        const next = PROFILE_SECTIONS[index + offset]
+        if (next) setPlayerProfile({ ...playerProfile, section: next.id })
+        focusIn('.player-nav')
       } else if (view === 'friends') {
         const index = FRIENDS_SECTIONS.findIndex((item) => item.id === friendsSection)
         const next = FRIENDS_SECTIONS[index + offset]
@@ -776,7 +794,7 @@ function App() {
         switchCategory(offset)
       }
     },
-    [view, inCenter, storeSection, perfSection, modsTool, friendsSection, switchSettingsSection, switchCenterTab, switchCategory],
+    [view, inCenter, storeSection, perfSection, modsTool, friendsSection, playerProfile, switchSettingsSection, switchCenterTab, switchCategory],
   )
 
   // La sélection change (←/→, LB/RB, molette) : si le focus était dans la
@@ -856,6 +874,7 @@ function App() {
     else if (view === 'clips' && playingClip) setPlayingClip(null)
     else if (view === 'store' && storeGameId) setStoreGameId(null)
     else if (view === 'performance' && perfSessionId !== null) setPerfSessionId(null)
+    else if (view === 'friends' && playerProfile) setPlayerProfile(null)
     else if (view !== 'home') setView('home')
     else if (menu) setMenu(null)
     else if (achievementsFor) setAchievementsFor(null)
@@ -864,7 +883,7 @@ function App() {
       scrollToTop()
       focusActiveTile()
     }
-  }, [keyboardTarget, closeKeyboard, notificationsOpen, view, playingClip, storeGameId, perfSessionId, menu, achievementsFor, searching, inCenter, closeSearch, scrollToTop, focusActiveTile])
+  }, [keyboardTarget, closeKeyboard, notificationsOpen, view, playingClip, storeGameId, perfSessionId, playerProfile, menu, achievementsFor, searching, inCenter, closeSearch, scrollToTop, focusActiveTile])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -1297,6 +1316,7 @@ function App() {
             title="Amis"
             aria-current={view === 'friends' ? 'page' : undefined}
             onClick={() => {
+              setPlayerProfile(null)
               if (view !== 'friends' && unreadMessages > 0) setFriendsSection('messages')
               else if (view !== 'friends' && incomingRequests.length > 0) setFriendsSection('requests')
               setView(view === 'friends' ? 'home' : 'friends')
@@ -1683,9 +1703,26 @@ function App() {
           onNotice={library.showNotice}
         />
       )}
-      {view === 'friends' && (
-        <FriendsPage section={friendsSection} onSectionChange={setFriendsSection} onNotice={library.showNotice} />
-      )}
+      {view === 'friends' &&
+        (playerProfile ? (
+          <PlayerProfilePage
+            key={playerProfile.id}
+            playerId={playerProfile.id}
+            section={playerProfile.section}
+            onSectionChange={(section) => setPlayerProfile({ ...playerProfile, section })}
+            games={games}
+            onNotice={library.showNotice}
+            onMessage={(id) => openSocialTarget(`messages/${id}`)}
+            onSelectGame={goToGame}
+          />
+        ) : (
+          <FriendsPage
+            section={friendsSection}
+            onSectionChange={setFriendsSection}
+            onNotice={library.showNotice}
+            onOpenProfile={openPlayerProfile}
+          />
+        ))}
       {view === 'updates' && (
         <UpdatesPage
           games={games}
@@ -1700,6 +1737,7 @@ function App() {
           games={games}
           onSelectGame={goToGame}
           onEdit={() => openSettings('profile')}
+          onOpenOnlineProfile={friends.userId ? () => openPlayerProfile(friends.userId!) : undefined}
           onNotice={library.showNotice}
         />
       )}

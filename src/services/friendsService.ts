@@ -49,7 +49,18 @@ export type PlayerProfile = {
   avatarUrl: string | null
 }
 
-export type MyProfile = PlayerProfile & { email: string | null; status: ChosenStatus; avatarPath: string | null }
+/** Qui voit la bibliothèque, les statistiques et le nombre d'amis. */
+export type LibraryVisibility = 'public' | 'friends' | 'private'
+
+export type MyProfile = PlayerProfile & {
+  email: string | null
+  status: ChosenStatus
+  avatarPath: string | null
+  bio: string
+  bannerPath: string | null
+  accentColor: string | null
+  libraryVisibility: LibraryVisibility
+}
 
 /** Plateformes de la bibliothèque (voir `types/game.ts`). */
 export type ActivityPlatform = 'steam' | 'epic' | 'ubisoft' | 'ea' | 'xbox' | 'rockstar' | 'other' | 'custom'
@@ -104,6 +115,12 @@ const MESSAGES: Record<string, string> = {
   invalid_username: 'Pseudo invalide : 3 à 20 caractères, lettres, chiffres, « _ », « . » ou « - ».',
   username_taken: 'Ce pseudo est déjà pris.',
   invalid_avatar: 'Image d’avatar refusée.',
+  invalid_banner: 'Image de bannière refusée.',
+  invalid_color: 'Couleur invalide.',
+  bio_too_long: 'Description trop longue (300 caractères au plus).',
+  invalid_visibility: 'Choix de visibilité invalide.',
+  library_private: 'Bibliothèque privée : rien n’est publié.',
+  too_many_games: 'Bibliothèque trop grande pour être publiée (2000 jeux au plus).',
   invalid_status: 'Statut inconnu.',
   invalid_target: 'Impossible de s’ajouter soi-même.',
   unknown_player: 'Ce joueur n’existe plus.',
@@ -209,16 +226,23 @@ export const accountService = {
     const session = await accountService.session()
     if (!session) return null
     const db = supabase()
-    const [profile, presence] = await Promise.all([
-      db.from('profiles').select('id, username, hub_id, avatar_path').eq('id', session.user.id).maybeSingle(),
+    const profileQuery = (columns: string) => db.from('profiles').select(columns).eq('id', session.user.id).maybeSingle()
+    let [profile, presence] = await Promise.all([
+      profileQuery('id, username, hub_id, avatar_path, bio, banner_path, accent_color, library_visibility'),
       db.from('presence').select('status').eq('user_id', session.user.id).maybeSingle(),
     ])
+    // Migration des profils pas encore exécutée : colonnes de base seulement.
+    if (profile.error?.code === '42703') profile = await profileQuery('id, username, hub_id, avatar_path')
     if (profile.error) throw new Error(friendlyError(profile.error))
     if (!profile.data) return null
-    const row = profile.data as ProfileRow
+    const row = profile.data as unknown as ProfileRow & { bio: string | null; banner_path: string | null; accent_color: string | null; library_visibility: LibraryVisibility | null }
     return {
       ...toPlayer(row),
       avatarPath: row.avatar_path,
+      bio: row.bio ?? '',
+      bannerPath: row.banner_path ?? null,
+      accentColor: row.accent_color ?? null,
+      libraryVisibility: row.library_visibility ?? 'friends',
       email: session.user.email ?? null,
       status: ((presence.data as { status?: ChosenStatus } | null)?.status ?? 'online') as ChosenStatus,
     }

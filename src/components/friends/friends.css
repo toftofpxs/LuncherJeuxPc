@@ -626,3 +626,40 @@
     height: 32rem;
   }
 }
+
+/* Avatar et pseudo : ouvrent le profil du joueur. */
+.friends-row__who,
+.friends-row__name {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+.friends-row__who {
+  border-radius: 50%;
+}
+
+.friends-row__name {
+  align-self: flex-start;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.friends-row__name:hover,
+.friends-row__name:focus-visible {
+  text-decoration: underline;
+  outline: none;
+}
+
+.friends-row__who:focus-visible {
+  outline: 0.14rem solid var(--select, var(--accent));
+  outline-offset: 0.15rem;
+}

@@ -21,6 +21,8 @@ type Props = {
   onSelectGame: (id: string) => void
   onEdit: () => void
   onNotice: (message: string) => void
+  /** Profil en ligne (compte Gaming Hub connecté), absent sinon. */
+  onOpenOnlineProfile?: () => void
 }
 
 function Cover({ game, className }: { game: Game; className: string }) {
@@ -34,7 +36,7 @@ function Cover({ game, className }: { game: Game; className: string }) {
 }
 
 /** Profil : identité, statistiques calculées sur la bibliothèque, activité. */
-export function ProfilePage({ games, onSelectGame, onEdit, onNotice }: Props) {
+export function ProfilePage({ games, onSelectGame, onEdit, onNotice, onOpenOnlineProfile }: Props) {
   const profile = useProfile()
   const bannerSrc = toSrc(profile.bannerPath)
   const [quitting, setQuitting] = useState(false)
@@ -105,6 +107,11 @@ export function ProfilePage({ games, onSelectGame, onEdit, onNotice }: Props) {
           {profile.bio && <p className="profile__bio">{profile.bio}</p>}
         </div>
         <div className="profile__actions">
+          {onOpenOnlineProfile && (
+            <Button variant="primary" onClick={onOpenOnlineProfile}>
+              Profil Gaming Hub
+            </Button>
+          )}
           <Button onClick={onEdit}>Modifier le profil</Button>
           <Button variant="danger" onClick={() => setQuitting(true)}>
             <PowerIcon /> Quitter Gaming Hub

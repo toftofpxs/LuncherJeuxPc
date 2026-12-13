@@ -12,6 +12,7 @@ import {
 import { isQuickMenuWindow } from '../services/quickMenuService'
 import { socialSystemService } from '../services/socialSystemService'
 import { startActivityPublisher } from '../social/activityPublisher'
+import { startLibraryPublisher } from '../social/libraryPublisher'
 
 /**
  * État partagé du compte et des amis (une seule source pour la page Amis,
@@ -97,6 +98,7 @@ function startLive(userId: string) {
 
   if (!isQuickMenuWindow) {
     stops.push(startActivityPublisher())
+    stops.push(startLibraryPublisher())
     void socialSystemService.prewarmToast().catch(() => {})
     const beat = () => void accountService.heartbeat().catch(() => {})
     beat()
