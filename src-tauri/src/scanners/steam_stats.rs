@@ -141,6 +141,10 @@ fn parse_achievement(item: &Value) -> Option<Achievement> {
             .get("rtUnlocked")
             .and_then(Value::as_i64)
             .filter(|time| *time > 0),
+        rarity: item
+            .get("flAchieved")
+            .and_then(Value::as_f64)
+            .filter(|percent| (0.0..=100.0).contains(percent)),
     })
 }
 
@@ -201,9 +205,9 @@ mod tests {
             "nTotal": 3, "nAchieved": 2,
             "vecHighlight": [
               {"strName": "Old", "strDescription": "d", "bAchieved": true, "rtUnlocked": 100, "strImage": "https://x/a.jpg"},
-              {"strName": "Recent", "bAchieved": true, "rtUnlocked": 200}
+              {"strName": "Recent", "bAchieved": true, "rtUnlocked": 200, "flAchieved": 3.5}
             ],
-            "vecUnachieved": [{"strName": "Locked", "bAchieved": false, "rtUnlocked": 0}]
+            "vecUnachieved": [{"strName": "Locked", "bAchieved": false, "rtUnlocked": 0, "flAchieved": 250}]
           }}]
         ]"#;
         let achievements = parse_achievements(json).unwrap();
@@ -211,6 +215,10 @@ mod tests {
         let names: Vec<&str> = achievements.items.iter().map(|a| a.name.as_str()).collect();
         assert_eq!(names, vec!["Recent", "Old", "Locked"]);
         assert_eq!(achievements.items[2].unlocked_at, None);
+        // Rareté mondiale : lue si plausible (0–100 %), ignorée sinon.
+        assert_eq!(achievements.items[0].rarity, Some(3.5));
+        assert_eq!(achievements.items[1].rarity, None);
+        assert_eq!(achievements.items[2].rarity, None);
     }
 
     #[test]

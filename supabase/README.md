@@ -12,7 +12,8 @@ service.
    `20261213000000_friends.sql` (amis), puis `20261214000000_messages.sql`
    (messagerie), puis `20261215000000_activity.sql` (jeu en cours, Steam), puis
    `20261216000000_profiles.sql` (profil joueur : bannière, description,
-   bibliothèque publiée).
+   bibliothèque publiée), puis `20261217000000_privacy.sql` (confidentialité
+   détaillée, blocage, succès complets, sessions, vitrine).
 3. **Authentication › Sign In / Providers › Email** : laisser « Email »
    activé. Choisir pour la confirmation d'adresse :
    - activée (recommandé) : le joueur clique sur le lien reçu, puis se
@@ -48,6 +49,25 @@ bouton « Rejoindre » n'apparaît.
    met « Détails des jeux » en **Public** dans la confidentialité de son profil
    Steam : c'est la seule façon pour Steam de publier son salon ou son serveur.
 
+### Facultatif : jeux possédés sur Steam (profil)
+
+Avec la même clé `STEAM_WEB_API_KEY`, la fonction `steam-library` relève
+les jeux possédés sur le compte Steam lié (Steam Web API, `GetOwnedGames`) :
+le profil les marque « ✓ Steam » (possession confirmée) et affiche aussi ceux
+qui ne sont pas installés sur le PC.
+
+1. **Edge Functions › Deploy a new function › Via Editor** : nom
+   `steam-library`, coller le contenu de `functions/steam-library/index.ts`,
+   déployer (« Verify JWT » activé). En ligne de commande :
+   `supabase functions deploy steam-library`.
+2. Le joueur doit avoir lié son compte Steam et mis « Détails des jeux » en
+   **Public** sur Steam ; sinon Steam ne renvoie rien et rien n'est affiché.
+   Une interrogation par heure et par joueur au plus (le Hub la demande une
+   fois par jour).
+
+Epic, Xbox, EA et Ubisoft n'offrent pas d'API publique pour les launchers
+tiers : pour eux, seuls les jeux détectés sur le PC apparaissent.
+
 Sans ces valeurs, la page Amis indique que le service n'est pas configuré ;
 aucun joueur n'est simulé.
 
@@ -73,13 +93,24 @@ aucun joueur n'est simulé.
   `steam-presence` (clé `service_role`, côté serveur) le lit, pour relever un
   salon ou serveur rejoignable (gardé 3 minutes, et seulement pour le jeu
   annoncé).
-- Profil joueur : identité, bannière et description visibles des joueurs
-  connectés. La bibliothèque publiée (`library_games`, `library_achievements`),
-  les statistiques et le nombre d'amis suivent la visibilité choisie par le
-  joueur (`can_view_library`) : tous, amis (par défaut) ou lui seul ; en
-  « lui seul », rien n'est publié et ce qui l'était est effacé. Écriture par
-  `publish_library` seulement (une fois par minute au plus, 2000 jeux, 30
-  succès, images en HTTPS).
+- Confidentialité (`privacy_settings`, illisible directement) : pour chaque
+  partie du profil (accès au profil, avatar et bannière, description,
+  bibliothèque, temps de jeu, activité récente, historique, succès,
+  statistiques, statut en ligne, jeu en cours), tout le monde, amis ou moi
+  seul ; l'accès au profil plafonne tout le contenu. Demandes d'ami : tout le
+  monde, amis d'amis ou personne ; messages : amis ou personne. Appliqué par le
+  serveur (`can_see`) : le profil brut d'un autre n'est plus lisible, et
+  bibliothèque, succès et sessions ne se lisent que par `player_library`,
+  `player_achievements` et `player_sessions`, qui masquent champ par champ.
+  Changement appliqué immédiatement (présence des amis comprise).
+- Blocage (`blocks`) : retire l'amitié et les demandes ; le joueur bloqué ne
+  vous trouve plus, ne voit plus votre profil (introuvable, sans dire
+  pourquoi), ne peut plus vous écrire ni vous ajouter.
+- Publication : `publish_library_v2` (jeux et sessions, une fois par minute,
+  2000 jeux, 500 sessions) puis `publish_achievements` (par paquets, 20 000
+  succès, dans les 5 minutes) ; images en HTTPS. Bibliothèque « moi seul » :
+  rien n'est publié et ce qui l'était est effacé. Les jeux Steam possédés
+  (`steam_owned`) ne sont écrits que par la fonction `steam-library`.
 - Avatars et bannières : bucket public `avatars`, chacun n'écrit que dans son dossier
   (`<id>/…`), 512 Ko au plus, PNG / JPEG / WebP.
 
@@ -87,7 +118,8 @@ aucun joueur n'est simulé.
 
 `npm run test:db` exécute la migration sur un vrai PostgreSQL (PGlite, sans
 Docker) avec des substituts des schémas de Supabase, puis vérifie les règles
-(114 cas : unicité du pseudo, RLS, demandes, présence, mode invisible,
+(170 cas : unicité du pseudo, RLS, demandes, présence, mode invisible,
 messages, pagination, accusés de lecture, canal de saisie, limite de débit,
-jeu en cours, compte Steam lié, partie rejoignable, profil et visibilité de
-la bibliothèque…).
+jeu en cours, compte Steam lié, partie rejoignable, profil, confidentialité
+champ par champ, blocage, demandes et messages fermés, sessions, succès,
+jeux Steam confirmés, vitrine…).

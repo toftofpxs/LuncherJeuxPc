@@ -41,6 +41,7 @@ import {
 } from './components/Icons'
 import { FriendsPage } from './components/friends/FriendsPage'
 import { PlayerProfilePage } from './components/friends/PlayerProfilePage'
+import { ComparePage } from './components/friends/ComparePage'
 import { FRIENDS_SECTIONS, PROFILE_SECTIONS, type FriendsSection, type ProfileSection } from './types/friends'
 import { useFriends } from './hooks/useFriends'
 import { chatActions, unreadTotal, useChat } from './hooks/useChat'
@@ -338,7 +339,7 @@ function App() {
   // Amis : section affichée, demandes reçues (pastille et annonce).
   const [friendsSection, setFriendsSection] = useState<FriendsSection>('friends')
   // Profil de joueur ouvert dans la page Amis (Retour revient à la liste).
-  const [playerProfile, setPlayerProfile] = useState<{ id: string; section: ProfileSection } | null>(null)
+  const [playerProfile, setPlayerProfile] = useState<{ id: string; section: ProfileSection; compare?: boolean } | null>(null)
   const openPlayerProfile = useCallback((id: string) => {
     setPlayerProfile({ id, section: 'overview' })
     setView('friends')
@@ -758,7 +759,7 @@ function App() {
           setStoreSection(next.id)
         }
         focusIn('.store__nav')
-      } else if (view === 'friends' && playerProfile) {
+      } else if (view === 'friends' && playerProfile && !playerProfile.compare) {
         const index = PROFILE_SECTIONS.findIndex((item) => item.id === playerProfile.section)
         const next = PROFILE_SECTIONS[index + offset]
         if (next) setPlayerProfile({ ...playerProfile, section: next.id })
@@ -874,6 +875,7 @@ function App() {
     else if (view === 'clips' && playingClip) setPlayingClip(null)
     else if (view === 'store' && storeGameId) setStoreGameId(null)
     else if (view === 'performance' && perfSessionId !== null) setPerfSessionId(null)
+    else if (view === 'friends' && playerProfile?.compare) setPlayerProfile({ ...playerProfile, compare: false })
     else if (view === 'friends' && playerProfile) setPlayerProfile(null)
     else if (view !== 'home') setView('home')
     else if (menu) setMenu(null)
@@ -1704,7 +1706,9 @@ function App() {
         />
       )}
       {view === 'friends' &&
-        (playerProfile ? (
+        (playerProfile?.compare ? (
+          <ComparePage key={`compare-${playerProfile.id}`} playerId={playerProfile.id} games={games} onBack={() => setPlayerProfile({ ...playerProfile, compare: false })} />
+        ) : playerProfile ? (
           <PlayerProfilePage
             key={playerProfile.id}
             playerId={playerProfile.id}
@@ -1714,6 +1718,8 @@ function App() {
             onNotice={library.showNotice}
             onMessage={(id) => openSocialTarget(`messages/${id}`)}
             onSelectGame={goToGame}
+            onCompare={() => setPlayerProfile({ ...playerProfile, compare: true })}
+            onBack={() => setPlayerProfile(null)}
           />
         ) : (
           <FriendsPage

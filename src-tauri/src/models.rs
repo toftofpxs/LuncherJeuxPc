@@ -113,6 +113,15 @@ pub struct Notification {
     pub read: bool,
 }
 
+/// Une session récente, tous jeux confondus.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GameSession {
+    pub game_id: String,
+    pub started_at: i64,
+    pub duration_seconds: Option<i64>,
+}
+
 /// Une session lancée depuis le Gaming Hub.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -131,6 +140,10 @@ pub struct Achievement {
     pub achieved: bool,
     /// Timestamp Unix en secondes.
     pub unlocked_at: Option<i64>,
+    /// Pourcentage mondial de joueurs l'ayant débloqué, quand la plateforme
+    /// le fournit.
+    #[serde(default)]
+    pub rarity: Option<f64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

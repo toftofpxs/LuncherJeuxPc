@@ -1,16 +1,14 @@
 import { useRef, useState } from 'react'
 import { friendsActions } from '../../hooks/useFriends'
-import { accountService, avatarUrl, friendlyError, USERNAME_RULE, type LibraryVisibility, type MyProfile } from '../../services/friendsService'
+import { accountService, avatarUrl, friendlyError, USERNAME_RULE, type MyProfile } from '../../services/friendsService'
 import { profileService } from '../../services/profileService'
 import { ACCENTS } from '../../settings/types'
-import { VISIBILITY_TEXT } from '../../types/friends'
-import { libraryPublisher } from '../../social/libraryPublisher'
-import { Button, ColorField, Segmented } from '../Controls'
+import { Button, ColorField } from '../Controls'
 import { PlayerAvatar } from './PlayerAvatar'
 
 const BIO_MAX = 300
 
-/** Édition du profil en ligne : identité, présentation et confidentialité. */
+/** Édition du profil en ligne : identité et présentation (la confidentialité a son propre panneau). */
 export function ProfileEditor({ me, onClose, onNotice }: { me: MyProfile; onClose: () => void; onNotice: (m: string) => void }) {
   const [username, setUsername] = useState(me.username)
   const [avatarPath, setAvatarPath] = useState(me.avatarPath)
@@ -19,7 +17,6 @@ export function ProfileEditor({ me, onClose, onNotice }: { me: MyProfile; onClos
   const [bannerPreview, setBannerPreview] = useState(avatarUrl(me.bannerPath))
   const [bio, setBio] = useState(me.bio)
   const [accent, setAccent] = useState(me.accentColor ?? '')
-  const [visibility, setVisibility] = useState<LibraryVisibility>(me.libraryVisibility)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const avatarInput = useRef<HTMLInputElement>(null)
@@ -62,10 +59,9 @@ export function ProfileEditor({ me, onClose, onNotice }: { me: MyProfile; onClos
       if (username.trim() !== me.username || avatarPath !== me.avatarPath) {
         await accountService.updateProfile(username.trim(), avatarPath)
       }
-      await profileService.updateDetails({ bio: bio.trim(), bannerPath, accentColor: accent || null, visibility })
+      await profileService.updateDetails({ bio: bio.trim(), bannerPath, accentColor: accent || null })
       cleanup([avatarPath, bannerPath])
       await friendsActions.reloadMe()
-      if (visibility !== 'private' && me.libraryVisibility === 'private') void libraryPublisher.publishNow()
       onNotice('Profil en ligne mis à jour.')
       onClose()
     } catch (failure) {
@@ -152,21 +148,6 @@ export function ProfileEditor({ me, onClose, onNotice }: { me: MyProfile; onClos
           <div className="friends-auth__field">
             <span>Couleur du profil</span>
             <ColorField label="Couleur du profil" value={accent} onChange={setAccent} swatches={ACCENTS} emptyLabel="Accent" />
-          </div>
-
-          <div className="friends-auth__field">
-            <span>Bibliothèque, statistiques et nombre d’amis visibles par</span>
-            <Segmented<LibraryVisibility>
-              label="Visibilité de la bibliothèque"
-              value={visibility}
-              onChange={setVisibility}
-              options={(['public', 'friends', 'private'] as const).map((value) => ({ value, label: VISIBILITY_TEXT[value] }))}
-            />
-            <small className="is-muted">
-              {visibility === 'private'
-                ? 'Rien n’est publié, et ce qui l’a été est effacé. Votre profil n’affiche que votre identité et votre description.'
-                : 'Le launcher publie la liste de vos jeux détectés, leur temps de jeu et vos succès quand les plateformes les fournissent. Les jeux masqués ne sont jamais publiés.'}
-            </small>
           </div>
         </div>
       </div>

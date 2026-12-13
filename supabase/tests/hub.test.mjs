@@ -4,7 +4,7 @@ import { PGlite } from '@electric-sql/pglite'
 import { citext } from '@electric-sql/pglite/contrib/citext'
 import { readFileSync } from 'node:fs'
 
-const migrations = ['20261213000000_friends.sql', '20261214000000_messages.sql', '20261215000000_activity.sql', '20261216000000_profiles.sql'].map((name) =>
+const migrations = ['20261213000000_friends.sql', '20261214000000_messages.sql', '20261215000000_activity.sql', '20261216000000_profiles.sql', '20261217000000_privacy.sql'].map((name) =>
   readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'),
 )
 const db = new PGlite({ extensions: { citext } })
@@ -305,7 +305,7 @@ const achievements = [
 let prof = (await as(C, `select * from public.player_profile($1)`, [B]))[0]
 check('profil public : pseudo, identifiant, inscription', prof.username === 'Bob_42' && prof.hub_id && prof.created_at)
 check('profil d’un non-ami : statut masqué', prof.status === null && prof.activity_game === null)
-check('visibilité par défaut : amis', prof.library_visibility === 'friends' && prof.can_view_library === false && prof.friends_count === null)
+check('visibilité par défaut : amis', prof.profile_access === true && prof.see_library === false && prof.friends_count === null)
 prof = (await as(A, `select * from public.player_profile($1)`, [B]))[0]
 check('profil d’un ami : relation, statut, nombre d’amis', prof.relation === 'friend' && prof.status === 'offline' && prof.friends_count === 1)
 check('jamais publié : pas de nombre de jeux inventé', prof.games_count === null && prof.playtime_minutes === null)
@@ -316,22 +316,24 @@ prof = (await as(A, `select * from public.player_profile($1)`, [B]))[0]
 check('bibliothèque publiée : nombre de jeux', prof.games_count === 2 && prof.published_at)
 check('temps de jeu : somme des temps connus', Number(prof.playtime_minutes) === 600)
 check('succès : totaux', Number(prof.achievements_unlocked) === 3 && Number(prof.achievements_total) === 10)
-check('jeux lisibles par un ami', (await as(A, `select * from public.library_games where user_id = $1`, [B])).length === 2)
-const achB = await as(A, `select * from public.library_achievements where user_id = $1`, [B])
+check('jeux lisibles par un ami', (await as(A, `select * from public.player_library($1)`, [B])).length === 2)
+const achB = await as(A, `select * from public.player_achievements($1)`, [B])
 check('succès d’un jeu absent ignoré', achB.length === 1 && achB[0].name === 'Premier sang')
-check('jeux illisibles pour un non-ami', (await as(C, `select * from public.library_games where user_id = $1`, [B])).length === 0)
+check('jeux illisibles pour un non-ami', (await as(C, `select * from public.player_library($1)`, [B])).length === 0)
+check('lecture directe de la bibliothèque interdite', (await fails(A, `select * from public.library_games`, [], 'permission denied')) === true)
+check('lecture directe des succès interdite', (await fails(A, `select * from public.library_achievements`, [], 'permission denied')) === true)
 check('publication trop rapprochée refusée', (await fails(B, `select public.publish_library($1, '[]')`, [JSON.stringify(games)], 'too_fast')) === true)
 check('écriture directe de la bibliothèque interdite', (await fails(B, `insert into public.library_games (user_id, game_key, title, platform) values ($1, 'x:1', 'X', 'steam')`, [B], 'permission denied')) === true)
 await db.query(`update public.library_published set published_at = now() - interval '2 minutes' where user_id = $1`, [B])
 check('visuel non HTTPS refusé', (await fails(B, `select public.publish_library($1, '[]')`, [JSON.stringify([{ ...games[0], cover_url: 'file:///C:/x.jpg' }])], 'check')) === true)
 check('succès incohérents refusés', (await fails(B, `select public.publish_library($1, '[]')`, [JSON.stringify([{ ...games[0], unlocked: 11 }])], 'check')) === true)
-check('publication échouée : ancienne bibliothèque intacte', (await as(B, `select count(*)::int n from public.library_games where user_id = $1`, [B]))[0].n === 2)
+check('publication échouée : ancienne bibliothèque intacte', (await as(B, `select count(*)::int n from public.player_library($1)`, [B]))[0].n === 2)
 
 // Présentation
 await as(B, `select public.update_profile_details('Joueur FPS', $1, '#ff8800', 'public')`, [`${B}/banner-1.webp`])
 prof = (await as(C, `select * from public.player_profile($1)`, [B]))[0]
 check('présentation : description, bannière, couleur', prof.bio === 'Joueur FPS' && prof.banner_path === `${B}/banner-1.webp` && prof.accent_color === '#ff8800')
-check('visibilité publique : un non-ami voit la bibliothèque', prof.can_view_library === true && prof.games_count === 2 && (await as(C, `select * from public.library_games where user_id = $1`, [B])).length === 2)
+check('visibilité publique : un non-ami voit la bibliothèque', prof.see_library === true && prof.games_count === 2 && (await as(C, `select * from public.player_library($1)`, [B])).length === 2)
 check('visibilité publique : statut toujours réservé aux amis', prof.status === null)
 check('bannière d’un autre dossier refusée', (await fails(B, `select public.update_profile_details('', $1, null, 'friends')`, [`${A}/x.webp`], 'invalid_banner')) === true)
 check('couleur invalide refusée', (await fails(B, `select public.update_profile_details('', null, 'red', 'friends')`, [], 'invalid_color')) === true)
@@ -339,12 +341,154 @@ check('description trop longue refusée', (await fails(B, `select public.update_
 check('écriture directe du profil interdite', (await fails(B, `update public.profiles set bio = 'x' where id = $1`, [B], 'permission denied')) === true)
 await as(B, `select public.update_profile_details('Joueur FPS', null, null, 'private')`)
 prof = (await as(A, `select * from public.player_profile($1)`, [B]))[0]
-check('privé : rien de visible, même pour un ami', prof.can_view_library === false && prof.games_count === null && prof.friends_count === null)
+check('privé : rien de visible, même pour un ami', prof.see_library === false && prof.games_count === null && prof.friends_count === null)
 check('privé : bibliothèque publiée effacée', (await db.query(`select count(*)::int n from public.library_games where user_id = $1`, [B])).rows[0].n === 0)
 check('privé : publication refusée', (await fails(B, `select public.publish_library('[]', '[]')`, [], 'library_private')) === true)
 await as(B, `select public.send_friend_request($1)`, [C]).catch(() => {})
 check('relation « sent » sur la fiche', (await as(B, `select relation from public.player_profile($1)`, [C]))[0].relation === 'sent')
 check('relation « received » sur la fiche', (await as(C, `select relation, request_id from public.player_profile($1)`, [B]))[0].relation === 'received')
+
+/* ---------------- Confidentialité, blocage, bibliothèque complète ---------------- */
+// État : A et B amis ; B a demandé C en ami ; contenu de B « moi seul ».
+const privacyOf = async (user) => (await as(user, `select * from public.my_privacy()`))[0]
+let pv = await privacyOf(B)
+check('réglages persistés : bibliothèque « moi seul »', pv.library === 'private' && pv.profile === 'public' && pv.friend_requests === 'everyone')
+check('réglages illisibles directement', (await fails(A, `select * from public.privacy_settings`, [], 'permission denied')) === true)
+check('réglage invalide refusé', (await fails(B, `select public.update_privacy('{"library":"everyone"}')`, [], 'invalid_settings')) === true)
+check('profil brut d’un autre illisible', (await as(A, `select * from public.profiles where id = $1`, [B])).length === 0)
+await as(B, `select public.update_privacy($1)`, [JSON.stringify({ library: 'friends', playtime: 'friends', activity: 'friends', history: 'friends', achievements: 'friends', stats: 'friends' })])
+pv = await privacyOf(B)
+check('mise à jour partielle : autres réglages conservés', pv.library === 'friends' && pv.bio === 'public' && pv.messages === 'friends')
+check('ancienne visibilité tenue à jour', (await db.query(`select library_visibility v from public.profiles where id = $1`, [B])).rows[0].v === 'friends')
+
+const ago = (days) => new Date(Date.now() - days * 86400000).toISOString()
+const games2 = [
+  { key: 'steam:730', title: 'Counter-Strike 2', platform: 'steam', cover_url: null, playtime_minutes: 600, last_played: ago(2), unlocked: 1, total: 2, installed: true, favorite: true, average_fps: 144 },
+  { key: 'epic:fn', title: 'Fortnite', platform: 'epic', cover_url: null, playtime_minutes: null, last_played: null, unlocked: null, total: null, installed: false, favorite: false, average_fps: null },
+]
+const sessions = [
+  { key: 'steam:730', started_at: ago(2), minutes: 60 },
+  { key: 'steam:730', started_at: ago(60), minutes: 30 },
+  { key: 'steam:999', started_at: ago(1), minutes: 5 },
+]
+await as(B, `select public.publish_library_v2($1, $2)`, [JSON.stringify(games2), JSON.stringify(sessions)])
+await as(B, `select public.publish_achievements($1, true)`, [JSON.stringify([
+  { key: 'steam:730', name: 'A1', icon_url: null, achieved: true, unlocked_at: ago(2), rarity: 2.5 },
+  { key: 'steam:730', name: 'A2', icon_url: null, achieved: false, unlocked_at: ago(2), rarity: 40 },
+])])
+let lib = await as(A, `select * from public.player_library($1) order by game_key`, [B])
+const cs = lib.find((g) => g.game_key === 'steam:730'), fn = lib.find((g) => g.game_key === 'epic:fn')
+check('bibliothèque : installé, favori, FPS', cs.source === 'installed' && cs.favorite === true && Math.round(cs.average_fps) === 144 && cs.confirmed === false)
+check('bibliothèque : jeu détecté non installé', fn.source === 'detected')
+check('succès : seuls les débloqués par défaut', (await as(A, `select * from public.player_achievements($1)`, [B])).length === 1)
+const ach730 = await as(A, `select * from public.player_achievements($1, 'steam:730') order by name`, [B])
+check('succès d’un jeu : tous, rareté, pas de date si verrouillé', ach730.length === 2 && ach730[1].achieved === false && ach730[1].unlocked_at === null && Math.round(ach730[0].rarity * 10) === 25)
+check('rareté invalide refusée', (await fails(B, `select public.publish_achievements($1, false)`, [JSON.stringify([{ key: 'steam:730', name: 'A3', achieved: true, unlocked_at: ago(1), rarity: 150 }])], 'check')) === true)
+check('sessions : jeu absent ignoré, historique complet', (await as(A, `select * from public.player_sessions($1)`, [B])).length === 2)
+check('trop de sessions refusées', (await fails(B, `select public.publish_library_v2('[]', $1)`, [JSON.stringify(Array(501).fill(sessions[0]))], 'too_many_sessions')) === true)
+
+await as(B, `select public.update_privacy('{"history":"private"}')`)
+check('historique « moi seul » : 30 derniers jours seulement', (await as(A, `select * from public.player_sessions($1)`, [B])).length === 1)
+check('soi : historique complet', (await as(B, `select * from public.player_sessions($1)`, [B])).length === 2)
+await as(B, `select public.update_privacy('{"playtime":"private"}')`)
+check('temps de jeu « moi seul » : masqué partout', (await as(A, `select * from public.player_sessions($1)`, [B]))[0].minutes === null
+  && (await as(A, `select playtime_minutes p from public.player_library($1) where game_key = 'steam:730'`, [B]))[0].p === null
+  && (await as(A, `select playtime_minutes p from public.player_profile($1)`, [B]))[0].p === null)
+await as(B, `select public.update_privacy('{"achievements":"private"}')`)
+check('succès « moi seul » : rien', (await as(A, `select * from public.player_achievements($1)`, [B])).length === 0
+  && (await as(A, `select achievements_unlocked u from public.player_library($1) where game_key = 'steam:730'`, [B]))[0].u === null)
+await as(B, `select public.update_privacy('{"playtime":"friends","achievements":"friends","history":"friends"}')`)
+
+// Jeux confirmés par le compte Steam (écrits par la fonction Edge).
+await db.query(`insert into public.steam_owned values ($1, '730', 'Counter-Strike 2', 700, null), ($1, '440', 'Team Fortress 2', 90, now())`, [B])
+await db.query(`insert into public.steam_library_sync (user_id, visible, games) values ($1, true, 2)`, [B])
+lib = await as(A, `select * from public.player_library($1)`, [B])
+check('jeu détecté confirmé par le compte Steam', lib.find((g) => g.game_key === 'steam:730').confirmed === true)
+const tf2 = lib.find((g) => g.game_key === 'steam:440')
+check('jeu possédé sur Steam non détecté : source « compte »', tf2?.source === 'account' && tf2.playtime_minutes === 90 && tf2.cover_url.startsWith('https://'))
+check('synchronisation Steam signalée', (await as(A, `select steam_synced_at s from public.player_profile($1)`, [B]))[0].s !== null)
+check('jeux Steam illisibles directement', (await fails(A, `select * from public.steam_owned`, [], 'permission denied')) === true)
+check('non-ami : ni bibliothèque, ni succès, ni sessions', (await as(C, `select * from public.player_library($1)`, [B])).length === 0
+  && (await as(C, `select * from public.player_achievements($1)`, [B])).length === 0
+  && (await as(C, `select * from public.player_sessions($1)`, [B])).length === 0)
+
+// Accès au profil : plafond de tout le contenu.
+await as(B, `select public.update_privacy('{"library":"public","profile":"friends"}')`)
+prof = (await as(C, `select * from public.player_profile($1)`, [B]))[0]
+check('profil « amis » : contenu public plafonné', prof.profile_access === false && prof.see_library === false && prof.bio === '' && prof.banner_path === null
+  && (await as(C, `select * from public.player_library($1)`, [B])).length === 0)
+check('profil « amis » : identité toujours visible', prof.username === 'Bob_42' && prof.hub_id)
+await as(B, `select public.update_privacy('{"profile":"private"}')`)
+check('profil « moi seul » : rien, même pour un ami', (await as(A, `select see_library from public.player_profile($1)`, [B]))[0].see_library === false
+  && (await as(A, `select * from public.player_library($1)`, [B])).length === 0)
+await as(B, `select public.update_privacy('{"profile":"public","library":"friends"}')`)
+
+// Statut et jeu en cours.
+await as(B, `select public.heartbeat('online')`)
+await as(B, `select public.set_activity('Counter-Strike 2', 'steam', '730')`)
+await as(B, `select public.update_privacy('{"current_game":"private"}')`)
+fb = (await as(A, `select * from public.my_friends()`)).find((f) => f.username === 'Bob_42')
+let fp = (await as(A, `select * from public.friend_presence where user_id = $1`, [B]))[0]
+check('jeu en cours « moi seul » : en ligne sans jeu', fb.status === 'online' && fb.activity_game === null && fp.status === 'online' && fp.activity_game === null)
+await as(B, `select public.update_privacy('{"current_game":"friends","online_status":"private"}')`)
+fb = (await as(A, `select * from public.my_friends()`)).find((f) => f.username === 'Bob_42')
+fp = (await as(A, `select * from public.friend_presence where user_id = $1`, [B]))[0]
+check('statut « moi seul » : hors ligne pour les amis, appliqué tout de suite', fb.status === 'offline' && fb.activity_game === null && fp.status === 'offline' && fb.last_seen === null)
+check('statut « moi seul » : fiche sans statut', (await as(A, `select status from public.player_profile($1)`, [B]))[0].status === null)
+await as(B, `select public.update_privacy('{"online_status":"friends"}')`)
+check('statut rétabli', (await as(A, `select status from public.friend_presence where user_id = $1`, [B]))[0].status === 'online')
+
+// Avatar « moi seul ».
+await db.query(`update public.profiles set avatar_path = $2 where id = $1`, [B, `${B}/a.webp`])
+await as(B, `select public.update_privacy('{"avatar":"private"}')`)
+check('avatar « moi seul » : masqué dans la liste d’amis', (await as(A, `select * from public.my_friends()`)).find((f) => f.username === 'Bob_42').avatar_path === null)
+check('avatar « moi seul » : visible par soi', (await as(B, `select avatar_path from public.player_profile($1)`, [B]))[0].avatar_path === `${B}/a.webp`)
+await as(B, `select public.update_privacy('{"avatar":"public"}')`)
+
+// Messages.
+await as(B, `select public.update_privacy('{"messages":"nobody"}')`)
+check('messages fermés : envoi refusé', (await fails(A, `select public.send_message($1, 'salut')`, [B], 'messages_closed')) === true)
+check('messages fermés : signalé sur la fiche', (await as(A, `select can_message from public.player_profile($1)`, [B]))[0].can_message === false)
+await as(B, `select public.update_privacy('{"messages":"friends"}')`)
+check('messages rouverts', (await as(A, `select can_message from public.player_profile($1)`, [B]))[0].can_message === true)
+
+// Demandes d'ami.
+await as(C, `select public.update_privacy('{"friend_requests":"nobody"}')`)
+check('demandes fermées : refusée', (await fails(A, `select public.send_friend_request($1)`, [C], 'requests_closed')) === true)
+check('demandes fermées : signalé sur la fiche', (await as(A, `select can_request from public.player_profile($1)`, [C]))[0].can_request === false)
+check('demande croisée toujours acceptable', (await as(C, `select public.send_friend_request($1) r`, [B]))[0].r === 'accepted')
+await as(C, `select public.update_privacy('{"friend_requests":"friends_of_friends"}')`)
+check('amis d’amis : demande acceptée (ami commun)', (await as(A, `select public.send_friend_request($1) r`, [C]))[0].r === 'sent')
+// État : A–B, B–C amis ; A a demandé C.
+
+// Blocage.
+await as(C, `select public.block_user($1)`, [A])
+check('blocage : demande supprimée', (await as(C, `select * from public.my_requests()`)).length === 0)
+check('blocage : absent de la recherche (dans les deux sens)', (await as(A, `select * from public.search_players('Charlie')`)).length === 0
+  && (await as(C, `select * from public.search_players('Alice')`)).length === 0)
+check('blocage : profil introuvable pour le joueur bloqué', (await as(A, `select * from public.player_profile($1)`, [C])).length === 0)
+check('blocage : relation « bloqué » pour celui qui bloque', (await as(C, `select relation from public.player_profile($1)`, [A]))[0].relation === 'blocked')
+check('blocage : demande refusée sans révéler le blocage', (await fails(A, `select public.send_friend_request($1)`, [C], 'unknown_player')) === true)
+{ const bl = await as(C, `select * from public.my_blocks()`); check('blocage : liste des bloqués', bl.length === 1 && bl[0].id === A) }
+check('blocage : table illisible directement', (await fails(C, `select * from public.blocks`, [], 'permission denied')) === true)
+await as(C, `select public.block_user($1)`, [B])
+check('blocage d’un ami : amitié supprimée', (await as(C, `select * from public.my_friends()`)).length === 0)
+check('blocage d’un ami : message refusé', (await fails(B, `select public.send_message($1, 'hé')`, [C], 'not_friends')) === true)
+check('blocage : soi-même refusé', (await fails(C, `select public.block_user($1)`, [C], 'invalid_target')) === true)
+await as(C, `select public.unblock_user($1)`, [A])
+await as(C, `select public.unblock_user($1)`, [B])
+check('déblocage : de nouveau trouvable', (await as(A, `select * from public.search_players('Charlie')`)).length === 1)
+
+// Vitrine.
+await as(B, `select public.update_showcase($1)`, [JSON.stringify([{ id: 'top_played', shown: true }, { id: 'rarest', shown: false }])])
+check('vitrine : ordre et visibilité conservés', (await as(A, `select showcase from public.player_profile($1)`, [B]))[0].showcase.map((x) => x.id).join() === 'top_played,rarest')
+check('vitrine : section inconnue refusée', (await fails(B, `select public.update_showcase('[{"id":"fake","shown":true}]')`, [], 'invalid_showcase')) === true)
+check('vitrine : format invalide refusé', (await fails(B, `select public.update_showcase('[{"id":"rarest"}]')`, [], 'invalid_showcase')) === true)
+
+// Succès publiés seulement juste après la bibliothèque.
+await db.query(`update public.library_published set published_at = now() - interval '10 minutes' where user_id = $1`, [B])
+check('succès sans publication récente refusés', (await fails(B, `select public.publish_achievements('[]', false)`, [], 'publish_library_first')) === true)
+check('publication directe des sessions interdite', (await fails(B, `insert into public.library_sessions values ($1, 'steam:730', now(), 1)`, [B], 'permission denied')) === true)
 
 console.log(failures ? `\n${failures} échec(s)` : '\nTous les tests passent.')
 process.exit(failures ? 1 : 0)

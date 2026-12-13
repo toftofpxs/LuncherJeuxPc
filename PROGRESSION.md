@@ -714,3 +714,20 @@ Menu rapide inspiré du Quick Menu de la PS5, ouvert par la touche PS, la touche
 **Vérifié** : `tsc`, `oxlint`, build Vite.
 
 **Non vérifié** : rendu dans l'app (compte connecté nécessaire).
+
+### Version 0.2.24 – Profil : bibliothèque, succès, comparaison, confidentialité et vitrine (14/12/2026)
+
+- **Bouton Retour** visible en haut du profil (et de la comparaison), avec le rappel « Échap / B ».
+- **Bibliothèque** : filtres Tous / Joués récemment / Les plus joués et par plateforme ; date du dernier lancement ; origine de chaque jeu (installé, détecté, possédé sur le compte Steam) et badge « ✓ Steam » quand la possession est confirmée par la Steam Web API (nouvelle fonction Edge `steam-library`, compte Steam lié, détails des jeux publics). Epic, Xbox, EA et Ubisoft : signalés sans API publique, seuls les jeux détectés apparaissent.
+- **Activité** : sessions lancées depuis le Hub (nouvelle commande `get_recent_sessions`, 180 jours), dernières parties, succès datés, temps de jeu enregistré sur 7 et 30 jours.
+- **Succès et trophées** : totaux, progression globale, jeux à 100 %, par plateforme d'origine (Steam ; trophées PlayStation, Gamerscore Xbox et Epic indiqués indisponibles), plus rares (rareté mondiale `flAchieved` lue dans le cache Steam), derniers débloqués, progression par jeu. Tous les succès connus sont publiés (débloqués ou non).
+- **Comparer les trophées** (profil d'un ami) : vue globale côte à côte (jeux, temps de jeu, succès par plateforme, progression, jeux à 100 %, favoris, jeux en commun), succès de chacun, et comparaison d'un jeu précis avec les succès que l'un a et pas l'autre mis en évidence. Les systèmes de récompenses ne sont jamais additionnés entre plateformes.
+- **Confidentialité** (bouton sur son profil) : tout le monde / amis / moi seul pour l'accès au profil, l'avatar et la bannière, la description, la bibliothèque, le temps de jeu, l'activité récente, l'historique, les succès, les statistiques, le statut en ligne et le jeu en cours ; qui peut envoyer une demande d'ami (tout le monde, amis d'amis, personne) et des messages. Appliqué par le serveur (migration `20261217000000_privacy.sql`) : les données non partagées ne quittent jamais le serveur.
+- **Blocage** : bouton « Bloquer » sur un profil (avec confirmation), liste des joueurs bloqués dans Confidentialité. Profil restreint, profil introuvable et joueur bloqué ont chacun leur page.
+- **Vitrine** : favoris, top 5 des plus joués, meilleures performances (FPS), jeux à 100 %, derniers succès, succès les plus rares ; ordre et affichage choisis par le joueur. Statistiques : temps de jeu par période (7, 30, 180 jours), jeux terminés, performances.
+
+**Vérifié** : `npm run test:db` (170 cas), `cargo test`, `tsc`, `oxlint`, build Vite.
+
+**À faire côté service** : exécuter `20261217000000_privacy.sql` dans le SQL Editor ; facultatif, déployer la fonction `steam-library`.
+
+**Non vérifié** : rendu dans l'app (compte connecté nécessaire), fonction `steam-library` contre la vraie Steam Web API.
