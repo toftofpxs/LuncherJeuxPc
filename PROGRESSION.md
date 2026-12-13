@@ -666,3 +666,39 @@ Menu rapide inspiré du Quick Menu de la PS5, ouvert par la touche PS, la touche
 **Vérifié** : `cargo check`, `cargo test`.
 
 **Non vérifié** : dans l'app installée, avec un compte connecté.
+
+### Version 0.2.22 – Profil joueur Gaming Hub (13/12/2026)
+
+- **Base distante** (`supabase/migrations/20261216000000_profiles.sql`, à exécuter après les trois autres) :
+  - description (300 caractères), bannière et couleur sur le profil ;
+  - visibilité de la bibliothèque : tous, amis (par défaut) ou moi seul ;
+  - bibliothèque publiée (`library_games`, derniers succès `library_achievements`) par `publish_library` ;
+  - fiche complète par `player_profile` : relation, statut et jeu (amis seulement), nombre d'amis, de jeux, temps de jeu et succès selon la visibilité.
+- **Publication** (`social/librarySnapshot.ts`, `social/libraryPublisher.ts`) :
+  - jeux détectés (sans les jeux masqués), temps de jeu et succès quand la plateforme les fournit, visuels distants seulement ;
+  - un temps à 0 reste « inconnu », rien n'est déduit ;
+  - envoi 20 s après la connexion puis toutes les 15 min si quelque chose a changé ; rien en « Moi seul ».
+- **Page de profil** (`components/friends/PlayerProfilePage.tsx`) :
+  - en-tête : bannière, avatar, statut, jeu en cours, identifiant, date d'inscription, description ;
+  - compteurs : amis, jeux, temps de jeu, succès ;
+  - actions selon la relation : Message, Rejoindre, Ajouter, Accepter / Refuser, Annuler ;
+  - cinq sections (LB / RB) : Vue d'ensemble, Bibliothèque (tri récents / temps / nom), Activité (dernières parties et succès datés), Succès et trophées (progression par jeu), Statistiques (plateformes, jeux les plus joués) ;
+  - un jeu aussi installé sur ce PC s'ouvre dans la bibliothèque.
+  - Pour soi, la bibliothèque est lue sur le PC. Si celle d'un joueur n'est pas visible ou jamais publiée, la page le dit.
+- **Édition** (`components/friends/ProfileEditor.tsx`) : pseudo, avatar, bannière recadrée 1500 × 500, description, couleur, visibilité.
+- **Accès au profil** :
+  - avatar et pseudo de chaque ligne de la page Amis (amis, demandes, recherche) ;
+  - « Voir mon profil » ;
+  - en-tête de conversation ;
+  - « Profil Gaming Hub » dans la page Profil ;
+  - « Voir le profil » dans le Quick Menu ;
+  - lien `profile/<id>` pour les notifications.
+- Profil local (page Profil, Paramètres › Profil) inchangé.
+
+**Vérifié** :
+- `tsc`, `oxlint`, build Vite, `cargo check`.
+- `npm run test:db` : 114 cas, dont 29 nouveaux (visibilité tous / amis / moi seul, statut réservé aux amis, rien d'inventé avant publication, publication refusée en « moi seul » ou trop rapprochée, succès d'un jeu absent ignorés, images non HTTPS refusées, relations).
+
+**Non vérifié** :
+- Contre le projet Supabase réel (migration 4 à exécuter).
+- Affichage de la page et envoi de la bannière dans l'app.

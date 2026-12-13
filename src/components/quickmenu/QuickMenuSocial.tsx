@@ -10,7 +10,7 @@ import { useJoinContext } from '../../social/useJoinContext'
 import { JoinControl } from '../friends/FriendActivity'
 import { activityText } from '../../social/joinAdapters'
 import { PlayerAvatar } from '../friends/PlayerAvatar'
-import { BellIcon, ChatIcon, UsersIcon } from './QuickMenuIcons'
+import { BellIcon, ChatIcon, UserIcon, UsersIcon } from './QuickMenuIcons'
 import { ActionButton, Card, Empty, type SectionProps } from './QuickMenuParts'
 
 /** Réponses en un appui (pratique à la manette). */
@@ -264,6 +264,7 @@ function FriendCard({ friend, onBack, onChat, join }: { friend: FriendEntry; onB
       {join}
       <div className="qm-actions qm-actions--compact qm-social__actions">
         <ActionButton icon={<ChatIcon />} label="Message" primary onClick={onChat} />
+        <ActionButton icon={<UserIcon />} label="Voir le profil" onClick={() => openHub(`profile/${friend.id}`)} />
         <ActionButton icon={<UsersIcon />} label="Retour" onClick={onBack} />
       </div>
     </Card>

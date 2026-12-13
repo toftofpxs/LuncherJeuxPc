@@ -48,7 +48,7 @@ export const PLATFORM_NAMES: Record<ActivityPlatform, string> = {
 }
 
 /** « Fortnite · Epic Games · depuis 25 min » (texte court). */
-export function activityText(activity: FriendActivity): string {
+export function activityText(activity: Pick<FriendActivity, 'game' | 'platform' | 'startedAt'>): string {
   const parts = [activity.game]
   if (activity.platform) parts.push(PLATFORM_NAMES[activity.platform])
   if (activity.startedAt) {

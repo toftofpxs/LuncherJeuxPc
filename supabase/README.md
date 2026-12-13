@@ -1,6 +1,6 @@
 # Service en ligne du Gaming Hub (Supabase)
 
-Comptes, profils publics, présence, amis, messagerie privée et jeu en cours. Le reste du Hub (bibliothèque,
+Comptes, profils joueurs, présence, amis, messagerie privée et jeu en cours. Le reste du Hub (bibliothèque,
 statistiques, réglages) reste dans la base SQLite locale et ne dépend pas de ce
 service.
 
@@ -10,7 +10,9 @@ service.
 2. **SQL Editor** : exécuter, dans l'ordre, chaque fichier de `migrations/`
    (une nouvelle requête par fichier, contenu entier collé) :
    `20261213000000_friends.sql` (amis), puis `20261214000000_messages.sql`
-   (messagerie), puis `20261215000000_activity.sql` (jeu en cours, Steam).
+   (messagerie), puis `20261215000000_activity.sql` (jeu en cours, Steam), puis
+   `20261216000000_profiles.sql` (profil joueur : bannière, description,
+   bibliothèque publiée).
 3. **Authentication › Sign In / Providers › Email** : laisser « Email »
    activé. Choisir pour la confirmation d'adresse :
    - activée (recommandé) : le joueur clique sur le lien reçu, puis se
@@ -71,13 +73,21 @@ aucun joueur n'est simulé.
   `steam-presence` (clé `service_role`, côté serveur) le lit, pour relever un
   salon ou serveur rejoignable (gardé 3 minutes, et seulement pour le jeu
   annoncé).
-- Avatars : bucket public `avatars`, chacun n'écrit que dans son dossier
+- Profil joueur : identité, bannière et description visibles des joueurs
+  connectés. La bibliothèque publiée (`library_games`, `library_achievements`),
+  les statistiques et le nombre d'amis suivent la visibilité choisie par le
+  joueur (`can_view_library`) : tous, amis (par défaut) ou lui seul ; en
+  « lui seul », rien n'est publié et ce qui l'était est effacé. Écriture par
+  `publish_library` seulement (une fois par minute au plus, 2000 jeux, 30
+  succès, images en HTTPS).
+- Avatars et bannières : bucket public `avatars`, chacun n'écrit que dans son dossier
   (`<id>/…`), 512 Ko au plus, PNG / JPEG / WebP.
 
 ## Tests
 
 `npm run test:db` exécute la migration sur un vrai PostgreSQL (PGlite, sans
 Docker) avec des substituts des schémas de Supabase, puis vérifie les règles
-(85 cas : unicité du pseudo, RLS, demandes, présence, mode invisible,
+(114 cas : unicité du pseudo, RLS, demandes, présence, mode invisible,
 messages, pagination, accusés de lecture, canal de saisie, limite de débit,
-jeu en cours, compte Steam lié, partie rejoignable…).
+jeu en cours, compte Steam lié, partie rejoignable, profil et visibilité de
+la bibliothèque…).
