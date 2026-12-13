@@ -593,3 +593,12 @@ Menu rapide inspiré du Quick Menu de la PS5, ouvert par la touche PS, la touche
 **Vérifié** : `tsc`, `oxlint`, compilation Rust, tests.
 
 **Non vérifié** : recherche réelle contre GitHub (première release pas encore publiée).
+
+### Version 0.2.17 – Visuels des jeux tenus à jour (13/12/2026)
+
+- **Jeux Epic** (`db.rs`, `upsert_detected`) : à chaque scan, la jaquette et le fond viennent du catalogue local d'Epic, que le launcher met à jour (Fortnite gardait l'image de l'ancienne saison : la première image enregistrée n'était jamais remplacée).
+- **Autres jeux** (`metadata.rs`) : les métadonnées sont revérifiées chaque semaine (colonne `metadata_at`, schéma v14), et les visuels Steam sont pris à leur adresse exacte (`IStoreBrowseService/GetItems`), qui change quand le jeu renouvelle ses visuels. Les jeux Steam en profitent aussi. Échec réseau : les visuels connus restent en place.
+
+**Vérifié** : compilation Rust, 127 tests, cache Epic de ce PC (Fortnite : visuels C8S1), réponse de l'API Steam (adresses versionnées).
+
+**Non vérifié** : affichage dans l'app installée (au prochain scan).
