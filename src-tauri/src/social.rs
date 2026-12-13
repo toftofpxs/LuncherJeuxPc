@@ -194,7 +194,7 @@ pub fn push_social_notification(
 
 /// Clic sur une notification flottante : le Hub s'ouvre sur son contenu.
 #[tauri::command]
-pub fn open_social_target(app: AppHandle, target: String) -> AppResult<()> {
+pub async fn open_social_target(app: AppHandle, target: String) -> AppResult<()> {
     hide_toast(&app);
     let target: String = target.chars().take(80).collect();
     quickmenu::open_hub_page(&app, "friends", Some(target))
@@ -202,8 +202,10 @@ pub fn open_social_target(app: AppHandle, target: String) -> AppResult<()> {
 
 /// Crée la fenêtre flottante (cachée) à l'avance, une fois connecté au
 /// compte : la première notification s'affiche sans attendre WebView2.
+/// Asynchrone : une fenêtre créée depuis une commande synchrone (thread
+/// principal) bloque l'application sous Windows.
 #[tauri::command]
-pub fn prewarm_social_toast(app: AppHandle) {
+pub async fn prewarm_social_toast(app: AppHandle) {
     if app.get_webview_window(TOAST_LABEL).is_none() {
         if let Err(error) = create(&app) {
             eprintln!("social: notification flottante indisponible ({error})");
