@@ -373,6 +373,31 @@ pub fn mark_notifications_read(state: State<'_, AppState>, id: Option<i64>) -> A
     db::mark_notifications_read(&state.db.lock().unwrap(), id)
 }
 
+/// Événement du compte en ligne (message reçu, demande d'ami), signalé par
+/// l'interface. `target` : écran à ouvrir (« messages/<id> », « requests »).
+/// `dedupe` : une seule notification par événement. `false` si déjà là.
+#[tauri::command]
+pub fn push_social_notification(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    title: String,
+    body: Option<String>,
+    target: String,
+    dedupe: String,
+) -> AppResult<bool> {
+    let clip = |text: &str, max: usize| text.chars().take(max).collect::<String>();
+    let notification = db::NewNotification {
+        kind: "social",
+        title: clip(&title, 120),
+        body: body.map(|body| clip(&body, 200)),
+        game_id: None,
+        url: Some(format!("hub:{}", clip(&target, 80))),
+        dedupe: Some(format!("social:{}", clip(&dedupe, 120))),
+        created_at: None,
+    };
+    Ok(notifications::push(&app, &state.db.lock().unwrap(), &notification))
+}
+
 #[tauri::command]
 pub fn clear_notifications(state: State<'_, AppState>) -> AppResult<()> {
     db::clear_notifications(&state.db.lock().unwrap())

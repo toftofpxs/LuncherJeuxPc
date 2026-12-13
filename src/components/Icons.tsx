@@ -194,3 +194,24 @@ export const PowerIcon = () => (
     <path d="M6.3 6.3a8 8 0 1 0 11.4 0" />
   </svg>
 )
+
+export const UsersIcon = () => (
+  <svg {...base}>
+    <circle cx="9" cy="9" r="3" />
+    <path d="M3.5 18.5a5.5 5.5 0 0 1 11 0" />
+    <path d="M15.5 6.3a3 3 0 0 1 0 5.4M17.5 13.5a5.5 5.5 0 0 1 3 5" />
+  </svg>
+)
+
+export const ChatIcon = () => (
+  <svg {...base}>
+    <path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-7l-4.5 3.5v-3.5H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5Z" />
+  </svg>
+)
+
+export const SendIcon = () => (
+  <svg {...base}>
+    <path d="M4 12 20 4l-4 16-4-6.5L4 12Z" />
+    <path d="M12 13.5 20 4" />
+  </svg>
+)

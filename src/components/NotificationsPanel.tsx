@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { formatDate } from '../lib/gamePresentation'
 import type { AppNotification, NotificationKind } from '../types/system'
 import { ConfirmDialog, type Confirmation } from './ConfirmDialog'
-import { ClockIcon, CloseIcon, DownloadIcon, GaugeIcon, NewsIcon, SparkIcon } from './Icons'
+import { ChatIcon, ClockIcon, CloseIcon, DownloadIcon, GaugeIcon, NewsIcon, SparkIcon } from './Icons'
 
 const KIND_ICON: Record<NotificationKind, () => React.JSX.Element> = {
   new_game: SparkIcon,
@@ -12,6 +12,7 @@ const KIND_ICON: Record<NotificationKind, () => React.JSX.Element> = {
   session: ClockIcon,
   performance: GaugeIcon,
   hub_update: SparkIcon,
+  social: ChatIcon,
 }
 
 function formatAgo(timestamp: number): string {

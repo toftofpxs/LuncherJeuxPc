@@ -347,6 +347,8 @@ export interface SystemService {
   markRead(id?: number): Promise<void>
   clearNotifications(): Promise<void>
   onNotificationsUpdated(callback: () => void): Promise<() => void>
+  /** Message reçu, demande d'ami : notification du centre (une par `dedupe`). */
+  pushSocial(event: { title: string; body: string | null; target: string; dedupe: string }): Promise<void>
 }
 
 const tauriSystem: SystemService = {
@@ -373,6 +375,10 @@ const tauriSystem: SystemService = {
   async onNotificationsUpdated(callback) {
     const { listen } = await import('@tauri-apps/api/event')
     return listen('notifications-updated', callback)
+  },
+  async pushSocial(event) {
+    const { invoke } = await import('@tauri-apps/api/core')
+    await invoke('push_social_notification', { ...event })
   },
 }
 
@@ -442,6 +448,7 @@ const demoSystem: SystemService = {
   async onNotificationsUpdated() {
     return () => {}
   },
+  async pushSocial() {},
 }
 
 export const systemService: SystemService = isDesktop ? tauriSystem : demoSystem

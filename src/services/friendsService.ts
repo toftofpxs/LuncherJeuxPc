@@ -1,0 +1,284 @@
+/**
+ * Compte Gaming Hub et amis, via Supabase (voir supabase/migrations).
+ *
+ * - Comptes : Supabase Auth (e-mail + mot de passe, haché par le service ;
+ *   session renouvelée automatiquement, gardée dans le stockage local de
+ *   la fenêtre).
+ * - Données : uniquement par les fonctions SQL `rpc(...)`, qui vérifient
+ *   l'appelant ; les tables ne sont lisibles qu'à travers les règles RLS.
+ * - Temps réel : demandes, amitiés et statuts des amis (Realtime), plus
+ *   une relecture périodique pour les amis devenus hors ligne sans prévenir.
+ *
+ * Sans configuration (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`), tout
+ * reste inactif et l'interface le dit : aucun joueur n'est simulé.
+ */
+import { createClient, type RealtimeChannel, type Session, type SupabaseClient } from '@supabase/supabase-js'
+import { isQuickMenuWindow } from './quickMenuService'
+
+const URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim()
+const ANON_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim()
+
+export const friendsConfigured = Boolean(URL && ANON_KEY)
+
+let client: SupabaseClient | null = null
+export function supabase(): SupabaseClient {
+  if (!friendsConfigured) throw new Error('Le service en ligne du Gaming Hub n’est pas configuré dans cette version.')
+  client ??= createClient(URL!, ANON_KEY!, {
+    auth: {
+      persistSession: true,
+      // La fenêtre principale renouvelle la session ; le Quick Menu la lit.
+      autoRefreshToken: !isQuickMenuWindow,
+      detectSessionInUrl: false,
+      storageKey: 'gaming-hub:account',
+    },
+  })
+  return client
+}
+
+/* ---------------- Types ---------------- */
+
+export type OnlineStatus = 'online' | 'away' | 'busy' | 'offline'
+/** Statut choisi : « invisible » apparaît hors ligne pour les autres. */
+export type ChosenStatus = 'online' | 'away' | 'busy' | 'invisible'
+
+export type PlayerProfile = {
+  id: string
+  username: string
+  /** 8 chiffres ; affiché par `formatHubId`. */
+  hubId: string
+  avatarUrl: string | null
+}
+
+export type MyProfile = PlayerProfile & { email: string | null; status: ChosenStatus; avatarPath: string | null }
+
+export type FriendEntry = PlayerProfile & {
+  status: OnlineStatus
+  /** Dernier signe de vie (ISO), `null` : inconnu ou invisible. */
+  lastSeen: string | null
+  since: string
+}
+
+export type FriendRequest = {
+  id: string
+  direction: 'incoming' | 'outgoing'
+  player: PlayerProfile
+  createdAt: string
+}
+
+export type Relation = 'none' | 'friend' | 'sent' | 'received'
+
+export type SearchResult = PlayerProfile & { relation: Relation; requestId: string | null }
+
+export const STATUS_TEXT: Record<OnlineStatus | 'invisible', string> = {
+  online: 'En ligne',
+  away: 'Absent',
+  busy: 'Occupé',
+  offline: 'Hors ligne',
+  invisible: 'Invisible',
+}
+
+export const formatHubId = (hubId: string) => `GH-${hubId.slice(0, 4)}-${hubId.slice(4)}`
+
+export const USERNAME_RULE = /^[A-Za-z0-9_.-]{3,20}$/
+
+/* ---------------- Erreurs lisibles ---------------- */
+
+const MESSAGES: Record<string, string> = {
+  invalid_username: 'Pseudo invalide : 3 à 20 caractères, lettres, chiffres, « _ », « . » ou « - ».',
+  username_taken: 'Ce pseudo est déjà pris.',
+  invalid_avatar: 'Image d’avatar refusée.',
+  invalid_status: 'Statut inconnu.',
+  invalid_target: 'Impossible de s’ajouter soi-même.',
+  unknown_player: 'Ce joueur n’existe plus.',
+  already_friends: 'Vous êtes déjà amis.',
+  already_sent: 'Demande déjà envoyée.',
+  too_many_requests: 'Trop de demandes en attente : annulez-en avant d’en envoyer d’autres.',
+  unknown_request: 'Cette demande n’existe plus.',
+  not_authenticated: 'Session expirée : reconnectez-vous.',
+  not_friends: 'Vous n’êtes plus amis : la conversation est en lecture seule.',
+  invalid_message: 'Message vide ou trop long (2000 caractères au plus).',
+  too_fast: 'Vous envoyez trop de messages à la suite : patientez quelques secondes.',
+  'Invalid login credentials': 'E-mail ou mot de passe incorrect.',
+  'Email not confirmed': 'Adresse e-mail pas encore confirmée : ouvrez le lien reçu par e-mail.',
+  'User already registered': 'Un compte existe déjà avec cette adresse e-mail.',
+  'Database error saving new user': 'Inscription refusée : pseudo invalide ou déjà pris.',
+}
+
+export function friendlyError(error: unknown): string {
+  const raw = error instanceof Error ? error.message : typeof error === 'object' && error && 'message' in error ? String((error as { message: unknown }).message) : String(error)
+  for (const [key, text] of Object.entries(MESSAGES)) if (raw.includes(key)) return text
+  if (/fetch|network|Failed to fetch|NetworkError/i.test(raw)) return 'Service en ligne injoignable : vérifiez la connexion Internet.'
+  if (/rate limit/i.test(raw)) return 'Trop de tentatives : réessayez dans quelques minutes.'
+  if (/Password should be/i.test(raw)) return 'Mot de passe trop faible : 8 caractères au moins.'
+  return raw
+}
+
+export async function rpc<T>(name: string, args?: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase().rpc(name, args)
+  if (error) throw new Error(friendlyError(error))
+  return data as T
+}
+
+/* ---------------- Avatars ---------------- */
+
+export function avatarUrl(path: string | null): string | null {
+  if (!path) return null
+  return supabase().storage.from('avatars').getPublicUrl(path).data.publicUrl
+}
+
+type ProfileRow = { id: string; username: string; hub_id: string; avatar_path: string | null }
+const toPlayer = (row: ProfileRow): PlayerProfile => ({
+  id: row.id,
+  username: row.username,
+  hubId: row.hub_id,
+  avatarUrl: avatarUrl(row.avatar_path),
+})
+
+/** Image choisie → carré de 256 px en WebP (léger, sans métadonnées). */
+async function squareAvatar(file: File): Promise<Blob> {
+  if (!file.type.startsWith('image/')) throw new Error('Choisissez une image (PNG, JPEG, WebP…).')
+  const bitmap = await createImageBitmap(file)
+  const side = Math.min(bitmap.width, bitmap.height)
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 256
+  canvas.getContext('2d')!.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, 256, 256)
+  bitmap.close()
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.85))
+  if (!blob) throw new Error('Image illisible.')
+  return blob
+}
+
+/* ---------------- Compte ---------------- */
+
+export const accountService = {
+  async session(): Promise<Session | null> {
+    if (!friendsConfigured) return null
+    const { data } = await supabase().auth.getSession()
+    return data.session
+  },
+
+  onSessionChange(listener: (session: Session | null) => void): () => void {
+    if (!friendsConfigured) return () => {}
+    const { data } = supabase().auth.onAuthStateChange((_event, session) => listener(session))
+    return () => data.subscription.unsubscribe()
+  },
+
+  usernameAvailable: (name: string) => rpc<boolean>('username_available', { name }),
+
+  /** `true` : compte ouvert ; `false` : e-mail de confirmation envoyé. */
+  async signUp(email: string, password: string, username: string): Promise<boolean> {
+    if (!USERNAME_RULE.test(username)) throw new Error(MESSAGES.invalid_username)
+    if (password.length < 8) throw new Error('Mot de passe trop court : 8 caractères au moins.')
+    if (!(await accountService.usernameAvailable(username))) throw new Error(MESSAGES.username_taken)
+    const { data, error } = await supabase().auth.signUp({ email, password, options: { data: { username } } })
+    if (error) throw new Error(friendlyError(error))
+    // Adresse déjà inscrite : Supabase renvoie un compte sans identité.
+    if (data.user && data.user.identities?.length === 0) throw new Error(MESSAGES['User already registered'])
+    return data.session !== null
+  },
+
+  async signIn(email: string, password: string) {
+    const { error } = await supabase().auth.signInWithPassword({ email, password })
+    if (error) throw new Error(friendlyError(error))
+  },
+
+  async signOut() {
+    await rpc('go_offline').catch(() => {})
+    await supabase().auth.signOut()
+  },
+
+  async me(): Promise<MyProfile | null> {
+    const session = await accountService.session()
+    if (!session) return null
+    const db = supabase()
+    const [profile, presence] = await Promise.all([
+      db.from('profiles').select('id, username, hub_id, avatar_path').eq('id', session.user.id).maybeSingle(),
+      db.from('presence').select('status').eq('user_id', session.user.id).maybeSingle(),
+    ])
+    if (profile.error) throw new Error(friendlyError(profile.error))
+    if (!profile.data) return null
+    const row = profile.data as ProfileRow
+    return {
+      ...toPlayer(row),
+      avatarPath: row.avatar_path,
+      email: session.user.email ?? null,
+      status: ((presence.data as { status?: ChosenStatus } | null)?.status ?? 'online') as ChosenStatus,
+    }
+  },
+
+  updateProfile: (username: string, avatarPath: string | null) =>
+    rpc<void>('update_profile', { new_username: username, new_avatar_path: avatarPath }),
+
+  /** Envoie l'image et renvoie son chemin (à passer à `updateProfile`). */
+  async uploadAvatar(userId: string, file: File): Promise<string> {
+    const blob = await squareAvatar(file)
+    // Nouveau nom à chaque envoi : pas d'ancienne image servie depuis un cache.
+    const path = `${userId}/${Date.now()}.webp`
+    const { error } = await supabase().storage.from('avatars').upload(path, blob, { contentType: 'image/webp' })
+    if (error) throw new Error(friendlyError(error))
+    return path
+  },
+
+  async removeAvatarFile(path: string) {
+    await supabase().storage.from('avatars').remove([path])
+  },
+
+  setStatus: (status: ChosenStatus) => rpc<void>('heartbeat', { new_status: status }),
+  heartbeat: () => rpc<void>('heartbeat'),
+  goOffline: () => rpc<void>('go_offline'),
+}
+
+/* ---------------- Amis ---------------- */
+
+export const friendsService = {
+  async friends(): Promise<FriendEntry[]> {
+    type Row = ProfileRow & { status: OnlineStatus; last_seen: string | null; since: string }
+    const rows = await rpc<Row[]>('my_friends')
+    return rows.map((row) => ({ ...toPlayer(row), status: row.status, lastSeen: row.last_seen, since: row.since }))
+  },
+
+  async requests(): Promise<FriendRequest[]> {
+    type Row = { id: string; direction: 'incoming' | 'outgoing'; user_id: string; username: string; hub_id: string; avatar_path: string | null; created_at: string }
+    const rows = await rpc<Row[]>('my_requests')
+    return rows.map((row) => ({
+      id: row.id,
+      direction: row.direction,
+      player: toPlayer({ id: row.user_id, username: row.username, hub_id: row.hub_id, avatar_path: row.avatar_path }),
+      createdAt: row.created_at,
+    }))
+  },
+
+  async search(query: string): Promise<SearchResult[]> {
+    type Row = ProfileRow & { relation: Relation; request_id: string | null }
+    const rows = await rpc<Row[]>('search_players', { query })
+    return rows.map((row) => ({ ...toPlayer(row), relation: row.relation, requestId: row.request_id }))
+  },
+
+  /** `'accepted'` : l'autre joueur avait déjà fait une demande. */
+  sendRequest: (target: string) => rpc<'sent' | 'accepted'>('send_friend_request', { target }),
+  respond: (request: string, accept: boolean) => rpc<void>('respond_friend_request', { request, accept }),
+  cancel: (request: string) => rpc<void>('cancel_friend_request', { request }),
+  remove: (friend: string) => rpc<void>('remove_friend', { friend }),
+
+  /**
+   * Prévient à chaque changement qui concerne le joueur : demande reçue,
+   * acceptée, ami supprimé, statut d'un ami. Les règles RLS filtrent les
+   * événements côté serveur.
+   */
+  subscribe(userId: string, onChange: (kind: 'requests' | 'friends' | 'presence', row: Record<string, unknown>) => void): () => void {
+    const db = supabase()
+    const channel: RealtimeChannel = db
+      .channel(`friends:${userId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'friend_requests' }, (payload) =>
+        onChange('requests', (payload.new ?? payload.old) as Record<string, unknown>),
+      )
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'friendships' }, (payload) =>
+        onChange('friends', (payload.new ?? payload.old) as Record<string, unknown>),
+      )
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'presence' }, (payload) =>
+        onChange('presence', payload.new as Record<string, unknown>),
+      )
+      .subscribe()
+    return () => void db.removeChannel(channel)
+  },
+}
