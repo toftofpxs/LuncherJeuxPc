@@ -8,6 +8,8 @@ export type Achievement = {
   achieved: boolean
   /** Timestamp Unix en secondes. */
   unlockedAt: number | null
+  /** Pourcentage mondial de joueurs l'ayant débloqué (si la plateforme le fournit). */
+  rarity?: number | null
 }
 
 export type Achievements = {
@@ -85,6 +87,8 @@ export type Session = {
   /** `null` : durée non mesurée. */
   durationSeconds: number | null
 }
+
+export type GameSession = Session & { gameId: string }
 
 /** Catégories de l'accueil, dans l'ordre des onglets. Seules celles qui
  * contiennent au moins un jeu sont affichées. Les genres viennent des fiches

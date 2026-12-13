@@ -1,5 +1,5 @@
 import { mockGames } from '../data/mockGames'
-import type { Game, GameNews, HiddenGame, Session } from '../types/game'
+import type { Game, GameNews, GameSession, HiddenGame, Session } from '../types/game'
 import type { AppNotification, DiskInfo, SystemSnapshot } from '../types/system'
 import type { UpdateInfo } from '../types/updates'
 import type { ClipLibrary, ReplayConfig, ReplayStatus, ReplayToast } from '../types/replay'
@@ -23,6 +23,8 @@ export interface LibraryService {
   getNews(id: string): Promise<GameNews>
   /** Sessions lancées depuis le Gaming Hub, les plus récentes d'abord. */
   getSessions(id: string): Promise<Session[]>
+  /** Sessions des 180 derniers jours, tous jeux confondus (500 au plus). */
+  recentSessions(): Promise<GameSession[]>
   openExternal(url: string): Promise<void>
   openInstallFolder(id: string): Promise<void>
   /** Jeux masqués de la bibliothèque (toujours installés). */
@@ -83,6 +85,10 @@ const tauriService: LibraryService = {
   async getSessions(id) {
     const { invoke } = await import('@tauri-apps/api/core')
     return invoke<Session[]>('get_game_sessions', { id })
+  },
+  async recentSessions() {
+    const { invoke } = await import('@tauri-apps/api/core')
+    return invoke<GameSession[]>('get_recent_sessions')
   },
   async openExternal(url) {
     const { invoke } = await import('@tauri-apps/api/core')
@@ -148,6 +154,9 @@ const demoService: LibraryService = {
     return { source: null, items: [], fetchedAt: null, stale: false }
   },
   async getSessions() {
+    return []
+  },
+  async recentSessions() {
     return []
   },
   async openExternal(url) {

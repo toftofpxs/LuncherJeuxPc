@@ -114,6 +114,7 @@ pub fn run() {
             commands::remove_game,
             commands::get_game_news,
             commands::get_game_sessions,
+            commands::get_recent_sessions,
             commands::open_external,
             commands::open_install_folder,
             commands::get_setting,

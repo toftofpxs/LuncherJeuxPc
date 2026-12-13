@@ -9,6 +9,7 @@ use tauri::{AppHandle, Manager, State};
 use crate::error::{AppError, AppResult};
 use crate::models::Game;
 use crate::models::Session;
+use crate::models::GameSession;
 use crate::news::{self, GameNews, NewsItem};
 use crate::models::Notification;
 use crate::system::{DiskInfo, Snapshot};
@@ -196,6 +197,17 @@ pub fn news_for_appid(state: &AppState, appid: &str) -> AppResult<GameNews> {
 #[tauri::command]
 pub fn get_game_sessions(state: State<'_, AppState>, id: String) -> AppResult<Vec<Session>> {
     db::list_sessions(&state.db.lock().unwrap(), &id, 30)
+}
+
+/// Sessions des 180 derniers jours, tous jeux confondus (500 au plus).
+#[tauri::command]
+pub fn get_recent_sessions(state: State<'_, AppState>) -> AppResult<Vec<GameSession>> {
+    let since = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+        - 180 * 86_400;
+    db::recent_sessions(&state.db.lock().unwrap(), since, 500)
 }
 
 /// Ouvre un lien web dans le navigateur par défaut.

@@ -4,7 +4,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use rusqlite::{params, Connection, OptionalExtension, Row};
 
 use crate::error::AppResult;
-use crate::models::{DetectedGame, Game, Metadata, Notification, PlatformStats, Session};
+use crate::models::{DetectedGame, Game, GameSession, Metadata, Notification, PlatformStats, Session};
 use crate::scanners::amd::AmdStats;
 
 pub fn now() -> i64 {
@@ -534,6 +534,24 @@ pub fn list_sessions(conn: &Connection, id: &str, limit: i64) -> AppResult<Vec<S
             Ok(Session {
                 started_at: row.get(0)?,
                 duration_seconds: row.get(1)?,
+            })
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(sessions)
+}
+
+/// Sessions de tous les jeux depuis `since` (timestamp Unix), plus récentes d'abord.
+pub fn recent_sessions(conn: &Connection, since: i64, limit: i64) -> AppResult<Vec<GameSession>> {
+    let mut stmt = conn.prepare(
+        "SELECT game_id, started_at, duration_seconds FROM sessions
+         WHERE started_at >= ?1 ORDER BY started_at DESC LIMIT ?2",
+    )?;
+    let sessions = stmt
+        .query_map(params![since, limit], |row| {
+            Ok(GameSession {
+                game_id: row.get(0)?,
+                started_at: row.get(1)?,
+                duration_seconds: row.get(2)?,
             })
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
