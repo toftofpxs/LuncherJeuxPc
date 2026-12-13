@@ -4,7 +4,7 @@ import { PGlite } from '@electric-sql/pglite'
 import { citext } from '@electric-sql/pglite/contrib/citext'
 import { readFileSync } from 'node:fs'
 
-const migrations = ['20261213000000_friends.sql', '20261214000000_messages.sql'].map((name) =>
+const migrations = ['20261213000000_friends.sql', '20261214000000_messages.sql', '20261215000000_activity.sql'].map((name) =>
   readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'),
 )
 const db = new PGlite({ extensions: { citext } })
@@ -123,7 +123,9 @@ await as(B, `select public.heartbeat('busy')`)
 fa = await as(A, `select * from public.my_friends()`)
 check('B occupé visible par A', fa[0].status === 'busy' && fa[0].last_seen)
 check('présence de B invisible pour C', (await as(C, `select * from public.presence where user_id = $1`, [B])).length === 0)
-check('présence de B visible par A', (await as(A, `select * from public.presence where user_id = $1`, [B])).length === 1)
+check('présence brute de B illisible pour A (correctif)', (await as(A, `select * from public.presence where user_id = $1`, [B])).length === 0)
+check('présence visible de B lisible par A', (await as(A, `select status from public.friend_presence where user_id = $1`, [B]))[0]?.status === 'busy')
+check('présence visible de B illisible pour C', (await as(C, `select * from public.friend_presence where user_id = $1`, [B])).length === 0)
 await as(B, `select public.heartbeat('invisible')`)
 fa = await as(A, `select * from public.my_friends()`)
 check('invisible → hors ligne, dernière activité masquée', fa[0].status === 'offline' && fa[0].last_seen === null)
@@ -239,6 +241,56 @@ check('ancienne conversation toujours listée', convC.length === 1 && convC[0].i
 check('ancienne conversation lisible', (await as(C, `select * from public.conversation_messages($1)`, [A])).length > 0)
 check('plus d’envoi après la fin de l’amitié', (await fails(C, `select public.send_message($1, 'hé')`, [A], 'not_friends')) === true)
 check('canal de frappe fermé après la fin de l’amitié', !(await typing(A, topic)))
+
+
+/* ---------------- Activité et « Rejoindre » ---------------- */
+// A et B redeviennent amis.
+await as(A, `select public.send_friend_request($1)`, [B])
+const again = await as(B, `select * from public.my_requests()`)
+await as(B, `select public.respond_friend_request($1, true)`, [again[0].id])
+await as(B, `select public.heartbeat('online')`)
+await as(B, `select public.set_activity('Counter-Strike 2', 'steam', '730')`)
+let fb = (await as(A, `select * from public.my_friends()`)).find((f) => f.username === 'Bob_42')
+check('activité de B visible par A', fb.activity_game === 'Counter-Strike 2' && fb.activity_platform === 'steam' && fb.activity_platform_id === '730' && fb.activity_started)
+check('activité dans la présence visible', (await as(A, `select activity_game from public.friend_presence where user_id = $1`, [B]))[0].activity_game === 'Counter-Strike 2')
+const stamp = (await db.query(`select updated_at from public.friend_presence where user_id = $1`, [B])).rows[0].updated_at
+await new Promise((resolve) => setTimeout(resolve, 20))
+await as(B, `select public.heartbeat()`)
+const stamp2 = (await db.query(`select updated_at from public.friend_presence where user_id = $1`, [B])).rows[0].updated_at
+check('simple signe de vie : présence visible inchangée (pas d’événement)', stamp.getTime() === stamp2.getTime())
+check('activité invalide refusée (plateforme)', (await fails(B, `select public.set_activity('X', 'psn', '1')`, [], 'check')) === true)
+check('client ne peut pas écrire steam_join', (await fails(B, `update public.presence set steam_join = '{}' where user_id = $1`, [B], 'permission denied')) === true)
+// Écrit par la fonction Edge (rôle service) : salon rejoignable.
+const join = { appid: '730', lobby: '109775241234567890', server: null, steam_id: '76561198000000001' }
+await db.query(`update public.presence set steam_join = $2, steam_join_at = now() where user_id = $1`, [B, JSON.stringify(join)])
+fb = (await as(A, `select * from public.my_friends()`)).find((f) => f.username === 'Bob_42')
+check('salon Steam rejoignable transmis', fb.steam_join?.lobby === join.lobby)
+check('rejoignable signalé aux amis', (await as(A, `select steam_joinable from public.friend_presence where user_id = $1`, [B]))[0].steam_joinable === true)
+await db.query(`update public.presence set steam_join_at = now() - interval '10 minutes' where user_id = $1`, [B])
+fb = (await as(A, `select * from public.my_friends()`)).find((f) => f.username === 'Bob_42')
+check('information Steam périmée ignorée', fb.steam_join === null)
+await db.query(`update public.presence set steam_join = $2, steam_join_at = now() where user_id = $1`, [B, JSON.stringify({ ...join, appid: '570' })])
+fb = (await as(A, `select * from public.my_friends()`)).find((f) => f.username === 'Bob_42')
+check('salon d’un autre jeu ignoré', fb.steam_join === null)
+await as(B, `select public.set_activity('Dota 2', 'steam', '570')`)
+check('changement de jeu : salon effacé', (await db.query(`select steam_join from public.presence where user_id = $1`, [B])).rows[0].steam_join === null)
+await as(B, `select public.heartbeat('invisible')`)
+fb = (await as(A, `select * from public.my_friends()`)).find((f) => f.username === 'Bob_42')
+check('invisible : activité masquée', fb.status === 'offline' && fb.activity_game === null)
+const fpInvisible = (await as(A, `select * from public.friend_presence where user_id = $1`, [B]))[0]
+check('invisible : présence visible « hors ligne » sans jeu', fpInvisible.status === 'offline' && fpInvisible.activity_game === null)
+check('C (non ami) ne voit pas l’activité', (await as(C, `select * from public.friend_presence where user_id = $1`, [B])).length === 0)
+await as(B, `select public.heartbeat('online')`)
+await as(B, `select public.go_offline()`)
+check('hors ligne : activité effacée', (await db.query(`select activity_game from public.presence where user_id = $1`, [B])).rows[0].activity_game === null)
+// Compte Steam lié.
+check('SteamID invalide refusé', (await fails(B, `select public.link_steam('123')`, [], 'invalid_steam_id')) === true)
+await as(B, `select public.link_steam('76561198000000001')`)
+check('compte Steam lié', (await as(B, `select public.my_steam_link() s`))[0].s === '76561198000000001')
+check('lien Steam d’un autre illisible', (await fails(A, `select * from public.steam_links`, [], 'permission denied')) === true)
+check('A ne voit que son propre lien', (await as(A, `select public.my_steam_link() s`))[0].s === null)
+await as(B, `select public.unlink_steam()`)
+check('compte Steam délié', (await as(B, `select public.my_steam_link() s`))[0].s === null)
 
 console.log(failures ? `\n${failures} échec(s)` : '\nTous les tests passent.')
 process.exit(failures ? 1 : 0)

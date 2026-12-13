@@ -71,8 +71,10 @@ export function QuickMenuProfile({ active, notify }: SectionProps) {
             ))}
           </ul>
         ) : (
-          <Empty title="Aucun ami pour l’instant">
-            Le système d’amis et de messagerie n’est pas encore relié à un service en ligne.
+          <Empty title={snapshot?.connected ? 'Aucun ami pour l’instant' : 'Non connecté'}>
+            {snapshot?.connected
+              ? 'Ajoutez des amis depuis la page Amis du Hub.'
+              : 'Connectez-vous à votre compte Gaming Hub (page Amis) pour retrouver vos amis.'}
           </Empty>
         )}
       </Card>
@@ -125,7 +127,8 @@ export function QuickMenuProfile({ active, notify }: SectionProps) {
                     className="qm-list__button"
                     onClick={() => {
                       void systemService.markRead(item.id)
-                      if (item.gameId) void quickMenuService.hub('game', { gameId: item.gameId })
+                      if (item.kind === 'social') void quickMenuService.hub('friends', { section: item.url?.startsWith('hub:') ? item.url.slice(4) : 'friends' })
+                      else if (item.gameId) void quickMenuService.hub('game', { gameId: item.gameId })
                     }}
                   >
                     <span className="qm-list__main">{item.title}</span>

@@ -38,9 +38,19 @@ const ProfileSolid = () => (
   </svg>
 )
 
+const FriendsSolid = () => (
+  <svg {...solid}>
+    <circle cx="9" cy="8" r="3.6" />
+    <path d="M2 20a7 7 0 0 1 14 0Z" />
+    <circle cx="17" cy="9" r="2.8" />
+    <path d="M17.6 20H22a5.5 5.5 0 0 0-7.6-5.1 8.6 8.6 0 0 1 3.2 5.1Z" />
+  </svg>
+)
+
 const ICONS: Record<QuickMenuSection, ReactNode> = {
   game: <GameSolid />,
   profile: <ProfileSolid />,
+  social: <FriendsSolid />,
   music: <MusicSolid />,
   downloads: <DownloadsSolid />,
   settings: <SettingsSolid />,

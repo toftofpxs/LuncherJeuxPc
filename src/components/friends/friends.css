@@ -109,6 +109,32 @@
   gap: 0.6rem;
 }
 
+/* Jeu en cours d'un ami et indication pour le rejoindre. */
+.perf-row__text .friends-ingame {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.perf-row__text .friends-hint,
+.friends-hint {
+  display: block;
+  max-width: 36rem;
+  color: rgba(var(--ink), 0.55);
+  font-size: 0.82em;
+}
+
+.friends-activity__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2rem;
+  padding: 0.6rem 0;
+}
+
+.friends-activity__row + .friends-activity__row {
+  border-top: 1px solid rgba(var(--ink), 0.08);
+}
+
 .friends-search {
   max-width: 40rem;
   margin-bottom: 0.4rem;

@@ -109,7 +109,7 @@ pub fn show(app: &AppHandle, ok: bool, title: String, detail: String) {
 }
 
 #[cfg(windows)]
-mod native {
+pub(crate) mod native {
     use windows_sys::Win32::Foundation::HWND;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         GetWindowLongPtrW, SetWindowDisplayAffinity, SetWindowLongPtrW, SetWindowPos, ShowWindowAsync,

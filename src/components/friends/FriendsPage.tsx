@@ -20,6 +20,10 @@ import '../perf/perf.css'
 import './friends.css'
 import { PlayerAvatar } from './PlayerAvatar'
 import { ChatPanel } from './ChatPanel'
+import { ActivityCard } from './ActivityCard'
+import { JoinControl } from './FriendActivity'
+import { useJoinContext } from '../../social/useJoinContext'
+import { activityText, joinOption } from '../../social/joinAdapters'
 import { chatActions, unreadTotal, useChat } from '../../hooks/useChat'
 
 import { FRIENDS_SECTIONS, type FriendsSection } from '../../types/friends'
@@ -53,13 +57,27 @@ function HubId({ hubId, onNotice }: { hubId: string; onNotice: (m: string) => vo
   )
 }
 
-function Row({ player, detail, status, children }: { player: { username: string; avatarUrl: string | null }; detail: ReactNode; status?: OnlineStatus; children?: ReactNode }) {
+function Row({
+  player,
+  detail,
+  status,
+  activity,
+  children,
+}: {
+  player: { username: string; avatarUrl: string | null }
+  detail: ReactNode
+  status?: OnlineStatus
+  /** Ligne « en jeu » et indication pour rejoindre, sous le détail. */
+  activity?: ReactNode
+  children?: ReactNode
+}) {
   return (
     <li className="friends-row">
       <PlayerAvatar url={player.avatarUrl} name={player.username} status={status} />
       <span className="perf-row__text">
         <strong>{player.username}</strong>
         <small>{detail}</small>
+        {activity}
       </span>
       {children && <span className="friends-row__actions">{children}</span>}
     </li>
@@ -348,6 +366,7 @@ const lastSeenText = (friend: FriendEntry) => {
 
 function FriendsList({ friends, onNotice, confirm, onMessage }: { friends: FriendEntry[]; onNotice: (m: string) => void; confirm: (c: Confirmation) => void; onMessage: (id: string) => void }) {
   const { busy, run } = useRunner(onNotice)
+  const joinContext = useJoinContext()
   if (friends.length === 0) {
     return (
       <p className="settings__note perf__notice">
@@ -365,8 +384,22 @@ function FriendsList({ friends, onNotice, confirm, onMessage }: { friends: Frien
         </h3>
         <ul className="perf-list">
           {list.map((friend) => (
-            <Row key={friend.id} player={friend} status={friend.status} detail={<>{lastSeenText(friend)} · {formatHubId(friend.hubId)}</>}>
-              <Button variant="primary" onClick={() => onMessage(friend.id)}>
+            <Row
+              key={friend.id}
+              player={friend}
+              status={friend.status}
+              detail={<>{lastSeenText(friend)} · {formatHubId(friend.hubId)}</>}
+              activity={
+                friend.activity && (
+                  <>
+                    <small className="friends-ingame">En jeu : {activityText(friend.activity)}</small>
+                    <JoinControl activity={friend.activity} context={joinContext} onNotice={onNotice} only="hint" />
+                  </>
+                )
+              }
+            >
+              <JoinControl activity={friend.activity} context={joinContext} onNotice={onNotice} only="join" />
+              <Button variant={joinOption(friend.activity, joinContext)?.kind === 'join' ? 'secondary' : 'primary'} onClick={() => onMessage(friend.id)}>
                 Message
               </Button>
               <Button
@@ -595,15 +628,18 @@ export function FriendsPage({ section, onSectionChange, onNotice }: Props) {
       <MyCard me={friends.me} onNotice={onNotice} />
       {friends.error && <p className="settings__note is-error">{friends.error}</p>}
       {section === 'friends' && (
-        <FriendsList
-          friends={friends.friends}
-          onNotice={onNotice}
-          confirm={setConfirmation}
-          onMessage={(id) => {
-            chatActions.open(id)
-            onSectionChange('messages')
-          }}
-        />
+        <>
+          <FriendsList
+            friends={friends.friends}
+            onNotice={onNotice}
+            confirm={setConfirmation}
+            onMessage={(id) => {
+              chatActions.open(id)
+              onSectionChange('messages')
+            }}
+          />
+          <ActivityCard onNotice={onNotice} />
+        </>
       )}
       {section === 'messages' && <ChatPanel />}
       {section === 'requests' && <RequestsList requests={friends.requests} onNotice={onNotice} />}

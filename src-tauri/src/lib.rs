@@ -27,6 +27,7 @@ mod perf;
 mod quickmenu;
 pub(crate) mod replay;
 mod scanners;
+mod social;
 mod sizes;
 mod startup;
 mod store;
@@ -146,7 +147,12 @@ pub fn run() {
             commands::get_notifications,
             commands::mark_notifications_read,
             commands::clear_notifications,
-            commands::push_social_notification,
+            social::push_social_notification,
+            social::get_social_toast,
+            social::open_social_target,
+            social::prewarm_social_toast,
+            social::steam_local_account,
+            social::join_steam_session,
             updates::get_update_states,
             updates::check_game_update,
             updates::request_game_update,

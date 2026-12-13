@@ -2,7 +2,8 @@
 
 export const QUICK_MENU_SECTIONS = [
   { id: 'game', label: 'Jeu' },
-  { id: 'profile', label: 'Profil et amis' },
+  { id: 'profile', label: 'Profil et notifications' },
+  { id: 'social', label: 'Amis' },
   { id: 'music', label: 'Musique' },
   { id: 'downloads', label: 'Téléchargements' },
   { id: 'settings', label: 'Paramètres rapides' },
@@ -112,6 +113,6 @@ export type HubNavigate = {
   action: string | null
 }
 
-export type HubAction = 'home' | 'settings' | 'game' | 'updates' | 'profile' | 'performance' | 'fullscreen' | 'minimize' | 'quit' | 'restart'
+export type HubAction = 'home' | 'settings' | 'game' | 'updates' | 'profile' | 'friends' | 'performance' | 'fullscreen' | 'minimize' | 'quit' | 'restart'
 
 export type SystemPage = 'bluetooth' | 'sound' | 'mixer' | 'gamebar' | 'power' | 'steam-downloads'

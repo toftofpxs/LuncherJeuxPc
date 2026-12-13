@@ -458,11 +458,16 @@ const NOTIFICATION_TOGGLES: { key: keyof Preferences; label: string; description
     label: 'Rapports de performance',
     description: 'Note de fluidité, FPS moyens et freezes à la fin d’une session analysée.',
   },
-  {
-    key: 'notifySocial',
-    label: 'Messages et demandes d’amis',
-    description: 'Nouveau message privé ou demande d’ami reçus sur votre compte Gaming Hub.',
-  },
+]
+
+/** Catégories sociales : actives seulement si « Notifications sociales » l’est. */
+const SOCIAL_TOGGLES: { key: keyof Preferences; label: string; description: string }[] = [
+  { key: 'notifyFriendOnline', label: 'Ami en ligne', description: 'Un ami se connecte à Gaming Hub.' },
+  { key: 'notifyFriendOffline', label: 'Ami hors ligne', description: 'Un ami se déconnecte.' },
+  { key: 'notifyFriendGame', label: 'Ami en jeu', description: 'Un ami lance un jeu (s’il partage son activité).' },
+  { key: 'notifyMessages', label: 'Messages privés', description: 'Nouveau message d’un ami, hors de la conversation ouverte.' },
+  { key: 'notifyFriendRequests', label: 'Demandes d’amis reçues', description: 'Un joueur vous envoie une demande d’ami.' },
+  { key: 'notifyRequestAccepted', label: 'Demandes acceptées', description: 'Un joueur accepte votre demande d’ami.' },
 ]
 
 export function NotificationSettings({
@@ -485,6 +490,28 @@ export function NotificationSettings({
             />
           </SettingRow>
         ))}
+      </Group>
+      <Group title="Social">
+        <SettingRow
+          label="Notifications sociales"
+          description="Activité de vos amis et de votre compte Gaming Hub. Hors du Hub, elles s’affichent aussi dans une petite fenêtre en haut à droite, par-dessus le jeu (sauf plein écran exclusif)."
+        >
+          <Toggle
+            label="Notifications sociales"
+            checked={preferences.notifySocial}
+            onChange={(notifySocial) => updatePreferences({ notifySocial })}
+          />
+        </SettingRow>
+        {preferences.notifySocial &&
+          SOCIAL_TOGGLES.map((toggle) => (
+            <SettingRow key={toggle.key} label={toggle.label} description={toggle.description}>
+              <Toggle
+                label={toggle.label}
+                checked={preferences[toggle.key] as boolean}
+                onChange={(checked) => updatePreferences({ [toggle.key]: checked })}
+              />
+            </SettingRow>
+          ))}
       </Group>
       <Group title="Affichage">
         <SettingRow

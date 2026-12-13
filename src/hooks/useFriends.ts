@@ -10,6 +10,8 @@ import {
   type MyProfile,
 } from '../services/friendsService'
 import { isQuickMenuWindow } from '../services/quickMenuService'
+import { socialSystemService } from '../services/socialSystemService'
+import { startActivityPublisher } from '../social/activityPublisher'
 
 /**
  * État partagé du compte et des amis (une seule source pour la page Amis,
@@ -24,6 +26,8 @@ export type FriendsState = {
   me: MyProfile | null
   friends: FriendEntry[]
   requests: FriendRequest[]
+  /** Listes lues au moins une fois depuis la connexion. */
+  listsLoaded: boolean
   /** Dernière erreur de chargement (réseau…), `null` si tout va bien. */
   error: string | null
 }
@@ -38,6 +42,7 @@ let state: FriendsState = {
   me: null,
   friends: [],
   requests: [],
+  listsLoaded: false,
   error: null,
 }
 const listeners = new Set<() => void>()
@@ -62,7 +67,7 @@ async function loadLists() {
   if (!state.userId) return
   try {
     const [friends, requests] = await Promise.all([friendsService.friends(), friendsService.requests()])
-    set({ friends, requests, error: null })
+    set({ friends, requests, listsLoaded: true, error: null })
   } catch (error) {
     set({ error: friendlyError(error) })
   }
@@ -75,23 +80,15 @@ function scheduleRefresh() {
   refreshTimer = setTimeout(() => void loadLists(), 300)
 }
 
-/** Statut que verraient les amis, d'après une ligne `presence` reçue. */
-function visibleStatus(row: Record<string, unknown>) {
-  const lastSeen = typeof row.last_seen === 'string' ? Date.parse(row.last_seen) : NaN
-  if (row.status === 'invisible' || !Number.isFinite(lastSeen) || Date.now() - lastSeen > 150_000) return 'offline'
-  return row.status
-}
-
 function startLive(userId: string) {
   stopLive?.()
   const stops: Array<() => void> = []
   stops.push(
     friendsService.subscribe(userId, (kind, row) => {
-      if (kind !== 'presence') return scheduleRefresh()
-      if (row.user_id === userId) return
-      // Simple signe de vie d'un ami déjà affiché avec ce statut : rien à relire.
-      const friend = state.friends.find((item) => item.id === row.user_id)
-      if (!friend || friend.status !== visibleStatus(row)) scheduleRefresh()
+      // friend_presence ne change que sur un vrai changement visible
+      // (statut, jeu, partie rejoignable) : chaque événement est relu.
+      if (kind === 'presence' && row.user_id === userId) return
+      scheduleRefresh()
     }),
   )
   // Ami parti sans prévenir (PC éteint) : seul le temps écoulé le révèle.
@@ -99,6 +96,8 @@ function startLive(userId: string) {
   stops.push(() => clearInterval(poll))
 
   if (!isQuickMenuWindow) {
+    stops.push(startActivityPublisher())
+    void socialSystemService.prewarmToast().catch(() => {})
     const beat = () => void accountService.heartbeat().catch(() => {})
     beat()
     const timer = setInterval(beat, HEARTBEAT_MS)
@@ -122,7 +121,7 @@ async function applySession(userId: string | null) {
   if (userId === state.userId && state.ready) return
   stopLive?.()
   stopLive = null
-  set({ userId, ready: true, me: null, friends: [], requests: [], error: null })
+  set({ userId, ready: true, me: null, friends: [], requests: [], listsLoaded: false, error: null })
   if (!userId) return
   await loadMe()
   await loadLists()
