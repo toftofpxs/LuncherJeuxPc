@@ -1,12 +1,17 @@
 /**
  * Amis, messages et invitations.
  *
- * Le Gaming Hub n'a pas encore de service en ligne : le fournisseur local
- * ci-dessous ne renvoie que des listes vides et le dit (`connected: false`).
- * Un futur fournisseur (serveur du Hub, Steam, Discord…) n'aura qu'à
+ * Fournisseur par défaut : le compte Gaming Hub (amis et demandes), si le
+ * service en ligne est configuré ; sinon le fournisseur local, qui ne
+ * renvoie que des listes vides et le dit (`connected: false`).
+ * Un autre fournisseur (Steam, Discord…) n'aura qu'à
  * implémenter `SocialProvider` et être passé à `setSocialProvider` : le
  * Quick Menu et les autres écrans n'ont rien d'autre à changer.
  */
+import { friendsActions } from '../hooks/useFriends'
+import { chatActions } from '../hooks/useChat'
+import { chatService } from './chatService'
+import { friendsConfigured, friendsService } from './friendsService'
 
 export type Presence = 'online' | 'busy' | 'away' | 'offline'
 
@@ -65,7 +70,62 @@ const localProvider: SocialProvider = {
   subscribe: () => () => {},
 }
 
-let provider: SocialProvider = localProvider
+/** Amis, demandes et messages du compte Gaming Hub (voir `friendsService`, `chatService`). */
+const hubProvider: SocialProvider = {
+  snapshot: async () => {
+    const current = friendsActions.current()
+    if (!current.userId) return { connected: false, provider: 'Gaming Hub', friends: [], conversations: [], invitations: [] }
+    const [conversations] = await Promise.all([chatService.conversations(), friendsActions.reloadLists()])
+    const { friends, requests } = friendsActions.current()
+    return {
+      connected: true,
+      provider: 'Gaming Hub',
+      friends: friends.map((friend) => ({
+        id: friend.id,
+        name: friend.username,
+        avatarUrl: friend.avatarUrl,
+        presence: friend.status,
+        playing: null,
+      })),
+      conversations: conversations
+        .filter((c) => c.last)
+        .map((c) => ({
+          id: c.last!.id,
+          friendId: c.friend.id,
+          outgoing: c.last!.outgoing,
+          text: `${c.friend.username} : ${c.last!.body}`,
+          sentAt: Math.floor(Date.parse(c.last!.createdAt) / 1000),
+          read: c.last!.outgoing || c.unread === 0,
+        })),
+      invitations: requests
+        .filter((request) => request.direction === 'incoming')
+        .map((request) => ({
+          id: request.id,
+          kind: 'friend' as const,
+          fromName: request.player.username,
+          game: null,
+          receivedAt: Math.floor(Date.parse(request.createdAt) / 1000),
+        })),
+    }
+  },
+  sendMessage: async (friendId, text) => {
+    await chatService.send(friendId, text, crypto.randomUUID())
+  },
+  answerInvitation: async (id, accept) => {
+    await friendsService.respond(id, accept)
+    await friendsActions.reloadLists()
+  },
+  subscribe: (listener) => {
+    const stopFriends = friendsActions.subscribe(listener)
+    const stopChat = chatActions.subscribe(listener)
+    return () => {
+      stopFriends()
+      stopChat()
+    }
+  },
+}
+
+let provider: SocialProvider = friendsConfigured ? hubProvider : localProvider
 const providerListeners = new Set<() => void>()
 
 export function setSocialProvider(next: SocialProvider | null) {

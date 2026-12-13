@@ -602,3 +602,28 @@ Menu rapide inspiré du Quick Menu de la PS5, ouvert par la touche PS, la touche
 **Vérifié** : compilation Rust, 127 tests, cache Epic de ce PC (Fortnite : visuels C8S1), réponse de l'API Steam (adresses versionnées).
 
 **Non vérifié** : affichage dans l'app installée (au prochain scan).
+
+### Version 0.2.18 – Système d'amis, étape 1 (13/12/2026)
+
+- **Service en ligne** (Supabase, `supabase/migrations/20261213000000_friends.sql`, guide dans `supabase/README.md`) : profils publics (pseudo unique insensible à la casse, identifiant Gaming Hub `GH-1234-5678`, avatar), présence (statut choisi + signe de vie), demandes et amitiés. Mots de passe gérés par Supabase Auth (hachés, jamais stockés par le Hub). Clients en lecture seule filtrée par RLS ; toutes les écritures passent par des fonctions SQL qui vérifient l'appelant. Graphe d'amis des autres joueurs privé, présence visible des seuls amis.
+- **Client** (`services/friendsService.ts`, `hooks/useFriends.ts`) : inscription, connexion, déconnexion, session renouvelée ; signe de vie toutes les 60 s depuis la fenêtre principale (hors ligne après 150 s sans signe, ou tout de suite à la fermeture / déconnexion) ; temps réel (demandes, amitiés, statuts) + relecture toutes les 45 s.
+- **Page Amis** (`components/friends/`, bouton dans la barre du haut avec pastille des demandes reçues) : mon profil (avatar, pseudo, identifiant copiable, statut En ligne / Absent / Occupé / Invisible, modification du pseudo et de l'avatar recadré 256 px), liste d'amis groupée En ligne / Hors ligne (« vu il y a… »), demandes reçues (Accepter / Refuser) et envoyées (Annuler), recherche par pseudo ou identifiant avec action selon la relation. Retirer un ami demande confirmation. LB / RB changent de section. Annonce à chaque nouvelle demande reçue.
+- **Quick Menu** : le fournisseur social par défaut devient le compte Gaming Hub (amis, statuts, demandes à accepter).
+- Configuration : `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` (`.env.local`, variables du dépôt pour les releases). Sans elles, la page l'indique ; aucun joueur simulé. SQLite local inchangé.
+
+**Vérifié** : `tsc`, `oxlint`, build Vite, `npm run test:db` (39 cas sur PostgreSQL réel via PGlite : unicité du pseudo, RLS, demandes, refus, annulation, demande croisée, présence, invisible, avatars) — ce test a révélé et fait corriger une comparaison de pseudo sensible à la casse.
+
+**Non vérifié** : contre un vrai projet Supabase (pas encore créé) : inscription, e-mail de confirmation, temps réel, envoi d'avatar ; affichage dans l'app installée.
+
+### Version 0.2.19 – Messagerie privée, étape 2 (14/12/2026)
+
+- **Base distante** (`supabase/migrations/20261214000000_messages.sql`, à exécuter dans Supabase après celle des amis) : table `messages` (2000 caractères au plus), lisible par les deux participants seulement (RLS). Envoi par `send_message`, réservé aux amis, limité à 15 messages / 10 s, idempotent (identifiant choisi par le client : un renvoi après coupure ne crée pas de doublon). `my_conversations` (dernier message, non lus, statut), `conversation_messages` (historique par pages de 50), `mark_conversation_read` (accusés de lecture). Ancienne amitié : historique lisible, envoi impossible.
+- **Temps réel** : nouveaux messages et accusés de lecture (Realtime filtré par RLS) ; indicateur de saisie sur un canal privé propre à la paire d'amis (règles sur `realtime.messages`), sans rien stocker.
+- **Client** (`services/chatService.ts`, `hooks/useChat.ts`) : affichage immédiat de l'envoi (« Envoi… » puis « Envoyé » / « Lu à … »), échec avec Réessayer / Supprimer ; après une coupure (réseau, veille), relecture des conversations et des fils ouverts et nouvel essai automatique des envois interrompus ; bandeau « Reconnexion… ».
+- **Section Messages** de la page Amis (`components/friends/ChatPanel.tsx`) : liste des conversations (avatar, pseudo, statut, aperçu du dernier message, heure, non lus) puis les amis sans conversation ; fil avec séparateurs de jour, messages regroupés par auteur, heure de chaque message, messages plus anciens au défilement ; champ de saisie (Entrée envoie, Maj + Entrée passe à la ligne) et bouton d'envoi. Bouton « Message » sur chaque ami.
+- **Notifications** : nouveau type « Messages et demandes d'amis » (réglage dans Paramètres › Notifications ; commande `push_social_notification`), une notification par série de messages non lus et par demande reçue ; l'ouvrir mène à la conversation ou aux demandes. La pastille du bouton Amis compte demandes et messages non lus.
+- **Quick Menu** : derniers messages des conversations et envoi par le fournisseur social.
+
+**Vérifié** : `tsc`, `oxlint`, build Vite, `cargo check`, `npm run test:db` (64 cas, dont 25 pour la messagerie : non-amis refusés, RLS, idempotence, pagination sans trou, accusés de lecture, canal de saisie, limite de débit, lecture seule après fin d'amitié).
+
+**Non vérifié** : contre le projet Supabase réel (migration à exécuter) : temps réel, canal privé de saisie, reconnexion ; affichage dans l'app.

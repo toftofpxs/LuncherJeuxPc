@@ -146,6 +146,7 @@ pub fn run() {
             commands::get_notifications,
             commands::mark_notifications_read,
             commands::clear_notifications,
+            commands::push_social_notification,
             updates::get_update_states,
             updates::check_game_update,
             updates::request_game_update,

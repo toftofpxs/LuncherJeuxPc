@@ -22,4 +22,4 @@ export const SETTINGS_SECTIONS = [
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]['id']
 
-export type View = 'home' | 'settings' | 'profile' | 'updates' | 'clips' | 'store' | 'performance' | 'mods'
+export type View = 'home' | 'settings' | 'profile' | 'updates' | 'clips' | 'store' | 'performance' | 'mods' | 'friends'

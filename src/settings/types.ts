@@ -70,6 +70,8 @@ export type Preferences = {
   notifyNews: boolean
   notifySessions: boolean
   notifyPerformance: boolean
+  /** Messages et demandes d'amis du compte Gaming Hub. */
+  notifySocial: boolean
   /** Bannière à l'arrivée d'une notification. */
   notifyBanners: boolean
   /** Recherche automatique des nouvelles versions du Hub (notification). */
@@ -226,6 +228,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   notifyNews: true,
   notifySessions: true,
   notifyPerformance: true,
+  notifySocial: true,
   perfAuto: true,
   launchVia: {},
   fivemServers: [],

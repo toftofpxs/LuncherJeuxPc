@@ -458,6 +458,11 @@ const NOTIFICATION_TOGGLES: { key: keyof Preferences; label: string; description
     label: 'Rapports de performance',
     description: 'Note de fluidité, FPS moyens et freezes à la fin d’une session analysée.',
   },
+  {
+    key: 'notifySocial',
+    label: 'Messages et demandes d’amis',
+    description: 'Nouveau message privé ou demande d’ami reçus sur votre compte Gaming Hub.',
+  },
 ]
 
 export function NotificationSettings({

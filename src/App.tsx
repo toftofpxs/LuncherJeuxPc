@@ -37,7 +37,12 @@ import {
   SettingsIcon,
   StarIcon,
   TrophyIcon,
+  UsersIcon,
 } from './components/Icons'
+import { FriendsPage } from './components/friends/FriendsPage'
+import { FRIENDS_SECTIONS, type FriendsSection } from './types/friends'
+import { useFriends } from './hooks/useFriends'
+import { chatActions, unreadTotal, useChat } from './hooks/useChat'
 import { useFullscreen } from './hooks/useFullscreen'
 import { rumble, type HapticEvent } from './lib/haptics'
 import { useGamepad, type PadButton } from './hooks/useGamepad'
@@ -83,7 +88,7 @@ import { CENTER_TABS, type CenterTab } from './lib/centerTabs'
 import { SETTINGS_SECTIONS, type SettingsSection, type View } from './lib/settingsSections'
 import { getPreferences, loadSettings, updatePreferences, usePreferences, useProfile } from './settings/store'
 import type { Preferences } from './settings/types'
-import { isDesktop, libraryService } from './services/libraryService'
+import { isDesktop, libraryService, systemService } from './services/libraryService'
 import { quickMenuService } from './services/quickMenuService'
 import { GamepadIcon } from './components/quickmenu/QuickMenuIcons'
 import {
@@ -328,6 +333,32 @@ function App() {
   const [perfGameId, setPerfGameId] = useState<string | null>(null)
   // Mods et outils : outil affiché.
   const [modsTool, setModsTool] = useState<ModToolId>('content_manager')
+  // Amis : section affichée, demandes reçues (pastille et annonce).
+  const [friendsSection, setFriendsSection] = useState<FriendsSection>('friends')
+  const friends = useFriends()
+  const incomingRequests = useMemo(() => friends.requests.filter((request) => request.direction === 'incoming'), [friends.requests])
+  const seenRequests = useRef<Set<string> | null>(null)
+  useEffect(() => {
+    // Premier chargement : rien d'annoncé ; ensuite, chaque nouvelle demande.
+    if (friends.userId === null) {
+      seenRequests.current = null
+      return
+    }
+    const ids = new Set(incomingRequests.map((request) => request.id))
+    const known = seenRequests.current
+    if (known) {
+      const fresh = incomingRequests.find((request) => !known.has(request.id))
+      if (fresh) {
+        // Centre de notifications (bannière selon les réglages), une par demande.
+        void systemService
+          .pushSocial({ title: `${fresh.player.username} vous a envoyé une demande d’ami`, body: null, target: 'requests', dedupe: `request:${fresh.id}` })
+          .catch(() => {})
+      }
+    }
+    seenRequests.current = ids
+  }, [incomingRequests, friends.userId])
+  const unreadMessages = unreadTotal(useChat())
+  const friendsBadge = incomingRequests.length + unreadMessages
   const openMods = useCallback((tool: ModToolId) => {
     setModsTool(tool)
     setView('mods')
@@ -418,7 +449,7 @@ function App() {
         setMenu(null)
         setView('home')
         scrollToTop()
-      } else if (request.view && ['updates', 'profile', 'performance'].includes(request.view)) {
+      } else if (request.view && ['updates', 'profile', 'performance', 'friends'].includes(request.view)) {
         setView(request.view as View)
       }
     })
@@ -717,6 +748,11 @@ function App() {
           setStoreSection(next.id)
         }
         focusIn('.store__nav')
+      } else if (view === 'friends') {
+        const index = FRIENDS_SECTIONS.findIndex((item) => item.id === friendsSection)
+        const next = FRIENDS_SECTIONS[index + offset]
+        if (next) setFriendsSection(next.id)
+        focusIn('.friends__nav')
       } else if (view === 'mods') {
         const index = MOD_TOOL_ORDER.indexOf(modsTool)
         const next = MOD_TOOL_ORDER[index + offset]
@@ -743,7 +779,7 @@ function App() {
         switchCategory(offset)
       }
     },
-    [view, inCenter, storeSection, perfSection, modsTool, switchSettingsSection, switchCenterTab, switchCategory],
+    [view, inCenter, storeSection, perfSection, modsTool, friendsSection, switchSettingsSection, switchCenterTab, switchCategory],
   )
 
   // La sélection change (←/→, LB/RB, molette) : si le focus était dans la
@@ -782,7 +818,7 @@ function App() {
     })
     return () => cancelAnimationFrame(frame)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, menu, achievementsFor, notificationsOpen, storeSection, storeGameId, perfSection, perfSessionId, modsTool, keyboardTarget])
+  }, [view, menu, achievementsFor, notificationsOpen, storeSection, storeGameId, perfSection, perfSessionId, modsTool, friendsSection, keyboardTarget])
 
   // Le champ saisi disparaît avec sa page : le clavier se referme.
   useEffect(() => {
@@ -1037,6 +1073,19 @@ function App() {
       openPerformance({ section: 'reports', gameId: notification.gameId ?? undefined })
       return
     }
+    if (notification.kind === 'social') {
+      // « hub:messages/<id> » ou « hub:requests » (voir push_social_notification).
+      setNotificationsOpen(false)
+      const target = notification.url?.replace(/^hub:/, '') ?? ''
+      if (target.startsWith('messages/')) {
+        chatActions.open(target.slice('messages/'.length))
+        setFriendsSection('messages')
+      } else {
+        setFriendsSection('requests')
+      }
+      setView('friends')
+      return
+    }
     if (notification.kind === 'hub_update') {
       setNotificationsOpen(false)
       openSettings('hubupdate')
@@ -1099,6 +1148,12 @@ function App() {
               { buttons: ['south'], label: 'Ouvrir' },
               { buttons: ['north'], label: 'Wishlist' },
               { buttons: ['east'], label: storeGameId ? 'Fermer la fiche' : 'Retour' },
+            ]
+        : view === 'friends'
+          ? [
+              { buttons: ['lb', 'rb'], label: 'Sections' },
+              { buttons: ['south'], label: 'Choisir' },
+              { buttons: ['east'], label: 'Retour' },
             ]
         : view === 'mods'
           ? [
@@ -1234,6 +1289,31 @@ function App() {
           >
             <BagIcon />
             Store
+          </button>
+
+          <button
+            type="button"
+            className={`icon-button bell ${view === 'friends' ? 'is-current' : ''}`}
+            aria-label={
+              friendsBadge
+                ? `Amis, ${[
+                    incomingRequests.length && `${incomingRequests.length} demande${incomingRequests.length > 1 ? 's' : ''}`,
+                    unreadMessages && `${unreadMessages} message${unreadMessages > 1 ? 's' : ''} non lu${unreadMessages > 1 ? 's' : ''}`,
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}`
+                : 'Amis'
+            }
+            title="Amis"
+            aria-current={view === 'friends' ? 'page' : undefined}
+            onClick={() => {
+              if (view !== 'friends' && unreadMessages > 0) setFriendsSection('messages')
+              else if (view !== 'friends' && incomingRequests.length > 0) setFriendsSection('requests')
+              setView(view === 'friends' ? 'home' : 'friends')
+            }}
+          >
+            <UsersIcon />
+            {friendsBadge > 0 && <span className="bell__badge">{friendsBadge > 99 ? '99+' : friendsBadge}</span>}
           </button>
 
           <button
@@ -1612,6 +1692,9 @@ function App() {
           onGameChange={setPerfGameId}
           onNotice={library.showNotice}
         />
+      )}
+      {view === 'friends' && (
+        <FriendsPage section={friendsSection} onSectionChange={setFriendsSection} onNotice={library.showNotice} />
       )}
       {view === 'updates' && (
         <UpdatesPage
