@@ -102,8 +102,14 @@ const achievementDetail = (item: ProfileAchievement, names: Map<string, string>)
 /* Vue d'ensemble et vitrine                                           */
 /* ------------------------------------------------------------------ */
 
+/** Aucun FPS publié : sur son propre profil, comment en obtenir. */
+const noFps = (self: boolean) =>
+  self
+    ? 'Aucun FPS mesuré pour l’instant : le Hub les mesure tout seul pendant vos parties (AMD Software, ou PresentMon sur les autres cartes, voir Performances).'
+    : 'Aucun FPS mesuré pour l’instant.'
+
 function ShowcaseSection({ id, props }: { id: ShowcaseItem['id']; props: SectionProps }) {
-  const { library, locals, see, onOpenGame } = props
+  const { library, locals, see, onOpenGame, self } = props
   const names = new Map(library.games.map((game) => [game.key, game.title]))
   const title = SHOWCASE_SECTIONS.find((section) => section.id === id)!.label
   let body: ReactNode
@@ -148,7 +154,7 @@ function ShowcaseSection({ id, props }: { id: ShowcaseItem['id']; props: Section
         ))}
       </ul>
     ) : (
-      <p className="is-muted">Aucun FPS mesuré (relevé par AMD Software).</p>
+      <p className="is-muted">{noFps(self)}</p>
     )
   } else if (id === 'completed') {
     const list = library.games.filter(isCompleted)
@@ -556,7 +562,7 @@ export function Achievements({ library, locals, see, name, onOpenGame }: Section
 /* Statistiques                                                        */
 /* ------------------------------------------------------------------ */
 
-export function Stats({ library, see, name, friendsCount }: SectionProps & { friendsCount: number | null }) {
+export function Stats({ library, see, name, friendsCount, self }: SectionProps & { friendsCount: number | null }) {
   if (!see.stats) return <Hidden name={name} what="ses statistiques" />
   const sum = totals(library)
   const platforms = [...library.games.reduce((map, game) => map.set(game.platform, (map.get(game.platform) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1])
@@ -654,7 +660,7 @@ export function Stats({ library, see, name, friendsCount }: SectionProps & { fri
         <section className="perf-card">
           <h3 className="center__subtitle">Meilleures performances</h3>
           {fps.length === 0 ? (
-            <p className="is-muted">Aucun FPS mesuré (relevé par AMD Software).</p>
+            <p className="is-muted">{noFps(self)}</p>
           ) : (
             <ul className="player-bars">
               {fps.map((game) => (

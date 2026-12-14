@@ -304,7 +304,7 @@ export function PerformanceSettings({ games, onOpenAnalyzer }: { games: Game[]; 
       <Group title="Game Performance Analyzer">
         <SettingRow
           label="Analyse automatique des jeux"
-          description="Mesure FPS, freezes et charge du matériel de chaque jeu lancé depuis le Hub, puis génère un rapport et des recommandations graphiques à la fermeture du jeu."
+          description="Mesure FPS, freezes et charge du matériel de chaque jeu (lancé depuis le Hub ou ailleurs, Steam…), puis génère un rapport et des recommandations graphiques à la fermeture du jeu."
         >
           <Toggle label="Analyse automatique des jeux" checked={preferences.perfAuto} onChange={(perfAuto) => updatePreferences({ perfAuto })} />
         </SettingRow>
@@ -404,7 +404,7 @@ export function PerformanceSettings({ games, onOpenAnalyzer }: { games: Game[]; 
       )}
 
       {fpsGames.length > 0 && (
-        <Group title="FPS moyens relevés par AMD Software">
+        <Group title="FPS moyens (mesurés par le Hub ou AMD Software)">
           <ul className="sizes">
             {fpsGames.map((game) => (
               <li key={game.id} className="sizes__row">

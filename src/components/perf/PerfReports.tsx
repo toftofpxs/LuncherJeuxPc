@@ -46,7 +46,7 @@ export function ReportList({
       <div className="empty perf__empty">
         <p>Aucun rapport pour l’instant.</p>
         <p className="is-muted">
-          Lancez un jeu depuis Gaming Hub : son rapport apparaît ici dès que vous le quittez.
+          Lancez un jeu (depuis Gaming Hub ou Steam…) : son rapport apparaît ici dès que vous le quittez.
         </p>
       </div>
     )

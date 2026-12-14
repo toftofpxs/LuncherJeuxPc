@@ -87,6 +87,9 @@ pub fn run() {
             // Instant Replay : fils de capture, raccourci et manette.
             replay::init(app.handle());
             perf::init(app.handle());
+            // FPS mesurés automatiquement (PresentMon installé si besoin,
+            // jeux lancés hors du Hub analysés aussi).
+            perf::watch(app.handle().clone());
             // Temps de jeu des jeux lancés hors du Hub.
             tracker::spawn_discovery(app.handle().clone());
             // Nouvelles versions du Hub, signalées par une notification.

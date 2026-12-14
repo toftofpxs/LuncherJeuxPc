@@ -186,7 +186,7 @@ function LiveIdle({
         <p>Aucune analyse en cours.</p>
         <p className="is-muted">
           {preferences.perfAuto
-            ? 'Lancez un jeu depuis Gaming Hub : la collecte démarre toute seule et s’arrête à la fermeture du jeu.'
+            ? 'Lancez un jeu, depuis Gaming Hub ou ailleurs (Steam…) : la collecte démarre toute seule et s’arrête à la fermeture du jeu.'
             : 'L’analyse automatique est désactivée (Configuration PC). Vous pouvez analyser à la main un jeu en cours.'}
         </p>
       </div>
@@ -399,7 +399,7 @@ function Hardware({ onNotice }: { onNotice: (m: string) => void }) {
       <Group title="Analyse">
         <SettingRow
           label="Analyse automatique"
-          description="Analyse chaque jeu lancé depuis Gaming Hub, de son démarrage à sa fermeture. Rien n’est mesuré quand aucun jeu ne tourne, ni quand Gaming Hub est fermé."
+          description="Analyse chaque jeu de la bibliothèque, lancé depuis Gaming Hub ou ailleurs (Steam…), de son démarrage à sa fermeture. Sur les cartes autres qu’AMD, PresentMon est installé tout seul pour mesurer les FPS. Rien n’est mesuré quand aucun jeu ne tourne, ni quand Gaming Hub est fermé."
         >
           <Toggle label="Analyse automatique" checked={preferences.perfAuto} onChange={(perfAuto) => updatePreferences({ perfAuto })} />
         </SettingRow>
@@ -410,7 +410,7 @@ function Hardware({ onNotice }: { onNotice: (m: string) => void }) {
           label="Images par seconde et temps d’image"
           description={
             !pm.installed
-              ? 'Mesurés par PresentMon, l’outil libre d’Intel (licence MIT) : il lit les événements d’affichage de Windows, sans rien injecter dans le jeu. Il n’est pas encore installé (≈ 1 Mo, téléchargé depuis GitHub).'
+              ? 'Mesurés par PresentMon, l’outil libre d’Intel (licence MIT) : il lit les événements d’affichage de Windows, sans rien injecter dans le jeu. Il n’est pas encore installé (≈ 1 Mo, téléchargé depuis GitHub ; automatique au démarrage sur les cartes autres qu’AMD quand l’analyse automatique est activée).'
               : pm.access === 'denied'
                 ? 'PresentMon est installé, mais Windows réserve ces événements aux membres du groupe « Utilisateurs du journal de performances ». L’autorisation demande une confirmation d’administrateur, puis de fermer et rouvrir votre session Windows.'
                 : `PresentMon ${pm.version ?? ''} installé${pm.access === 'ok' ? ' et autorisé' : ''}.`

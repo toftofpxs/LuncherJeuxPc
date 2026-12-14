@@ -8,6 +8,6 @@
     Correction : …
   Ce commentaire n'est pas publié.
 -->
-Nouvelle fonctionnalité : vos amis en un coup d'œil depuis le menu rapide.
-Nouvelle fonctionnalité : les nouvelles versions vous sont proposées dès le lancement.
-Amélioration : corrections et petites améliorations diverses.
+Nouvelle fonctionnalité : vos performances en jeu mesurées automatiquement, quelle que soit votre carte graphique.
+Amélioration : vos parties lancées en dehors du Hub sont mieux prises en compte.
+Amélioration : textes plus clairs sur les profils et les statistiques.

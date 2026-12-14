@@ -24,6 +24,7 @@ import { UPDATE_FILTERS, type UpdateFilter } from './types/updates'
 import { summarize, useUpdates, useUpdateScheduler } from './hooks/useUpdates'
 import { WelcomeIntro, type IntroPhase } from './components/WelcomeIntro'
 import { HubUpdatePrompt } from './components/HubUpdatePrompt'
+import { FpsAccessPrompt } from './components/perf/FpsAccessPrompt'
 import {
   BackIcon,
   BagIcon,
@@ -1781,6 +1782,8 @@ function App() {
 
       {/* Nouvelle version au lancement : proposée une fois l'intro terminée. */}
       <HubUpdatePrompt enabled={isDesktop && intro === 'done' && preferences.hubUpdateCheck} />
+      {/* NVIDIA, Intel… : autorisation Windows de mesurer les FPS, proposée une fois par lancement. */}
+      <FpsAccessPrompt enabled={isDesktop && intro === 'done' && preferences.perfAuto && preferences.fpsAccessPrompt} />
 
       {notice && (
         <button type="button" className="toast" role="status" onClick={dismissNotice}>

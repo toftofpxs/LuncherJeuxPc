@@ -384,7 +384,7 @@ function ActivityPanel({ game, games, onSelectGame, onSetPlaytime }: {
     ],
     ['Dernière session', game.lastPlayed ? formatLastPlayed(game.lastPlayed).replace(/^Joué /, '') : '—', null],
     ['Lancements', String(game.playCount), 'depuis le Gaming Hub'],
-    ['FPS moyen', game.averageFps ? String(Math.round(game.averageFps)) : '—', game.averageFps ? 'relevé par AMD Software' : 'non mesuré'],
+    ['FPS moyen', game.averageFps ? String(Math.round(game.averageFps)) : '—', game.averageFps ? 'mesuré par le Hub ou AMD Software' : 'non mesuré'],
   ]
 
   return (
