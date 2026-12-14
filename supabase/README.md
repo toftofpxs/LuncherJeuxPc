@@ -14,7 +14,9 @@ service.
    `20261216000000_profiles.sql` (profil joueur : bannière, description,
    bibliothèque publiée), puis `20261217000000_privacy.sql` (confidentialité
    détaillée, blocage, succès complets, sessions, vitrine), puis
-   `20261218000000_email_tokens.sql` (e-mails de compte avec Resend).
+   `20261218000000_email_tokens.sql` (e-mails de compte avec Resend), puis
+   `20261219000000_email_tokens_fk.sql` (correctif), puis
+   `20261220000000_onboarding.sql` (guide de bienvenue : progression par compte).
 3. **Authentication › Sign In / Providers › Email** : laisser « Email »
    activé et **« Confirm email » activé** : un compte reste non vérifié (connexion
    refusée) tant que le lien reçu n'a pas été ouvert. Les e-mails sont envoyés

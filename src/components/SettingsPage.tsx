@@ -48,6 +48,8 @@ type Props = {
   onOpenUpdates: () => void
   onOpenClips: () => void
   onOpenPerformance: () => void
+  /** Rouvre le guide de bienvenue (Préférences générales). */
+  onReplayOnboarding: () => void
 }
 
 const UPDATE_INTERVALS: { value: Preferences['updateCheckHours']; label: string }[] = [
@@ -187,7 +189,7 @@ export function SettingsPage(props: Props) {
         )}
         {section === 'quickmenu' && <QuickMenuConfig onNotice={props.onNotice} />}
         {section === 'controller' && <ControllerSettings />}
-        {section === 'system' && <SystemSettings confirm={setConfirmation} onNotice={props.onNotice} />}
+        {section === 'system' && <SystemSettings confirm={setConfirmation} onNotice={props.onNotice} onReplayOnboarding={props.onReplayOnboarding} />}
         {section === 'hubupdate' && <HubUpdateSettings onNotice={props.onNotice} />}
         {section === 'privacy' && <PrivacySettings {...props} confirm={setConfirmation} />}
       </div>
@@ -353,9 +355,11 @@ function StartupSettings({ onNotice }: { onNotice: (message: string) => void }) 
 function SystemSettings({
   confirm,
   onNotice,
+  onReplayOnboarding,
 }: {
   confirm: (c: Confirmation) => void
   onNotice: (message: string) => void
+  onReplayOnboarding: () => void
 }) {
   const [version, setVersion] = useState<string | null>(null)
   useEffect(() => {
@@ -371,6 +375,16 @@ function SystemSettings({
         </SettingRow>
         <SettingRow label="Langue" description="Seule langue disponible pour l’instant.">
           <span className="setting__value">Français</span>
+        </SettingRow>
+      </Group>
+      <Group title="Guide de bienvenue">
+        <SettingRow
+          label="Revoir le guide de bienvenue"
+          description="La découverte de Gaming Hub en quelques étapes : bibliothèque, accueil, overlay, personnalisation."
+        >
+          <Button variant="primary" onClick={onReplayOnboarding}>
+            Revoir le guide
+          </Button>
         </SettingRow>
       </Group>
       <Group title="Réinitialisation">

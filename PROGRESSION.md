@@ -774,3 +774,16 @@ Menu rapide inspiré du Quick Menu de la PS5, ouvert par la touche PS, la touche
 **Vérifié** : `cargo check`, `cargo test` (129), `tsc`, `oxlint`, build Vite.
 
 **Non vérifié** : sur un vrai PC NVIDIA (installation automatique, demande d'autorisation, mesure d'un jeu lancé depuis Steam).
+
+### Version 0.2.28 – Guide de bienvenue « Get Started » (14/12/2026)
+
+- **Guide plein écran en 7 étapes** (`src/components/onboarding/`) : Bienvenue, Bibliothèque, Accueil, Votre expérience, Overlay, Personnalisation, « Votre univers gaming est prêt ». Fond sombre avec mur de jaquettes du joueur en perspective, lumière teintée par étape, fondu enchaîné entre étapes, indicateur de progression cliquable, « Passer le guide ».
+- **Démonstrations manipulables, sur la vraie bibliothèque** (jamais de faux jeux : emplacements neutres si elle est vide) : filtre par plateforme avec le nombre de jeux détectés, mini-accueil où l'on sélectionne un jeu, onglets Performances / Statistiques (chiffres réels) / Infos des jeux / Clips, overlay qui s'ouvre au-dessus d'un jeu avec ses 7 sections et le raccourci configuré, choix du thème appliqué réellement.
+- **Clavier et manette** : flèches / croix (navigation spatiale dans le guide), Entrée / A, Échap / B / LB = précédent, RB / Start / Page suiv. = suivant, focus piégé dans le guide ; barre d'aide manette.
+- **Déclenchement** : à la première connexion d'un compte (après vérification de l'e-mail), après l'animation d'accueil, si le guide n'a jamais été terminé. Reprise à la dernière étape vue. Les invites de mise à jour et d'accès FPS attendent la fin du guide. À la fin : retour sur l'accueil, jeu sélectionné.
+- **Sauvegarde** : table Supabase `onboarding` (migration `20261220000000_onboarding.sql`, RPC `my_onboarding` / `save_onboarding`, lisible par le joueur seul) + copie locale renvoyée au serveur si l'envoi échoue. Tous les comptes, y compris ceux ouverts avant cette version, voient le guide une fois (état remis à zéro sur le serveur). Dans le doute (serveur injoignable, migration absente), le guide ne s'ouvre pas tout seul.
+- **Paramètres › Préférences générales › Revoir le guide de bienvenue** (ne change pas l'état enregistré).
+
+**Vérifié** : `tsc`, `oxlint`, build Vite, `npm run test:db` (9 nouveaux tests du guide), parcours complet dans le navigateur (mode démo, 1600×900 et 1100×1000 : rendu, clavier, fin du guide).
+
+**Non vérifié** : migration pas encore appliquée sur Supabase ; ouverture automatique avec un vrai nouveau compte ; manette physique.

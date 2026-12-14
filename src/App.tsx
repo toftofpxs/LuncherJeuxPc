@@ -25,6 +25,8 @@ import { summarize, useUpdates, useUpdateScheduler } from './hooks/useUpdates'
 import { WelcomeIntro, type IntroPhase } from './components/WelcomeIntro'
 import { HubUpdatePrompt } from './components/HubUpdatePrompt'
 import { FpsAccessPrompt } from './components/perf/FpsAccessPrompt'
+import { Onboarding, type OnboardingControls } from './components/onboarding/Onboarding'
+import { onboardingService } from './services/onboardingService'
 import {
   BackIcon,
   BagIcon,
@@ -347,6 +349,26 @@ function App() {
     setView('friends')
   }, [])
   const friends = useFriends()
+  // Guide de bienvenue : ouvert à la première connexion d'un compte qui ne
+  // l'a jamais terminé (état enregistré sur le serveur), ou depuis les
+  // Paramètres (`replay` : rien n'est enregistré).
+  const [onboarding, setOnboarding] = useState<{ step: number; replay: boolean } | null>(null)
+  const onboardingControls = useRef<OnboardingControls | null>(null)
+  const onboardingChecked = useRef<string | null>(null)
+  const currentUser = useRef(friends.userId)
+  useEffect(() => {
+    currentUser.current = friends.userId
+  })
+  useEffect(() => {
+    const userId = friends.userId
+    // Après l'animation d'accueil, une seule vérification par compte et par lancement.
+    if (!userId || intro !== 'done' || onboardingChecked.current === userId) return
+    onboardingChecked.current = userId
+    void onboardingService.status(userId).then((state) => {
+      if (!state || state.completed || currentUser.current !== userId) return
+      setOnboarding((open) => open ?? { step: state.step, replay: false })
+    })
+  }, [friends.userId, intro])
   const incomingRequests = useMemo(() => friends.requests.filter((request) => request.direction === 'incoming'), [friends.requests])
   // Connexions, jeux lancés, demandes reçues ou acceptées → notifications.
   useEffect(() => startSocialEvents(), [])
@@ -891,6 +913,7 @@ function App() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (onboarding) return
       if (intro !== 'done') {
         if (event.key !== 'F11') {
           event.preventDefault()
@@ -960,7 +983,7 @@ function App() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [intro, skipIntro, view, menu, notificationsOpen, activeGame, navigate, goBack, closeSearch, focusActiveTile, playGame, toggleFavorite])
+  }, [onboarding, intro, skipIntro, view, menu, notificationsOpen, activeGame, navigate, goBack, closeSearch, focusActiveTile, playGame, toggleFavorite])
 
   const modalOpen = () => !!document.querySelector('.dialog')
   const lastEdge = useRef<{ direction: Direction | null; at: number }>({ direction: null, at: 0 })
@@ -1050,6 +1073,7 @@ function App() {
 
   useGamepad({
     onDirection: (direction) => {
+      if (onboarding) return onboardingControls.current?.direction(direction)
       if (intro !== 'done') return skipIntro()
       const result = navigate(direction)
       // Bord atteint : une seule secousse tant qu'on pousse dans la même
@@ -1068,12 +1092,14 @@ function App() {
       }
     },
     onButton: (button) => {
+      if (onboarding) return onboardingControls.current?.button(button)
       if (intro !== 'done') return skipIntro()
       const feedback = PAD_FEEDBACK[button]
       if (feedback) void rumble(feedback)
       onPadButton(button)
     },
     onScroll: (pixels) => {
+      if (onboarding) return
       const roots = navRoots(includeTopbar)
       const root = roots[roots.length - 1]
       const active = document.activeElement
@@ -1662,6 +1688,7 @@ function App() {
           onOpenUpdates={() => setView('updates')}
           onOpenClips={() => setView('clips')}
           onOpenPerformance={() => openPerformance({ section: 'live' })}
+          onReplayOnboarding={() => setOnboarding({ step: 0, replay: true })}
         />
       )}
       {view === 'clips' && (
@@ -1776,14 +1803,41 @@ function App() {
 
       {keyboardTarget && <VirtualKeyboard ref={keyboard} target={keyboardTarget} onClose={closeKeyboard} />}
 
-      {showHints && <HintBar hints={hints} kind={padKind} />}
+      {showHints && !onboarding && <HintBar hints={hints} kind={padKind} />}
 
       {intro !== 'done' && <WelcomeIntro phase={intro} profile={profile} onSkip={skipIntro} />}
 
-      {/* Nouvelle version au lancement : proposée une fois l'intro terminée. */}
-      <HubUpdatePrompt enabled={isDesktop && intro === 'done' && preferences.hubUpdateCheck} />
+      {onboarding && (
+        <Onboarding
+          games={games}
+          scanning={status !== 'ready'}
+          profile={profile}
+          startStep={onboarding.step}
+          motion={preferences.motion}
+          padKind={padKind}
+          showHints={showHints}
+          controlsRef={onboardingControls}
+          onStep={(step) => {
+            if (!onboarding.replay && friends.userId) void onboardingService.save(friends.userId, step, false)
+          }}
+          onFinish={(skipped, step) => {
+            if (!onboarding.replay && friends.userId) void onboardingService.save(friends.userId, step, true, skipped)
+            setOnboarding(null)
+            // Arrivée sur la vraie interface : l'accueil, jeu sélectionné.
+            setMenu(null)
+            setNotificationsOpen(false)
+            setAchievementsFor(null)
+            setView('home')
+            scrollToTop()
+            requestAnimationFrame(focusActiveTile)
+          }}
+        />
+      )}
+
+      {/* Nouvelle version au lancement : proposée une fois l'intro (et le guide) terminés. */}
+      <HubUpdatePrompt enabled={isDesktop && intro === 'done' && !onboarding && preferences.hubUpdateCheck} />
       {/* NVIDIA, Intel… : autorisation Windows de mesurer les FPS, proposée une fois par lancement. */}
-      <FpsAccessPrompt enabled={isDesktop && intro === 'done' && preferences.perfAuto && preferences.fpsAccessPrompt} />
+      <FpsAccessPrompt enabled={isDesktop && intro === 'done' && !onboarding && preferences.perfAuto && preferences.fpsAccessPrompt} />
 
       {notice && (
         <button type="button" className="toast" role="status" onClick={dismissNotice}>

@@ -1,10 +1,10 @@
-// npm run test:db — teste les migrations Gaming Hub (amis, messagerie, activité, profils) sur un PostgreSQL réel (PGlite), avec des
+// npm run test:db — teste les migrations Gaming Hub (amis, messagerie, activité, profils, guide de bienvenue) sur un PostgreSQL réel (PGlite), avec des
 // substituts minimaux des schémas Supabase (auth, storage, rôles, publication).
 import { PGlite } from '@electric-sql/pglite'
 import { citext } from '@electric-sql/pglite/contrib/citext'
 import { readFileSync } from 'node:fs'
 
-const migrations = ['20261213000000_friends.sql', '20261214000000_messages.sql', '20261215000000_activity.sql', '20261216000000_profiles.sql', '20261217000000_privacy.sql', '20261218000000_email_tokens.sql', '20261219000000_email_tokens_fk.sql'].map((name) =>
+const migrations = ['20261213000000_friends.sql', '20261214000000_messages.sql', '20261215000000_activity.sql', '20261216000000_profiles.sql', '20261217000000_privacy.sql', '20261218000000_email_tokens.sql', '20261219000000_email_tokens_fk.sql', '20261220000000_onboarding.sql'].map((name) =>
   readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'),
 )
 const db = new PGlite({ extensions: { citext } })
@@ -489,6 +489,30 @@ check('vitrine : format invalide refusé', (await fails(B, `select public.update
 await db.query(`update public.library_published set published_at = now() - interval '10 minutes' where user_id = $1`, [B])
 check('succès sans publication récente refusés', (await fails(B, `select public.publish_achievements('[]', false)`, [], 'publish_library_first')) === true)
 check('publication directe des sessions interdite', (await fails(B, `insert into public.library_sessions values ($1, 'steam:730', now(), 1)`, [B], 'permission denied')) === true)
+
+// Guide de bienvenue.
+check('guide : nouveau compte sans état', (await as(A, `select * from public.my_onboarding()`)).length === 0)
+await as(A, `select public.save_onboarding(3, false)`)
+{ const o = (await as(A, `select * from public.my_onboarding()`))[0]; check('guide : progression enregistrée', o.last_step === 3 && o.completed_at === null) }
+check('guide : invisible pour les autres joueurs', (await as(B, `select * from public.my_onboarding()`)).length === 0)
+check('guide : table illisible directement', (await fails(B, `select * from public.onboarding`, [], 'permission denied')) === true)
+check('guide : étape invalide refusée', (await fails(A, `select public.save_onboarding(99, false)`, [], 'invalid_step')) === true)
+await as(A, `select public.save_onboarding(6, true)`)
+{ const o = (await as(A, `select * from public.my_onboarding()`))[0]; check('guide : terminé', o.completed_at !== null && o.skipped === false) }
+await as(A, `select public.save_onboarding(1, false)`)
+{ const o = (await as(A, `select * from public.my_onboarding()`))[0]; check('guide : revu sans perdre la fin', o.completed_at !== null && o.last_step === 1) }
+await as(B, `select public.save_onboarding(2, true, true)`)
+{ const o = (await as(B, `select * from public.my_onboarding()`))[0]; check('guide : ignoré compte comme terminé', o.completed_at !== null && o.skipped === true) }
+{
+  let anonError = 'no error'
+  try {
+    await db.transaction(async (tx) => {
+      await tx.exec(`set local role anon;`)
+      await tx.query(`select public.save_onboarding(1, false)`)
+    })
+  } catch (e) { anonError = e.message }
+  check('guide : refusé sans compte', anonError.includes('permission denied'), anonError)
+}
 
 console.log(failures ? `\n${failures} échec(s)` : '\nTous les tests passent.')
 process.exit(failures ? 1 : 0)

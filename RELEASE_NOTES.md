@@ -8,6 +8,5 @@
     Correction : …
   Ce commentaire n'est pas publié.
 -->
-Nouvelle fonctionnalité : vos performances en jeu mesurées automatiquement, quelle que soit votre carte graphique.
-Amélioration : vos parties lancées en dehors du Hub sont mieux prises en compte.
-Amélioration : textes plus clairs sur les profils et les statistiques.
+Nouvelle fonctionnalité : un accueil tout neuf pour faire vos premiers pas dans Gaming Hub.
+Amélioration : de quoi redécouvrir le Hub à tout moment depuis les paramètres.
