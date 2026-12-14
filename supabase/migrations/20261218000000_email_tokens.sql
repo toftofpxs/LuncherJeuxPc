@@ -19,7 +19,10 @@
 
 create table public.email_tokens (
   id          uuid primary key default gen_random_uuid(),
-  user_id     uuid not null references auth.users (id) on delete cascade,
+  -- Pas de clé étrangère vers auth.users : Supabase appelle le hook pendant
+  -- l'inscription, avant que le compte soit enregistré (voir
+  -- 20261219000000_email_tokens_fk.sql). Nettoyage par déclencheur.
+  user_id     uuid not null,
   purpose     text not null check (purpose in ('verify', 'reset', 'email_change')),
   token_hash  text not null unique check (token_hash ~ '^[0-9a-f]{64}$'),
   -- Destinataire : l'adresse du compte, ou la nouvelle adresse demandée.
