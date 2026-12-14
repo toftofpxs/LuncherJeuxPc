@@ -119,6 +119,12 @@ const json = (body: unknown, status = 200, headers: Record<string, string> = {})
 /** Erreur au format attendu par Supabase Auth pour un hook. */
 const hookError = (status: number, message: string) => json({ error: { http_code: status, message } }, status)
 
+/** Compte introuvable (inscription annulée après l'envoi, compte supprimé). */
+const isMissingUser = (error: unknown) => {
+  const e = error as AdminError | null
+  return e?.code === 'user_not_found' || e?.status === 404 || /user not found/i.test(e?.message ?? '')
+}
+
 const errorMessage = (error: unknown) =>
   error instanceof Error ? error.message : typeof error === 'object' && error && 'message' in error ? String((error as { message: unknown }).message) : String(error)
 
@@ -252,6 +258,7 @@ export function createHandler(deps: Deps) {
           try {
             await deps.updateUser(row.user_id!, { email_confirm: true })
           } catch (error) {
+            if (isMissingUser(error)) return pageJson({ status: 'invalid' })
             await deps.rpc('release_email_token', { p_hash: hash }).catch(() => {})
             log('verify_failed', { user: row.user_id, error: errorMessage(error) })
             return pageJson({ status: 'service_unavailable' }, 503)
@@ -266,6 +273,7 @@ export function createHandler(deps: Deps) {
           try {
             await deps.updateUser(row.user_id!, { email: row.email!, email_confirm: true })
           } catch (error) {
+            if (isMissingUser(error)) return pageJson({ status: 'invalid' })
             const code = (error as AdminError)?.code
             if (code === 'email_exists' || /already been registered|already exists/i.test(errorMessage(error))) {
               log('email_change_taken', { user: row.user_id })
@@ -292,6 +300,7 @@ export function createHandler(deps: Deps) {
             // aussi la possession de l'adresse.
             await deps.updateUser(row.user_id!, { password, email_confirm: true })
           } catch (error) {
+            if (isMissingUser(error)) return pageJson({ status: 'invalid' })
             await deps.rpc('release_email_token', { p_hash: hash }).catch(() => {})
             const code = (error as AdminError)?.code
             if (code === 'weak_password' || /Password should/i.test(errorMessage(error))) return pageJson({ status: 'weak_password' })

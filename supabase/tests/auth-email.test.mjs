@@ -20,7 +20,8 @@ await db.exec(`
   );
   grant usage on schema public to anon, authenticated, service_role;
 `)
-await db.exec(readFileSync(new URL('../migrations/20261218000000_email_tokens.sql', import.meta.url), 'utf8'))
+for (const name of ['20261218000000_email_tokens.sql', '20261219000000_email_tokens_fk.sql'])
+  await db.exec(readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'))
 console.log('migration OK')
 
 let failures = 0
@@ -63,6 +64,7 @@ const handle = createHandler({
   rpc,
   async updateUser(id, attributes) {
     adminCalls.push({ id, attributes })
+    if (!(await db.query('select 1 from auth.users where id = $1', [id])).rows.length) throw { code: 'user_not_found', status: 404, message: 'User not found' }
     if (adminFailure) {
       const failure = adminFailure
       adminFailure = null
@@ -299,6 +301,21 @@ for (const kind of ['verify', 'reset', 'email_change']) {
   const m = renderEmail({ kind, link: 'https://x.example/', ttlMinutes: TTL_MINUTES[kind], logoUrl: 'https://x.example/logo.png', newEmail: 'n@x.example' })
   check(`modèle ${kind} : version texte avec le lien`, m.text.includes('https://x.example/') && m.subject.endsWith('– Gaming Hub'))
 }
+
+/* ---------------- Hook appelé avant l'enregistrement du compte ---------------- */
+
+// Supabase appelle le hook dans la transaction d'inscription : le compte
+// n'est pas encore visible pour la fonction Edge.
+const E = '00000000-0000-0000-0000-00000000000e'
+r = await hook('signup', { id: E, email: 'eve@example.com' })
+check('inscription : jeton accepté avant que le compte existe', r.status === 200, JSON.stringify(r.body))
+const tokenEve = tokenOf(sent.at(-1))
+p = await page({ action: 'verify', token: tokenEve })
+check('inscription annulée : lien orphelin invalide', p.body.status === 'invalid', JSON.stringify(p.body))
+await db.query(`insert into auth.users (id, email) values ($1, 'eve@example.com')`, [E])
+await age(E, 'verify', '2 minutes')
+await hook('signup', { id: E, email: 'eve@example.com' })
+check('compte supprimé : ses jetons sont effacés', (await db.query('delete from auth.users where id = $1', [E]), (await db.query('select count(*)::int n from public.email_tokens where user_id = $1', [E])).rows[0].n === 0))
 
 /* ---------------- Choix du service d'envoi ---------------- */
 
