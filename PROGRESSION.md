@@ -763,3 +763,14 @@ Menu rapide inspiré du Quick Menu de la PS5, ouvert par la touche PS, la touche
 **Vérifié aussi** : extraction des notes (script du workflow et découpage côté Hub) sur le vrai `RELEASE_NOTES.md`.
 
 **Non vérifié** : rendu dans le Quick Menu de l'app (compte connecté avec des amis en ligne nécessaire) ; la fenêtre de mise à jour n'apparaîtra qu'à partir de la version suivante (le Hub en 0.2.26 la montrera pour la 0.2.27).
+
+### Version 0.2.27 – FPS mesurés automatiquement sur NVIDIA / Intel ; textes FPS corrigés (14/12/2026)
+
+- **PresentMon installé tout seul** au démarrage (15 s après) sur les cartes autres qu'AMD, quand « Analyse automatique » est activée et qu'il manque. Échec (hors ligne) : nouvel essai au prochain démarrage.
+- **Jeux lancés hors du Hub** (Steam, raccourci…) : surveillance toutes les 20 s ; un jeu de la bibliothèque qui tourne sans analyse en cours est analysé automatiquement (une fois par lancement du jeu ; une analyse arrêtée à la main ne redémarre pas).
+- **Fenêtre « Activer la mesure des FPS »** (une fois par lancement, jamais par-dessus une autre fenêtre) : sur carte non AMD sans l'autorisation Windows (groupe « Utilisateurs du journal de performances »), propose Autoriser (UAC, puis fermer et rouvrir la session), Plus tard ou Ne plus demander (préférence `fpsAccessPrompt`).
+- **Textes** : « Aucun FPS mesuré (relevé par AMD Software) » remplacé — profil d'un autre joueur : « Aucun FPS mesuré pour l'instant » ; son propre profil : comment ils sont mesurés. Fiche de jeu, Statistiques et Performances : « mesuré par le Hub ou AMD Software », jeux lancés hors du Hub inclus.
+
+**Vérifié** : `cargo check`, `cargo test` (129), `tsc`, `oxlint`, build Vite.
+
+**Non vérifié** : sur un vrai PC NVIDIA (installation automatique, demande d'autorisation, mesure d'un jeu lancé depuis Steam).

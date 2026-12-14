@@ -132,18 +132,82 @@ struct Ended {
 /// Appelé à chaque lancement depuis le Hub : démarre l'analyse si elle est
 /// activée (Paramètres) et qu'aucune autre n'est en cours.
 pub fn on_launch(app: &AppHandle, game: &Game) {
-    let enabled = {
-        let state = app.state::<AppState>();
-        let conn = state.db.lock().unwrap();
-        db::get_setting(&conn, "preferences")
-            .ok()
-            .flatten()
-            .and_then(|json| serde_json::from_str::<serde_json::Value>(&json).ok())
-            .and_then(|preferences| preferences["perfAuto"].as_bool())
-            .unwrap_or(true)
-    };
-    if enabled {
+    if auto_enabled(app) {
         let _ = start(app.clone(), game.clone(), "auto", LAUNCH_TIMEOUT);
+    }
+}
+
+/// Réglage « Analyse automatique » (activé par défaut).
+fn auto_enabled(app: &AppHandle) -> bool {
+    let state = app.state::<AppState>();
+    let conn = state.db.lock().unwrap();
+    db::get_setting(&conn, "preferences")
+        .ok()
+        .flatten()
+        .and_then(|json| serde_json::from_str::<serde_json::Value>(&json).ok())
+        .and_then(|preferences| preferences["perfAuto"].as_bool())
+        .unwrap_or(true)
+}
+
+/// Intervalle de la surveillance des jeux lancés hors du Hub.
+const WATCH_INTERVAL: Duration = Duration::from_secs(20);
+
+/// Mesure automatique, en tâche de fond pendant toute la vie du Hub :
+///
+/// - Carte NVIDIA, Intel ou autre (pas de relevé AMD Software) : PresentMon
+///   est installé tout seul au démarrage s'il manque, pour que les FPS soient
+///   mesurés sans passer par la page Performances.
+/// - Jeux lancés hors du Hub (Steam, raccourci…) : dès qu'un jeu de la
+///   bibliothèque tourne et qu'aucune analyse n'est en cours, elle démarre.
+///   Un jeu déjà analysé (ou dont l'analyse a été arrêtée à la main) ne l'est
+///   plus avant d'avoir été fermé.
+///
+/// Rien ne se passe quand « Analyse automatique » est désactivée.
+pub fn watch(app: AppHandle) {
+    thread::spawn(move || {
+        // Laisse le Hub démarrer (bibliothèque, fenêtre) avant tout.
+        thread::sleep(Duration::from_secs(15));
+        if auto_enabled(&app) {
+            ensure_presentmon(&app);
+        }
+        let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+        loop {
+            if auto_enabled(&app) {
+                let games = {
+                    let state = app.state::<AppState>();
+                    let conn = state.db.lock().unwrap();
+                    db::list_games(&conn).unwrap_or_default()
+                };
+                let running: std::collections::HashSet<String> = tracker::running_ids(&games).into_iter().collect();
+                seen.retain(|id| running.contains(id));
+                let active = ENGINE.lock().unwrap().as_ref().map(|active| active.game_id.clone());
+                match active {
+                    Some(id) => {
+                        seen.insert(id);
+                    }
+                    None => {
+                        if let Some(game) = games.iter().find(|game| running.contains(&game.id) && !seen.contains(&game.id)) {
+                            seen.insert(game.id.clone());
+                            let _ = start(app.clone(), game.clone(), "auto", Duration::from_secs(30));
+                        }
+                    }
+                }
+            }
+            thread::sleep(WATCH_INTERVAL);
+        }
+    });
+}
+
+/// Installe PresentMon s'il manque, sauf sur carte AMD (AMD Software relève
+/// déjà les FPS). Échec (hors ligne…) : nouvel essai au prochain démarrage.
+fn ensure_presentmon(app: &AppHandle) {
+    let Ok(dir) = data_dir(app) else { return };
+    if presentmon::locate(&dir).is_some() || hardware::detect().gpu_vendor == "amd" {
+        return;
+    }
+    match presentmon::install(&dir) {
+        Ok(_) => eprintln!("[perf] PresentMon installé automatiquement"),
+        Err(error) => eprintln!("[perf] installation automatique de PresentMon impossible : {error}"),
     }
 }
 

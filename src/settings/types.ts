@@ -111,6 +111,9 @@ export type Preferences = {
   /** Analyser les performances de chaque jeu lancé depuis le Hub (lu par le
    * backend au lancement). */
   perfAuto: boolean
+  /** Proposer au lancement l'autorisation Windows de mesurer les FPS
+   * (cartes NVIDIA / Intel) ; « Ne plus demander » la désactive. */
+  fpsAccessPrompt: boolean
   /** Outil qui lance chaque jeu depuis « Jouer » (identifiant du jeu → outil). */
   launchVia: Record<string, string>
   /** Serveurs FiveM enregistrés. */
@@ -246,6 +249,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   notifyRequestAccepted: true,
   shareActivity: true,
   perfAuto: true,
+  fpsAccessPrompt: true,
   launchVia: {},
   fivemServers: [],
   notifyBanners: true,
