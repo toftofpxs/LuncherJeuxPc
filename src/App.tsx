@@ -23,6 +23,7 @@ import { STORE_SECTIONS, type StoreSection } from './types/store'
 import { UPDATE_FILTERS, type UpdateFilter } from './types/updates'
 import { summarize, useUpdates, useUpdateScheduler } from './hooks/useUpdates'
 import { WelcomeIntro, type IntroPhase } from './components/WelcomeIntro'
+import { HubUpdatePrompt } from './components/HubUpdatePrompt'
 import {
   BackIcon,
   BagIcon,
@@ -1777,6 +1778,9 @@ function App() {
       {showHints && <HintBar hints={hints} kind={padKind} />}
 
       {intro !== 'done' && <WelcomeIntro phase={intro} profile={profile} onSkip={skipIntro} />}
+
+      {/* Nouvelle version au lancement : proposée une fois l'intro terminée. */}
+      <HubUpdatePrompt enabled={isDesktop && intro === 'done' && preferences.hubUpdateCheck} />
 
       {notice && (
         <button type="button" className="toast" role="status" onClick={dismissNotice}>

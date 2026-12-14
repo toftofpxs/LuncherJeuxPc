@@ -4,6 +4,10 @@
 # release GitHub. Les Hubs installés la détectent (`latest.json`) et proposent
 # de se mettre à jour.
 #
+# Notes de version : RELEASE_NOTES.md (en français, sans trop en dévoiler),
+# affichées dans la fenêtre « Mise à jour disponible » du Hub. Le message de
+# commit n'est jamais publié.
+#
 # Secret requis (Settings › Secrets and variables › Actions) :
 #   TAURI_SIGNING_PRIVATE_KEY : contenu du fichier de clé privée de signature.
 name: Release
@@ -53,6 +57,24 @@ jobs:
         with:
           workspaces: src-tauri
 
+      - name: Notes de version
+        id: notes
+        if: steps.version.outputs.publish == 'true'
+        shell: bash
+        run: |
+          BODY=$(node -e "
+            const fs = require('fs')
+            const raw = fs.existsSync('RELEASE_NOTES.md') ? fs.readFileSync('RELEASE_NOTES.md', 'utf8') : ''
+            const text = raw.replace(/<!--[\s\S]*?-->/g, '').replace(/\r/g, '').trim()
+            console.log(text || 'Amélioration : corrections et petites améliorations diverses.')
+          ")
+          {
+            echo "body<<GH_NOTES_EOF"
+            echo "$BODY"
+            echo "GH_NOTES_EOF"
+          } >> "$GITHUB_OUTPUT"
+          echo "$BODY"
+
       - name: Dépendances
         if: steps.version.outputs.publish == 'true'
         run: npm ci
@@ -70,11 +92,13 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: Gaming Hub v__VERSION__
+          # Le Hub n'affiche que ce qui précède la ligne « --- ».
           releaseBody: |
+            ${{ steps.notes.outputs.body }}
+
+            ---
             Téléchargez **GamingHub-Setup.exe** ci-dessous et lancez-le.
             Déjà installé ? Le Hub propose lui-même la mise à jour au démarrage.
-
-            Modifications : ${{ github.event.head_commit.message }}
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true

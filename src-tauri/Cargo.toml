@@ -1,6 +1,6 @@
 [package]
 name = "gaming-hub"
-version = "0.2.25"
+version = "0.2.26"
 description = "Gaming Hub - launcher de jeux PC"
 edition = "2021"
 

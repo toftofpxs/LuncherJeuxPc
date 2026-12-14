@@ -27,7 +27,10 @@ export function Modal({
 
   useEffect(() => {
     playSfx('open')
-    const first = ref.current?.querySelector<HTMLElement>('[data-autofocus], button:not([disabled]), input, [tabindex="0"]')
+    // `data-autofocus` d'abord, où qu'il soit ; sinon le premier élément focalisable.
+    const first =
+      ref.current?.querySelector<HTMLElement>('[data-autofocus]') ??
+      ref.current?.querySelector<HTMLElement>('button:not([disabled]), input, [tabindex="0"]')
     first?.focus({ preventScroll: true })
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return

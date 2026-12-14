@@ -66,11 +66,15 @@ export function QuickMenuNavigation({
   section,
   onSelect,
   badges,
+  alerts = {},
   avatar,
 }: {
   section: QuickMenuSection
   onSelect: (section: QuickMenuSection) => void
+  /** Nombre en bas à droite de l'icône (amis connectés, notifications…). */
   badges: Partial<Record<QuickMenuSection, number>>
+  /** Point d'alerte en haut à droite (ex. messages non lus, demandes). */
+  alerts?: Partial<Record<QuickMenuSection, boolean>>
   avatar?: ReactNode
 }) {
   return (
@@ -78,13 +82,20 @@ export function QuickMenuNavigation({
       {QUICK_MENU_SECTIONS.map((item) => {
         const isAvatar = item.id === 'profile' && !!avatar
         const count = badges[item.id]
+        const alert = !!alerts[item.id]
+        const description = [
+          item.id === 'social' && count ? `${count} connecté${count > 1 ? 's' : ''}` : count ? String(count) : '',
+          alert ? 'nouveautés' : '',
+        ]
+          .filter(Boolean)
+          .join(', ')
         return (
           <button
             key={item.id}
             type="button"
             className={`qm-nav__item ${item.id === section ? 'is-active' : ''}`}
             aria-current={item.id === section ? 'true' : undefined}
-            aria-label={count ? `${item.label} (${count})` : item.label}
+            aria-label={description ? `${item.label} (${description})` : item.label}
             data-qm-tab={item.id}
             onFocus={() => onSelect(item.id)}
             onClick={() => onSelect(item.id)}
@@ -93,6 +104,7 @@ export function QuickMenuNavigation({
               {isAvatar ? avatar : ICONS[item.id]}
             </span>
             {!!count && <span className="qm-nav__badge">{count > 9 ? '9+' : count}</span>}
+            {alert && <span className="qm-nav__alert" aria-hidden="true" />}
           </button>
         )
       })}

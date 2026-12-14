@@ -748,3 +748,18 @@ Menu rapide inspiré du Quick Menu de la PS5, ouvert par la touche PS, la touche
 **Non vérifié** : contre le vrai projet Supabase et le vrai Resend (clés et déploiement nécessaires), réception dans de vraies boîtes mail, rendu dans l'app.
 
 **Complément – envoi par Gmail sans nom de domaine** : la fonction `auth-email` envoie par SMTP Gmail (nodemailer 10.6.7, port 465 chiffré, mot de passe d'application) dès que `SMTP_USER` est défini, sinon par Resend. Erreurs d'identifiants traitées comme définitives, coupures et limites temporaires réessayées. Vérifié : 80 cas (`npm run test:auth-email`), envoi nodemailer réel contre un serveur SMTP local chiffré (message, authentification, mauvais mot de passe → EAUTH 535). Non vérifié : depuis Supabase vers le vrai Gmail.
+
+### Version 0.2.26 – Quick Menu : amis connectés ; fenêtre de mise à jour au lancement ; notes de version en français (14/12/2026)
+
+- Barre du Quick Menu : l'icône Amis affiche le nombre d'amis connectés (pastille verte et nombre, mis à jour en direct par la présence) ; plus rien quand aucun ami n'est en ligne ou hors connexion.
+- Messages non lus et demandes d'ami reçues : petit point rouge en haut à droite de l'icône (ils étaient auparavant comptés dans ce nombre).
+- Lecteur d'écran : « Amis (2 connectés, nouveautés) ».
+- **Fenêtre « Mise à jour disponible » au lancement** (après l'intro) : version proposée, nouveautés, « Installer maintenant » (progression, puis redémarrage automatique) ou « Plus tard » (reproposée au prochain lancement). Pilotable à la manette ; respecte « Rechercher automatiquement ». Installation commune avec Paramètres › Mises à jour du Hub (`hubUpdateService`).
+- **Notes de version en français et discrètes** : fichier `RELEASE_NOTES.md` (« Nouvelle fonctionnalité : … »), publié par le workflow de release à la place du message de commit ; le Hub n'affiche que les notes, sans les instructions de téléchargement.
+- Fenêtres modales : l'élément marqué `data-autofocus` reçoit bien le focus en priorité.
+
+**Vérifié** : `tsc`, `oxlint`, build Vite.
+
+**Vérifié aussi** : extraction des notes (script du workflow et découpage côté Hub) sur le vrai `RELEASE_NOTES.md`.
+
+**Non vérifié** : rendu dans le Quick Menu de l'app (compte connecté avec des amis en ligne nécessaire) ; la fenêtre de mise à jour n'apparaîtra qu'à partir de la version suivante (le Hub en 0.2.26 la montrera pour la 0.2.27).

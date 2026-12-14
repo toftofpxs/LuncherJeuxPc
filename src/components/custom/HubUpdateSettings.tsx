@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getVersion } from '@tauri-apps/api/app'
-import { relaunch } from '@tauri-apps/plugin-process'
 import { check, type Update } from '@tauri-apps/plugin-updater'
+import { installHubUpdate, updateNotes } from '../../services/hubUpdateService'
 import { isDesktop, libraryService } from '../../services/libraryService'
 import { updatePreferences, usePreferences } from '../../settings/store'
 import { Button, Group, SettingRow, Toggle } from '../Controls'
@@ -61,18 +61,8 @@ export function HubUpdateSettings({ onNotice }: { onNotice: (message: string) =>
   }, [])
 
   const install = async (update: Update) => {
-    setStatus({ kind: 'installing', update, progress: null })
-    let total = 0
-    let received = 0
     try {
-      await update.downloadAndInstall((event) => {
-        if (event.event === 'Started') total = event.data.contentLength ?? 0
-        if (event.event === 'Progress') {
-          received += event.data.chunkLength
-          if (total) setStatus({ kind: 'installing', update, progress: Math.min(99, Math.round((received / total) * 100)) })
-        }
-      })
-      await relaunch()
+      await installHubUpdate(update, (progress) => setStatus({ kind: 'installing', update, progress }))
     } catch (reason) {
       setStatus({ kind: 'available', update })
       onNotice(`Mise à jour impossible : ${messageOf(reason)}`)
@@ -115,7 +105,7 @@ export function HubUpdateSettings({ onNotice }: { onNotice: (message: string) =>
 
       {(status.kind === 'available' || status.kind === 'installing') && (
         <Group title={`Nouvelle version · ${status.update.version}`}>
-          {status.update.body && <p className="settings__note update-notes">{status.update.body}</p>}
+          {updateNotes(status.update.body).length > 0 && <p className="settings__note update-notes">{updateNotes(status.update.body).join('\n')}</p>}
           <SettingRow
             label="Installer la mise à jour"
             description="Quelques secondes : le Hub se ferme, s’installe puis redémarre. Jeux, réglages et clips sont conservés."

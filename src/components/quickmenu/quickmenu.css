@@ -1339,6 +1339,19 @@
   background: #2fd86b;
 }
 
+/* Point d'alerte (messages non lus, demandes) : en haut à droite. */
+.qm-nav__alert {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.55rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: #ff4d5e;
+  box-shadow: 0 0 0 0.16rem rgb(var(--dock-bg));
+  pointer-events: none;
+}
+
 /* ---------- Notification et aide manette ---------- */
 
 .qm-toast {
