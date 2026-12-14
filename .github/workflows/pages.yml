@@ -44,9 +44,9 @@ jobs:
           printf "// Généré par .github/workflows/pages.yml\nwindow.GAMING_HUB_AUTH_API = %s\n" "$(node -e 'console.log(JSON.stringify(process.argv[1]))' "$API")" > web/auth/config.js
           cat web/auth/config.js
 
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: web
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
