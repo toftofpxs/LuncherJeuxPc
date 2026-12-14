@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { shellAppearance } from '../../customization/themes'
+import { useFriends } from '../../hooks/useFriends'
 import { usePolling } from '../../hooks/usePolling'
 import { useQuickMenuNav } from '../../hooks/useQuickMenuNav'
 import { useInputModeTracking, useInputState, type PadKind } from '../../lib/inputState'
@@ -72,6 +73,9 @@ export function QuickMenu() {
   const [padKind, setPadKind] = useState<PadKind | null>(null)
   const [time, setTime] = useState(clock)
   const [badges, setBadges] = useState<Partial<Record<QuickMenuSection, number>>>({})
+  // Amis connectés (présence en direct) : le nombre à côté de l'icône Amis.
+  const friends = useFriends()
+  const onlineFriends = friends.userId ? friends.friends.filter((friend) => friend.status !== 'offline').length : 0
 
   const context = usePolling(() => quickMenuService.context(), 2000, visible)
   const refreshContext = context.refresh
@@ -234,7 +238,9 @@ export function QuickMenu() {
           <QuickMenuNavigation
             section={section}
             onSelect={selectSection}
-            badges={badges}
+            badges={{ ...badges, social: onlineFriends }}
+            // Demandes reçues ou messages non lus : point d'alerte sur l'icône Amis.
+            alerts={{ social: (badges.social ?? 0) > 0 }}
             avatar={<Avatar profile={profile} size="small" />}
           />
         </div>

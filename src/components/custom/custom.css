@@ -1137,7 +1137,63 @@
   max-width: none;
 }
 
-/* Notes de version (fenêtre « Mise à jour disponible »). */
+/* Fenêtre « Mise à jour disponible » au lancement. */
+.update-prompt {
+  width: min(38rem, 100%);
+  padding: 2.2rem;
+  border-top: 0.25rem solid var(--accent-text, #9cc4ff);
+}
+
+.update-prompt .dialog__title {
+  font-size: 1.9rem;
+  line-height: 1.2;
+}
+
+.update-prompt__version {
+  margin: 0.4rem 0 1.2rem;
+  font-size: 1.05rem;
+}
+
+.update-prompt__notes {
+  display: grid;
+  gap: 0.55rem;
+  max-height: 16rem;
+  overflow: auto;
+  margin: 0 0 1.2rem;
+  padding: 1rem 1.2rem;
+  list-style: none;
+  border-radius: calc(0.8rem * var(--radius-scale, 1));
+  background: rgba(var(--ink), 0.06);
+}
+
+.update-prompt__notes li {
+  position: relative;
+  padding-left: 1.1rem;
+  line-height: 1.45;
+}
+
+.update-prompt__notes li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.6em;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: var(--accent-text, #9cc4ff);
+}
+
+.update-prompt__hint,
+.update-prompt__progress p {
+  margin: 0 0 0.8rem;
+  font-size: 0.92rem;
+}
+
+.update-prompt .dialog__actions .button {
+  min-width: 10rem;
+}
+
+/* Notes de version (Paramètres › Mises à jour du Hub). */
 .update-notes {
   max-height: 12rem;
   overflow: auto;
