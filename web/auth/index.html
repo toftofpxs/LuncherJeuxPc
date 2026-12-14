@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<!-- Le jeton du lien ne doit jamais partir vers un autre site. -->
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://*.supabase.co; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex">
+<title>Compte Gaming Hub</title>
+<link rel="icon" href="../logo.png">
+<link rel="stylesheet" href="auth.css">
+<script src="config.js" defer></script>
+<script src="auth.js" defer></script>
+</head>
+<body>
+<main class="shell">
+  <header class="brand">
+    <img src="../logo.png" width="44" height="44" alt="">
+    <span>Gaming Hub</span>
+  </header>
+  <section class="card" aria-live="polite">
+    <div class="bar"></div>
+    <div class="icon" id="icon" data-tone="pending"></div>
+    <h1 id="title">Vérification du lien…</h1>
+    <p id="text" class="text">Un instant.</p>
+    <form id="reset" class="form" hidden>
+      <label>
+        <span>Nouveau mot de passe</span>
+        <input id="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required>
+      </label>
+      <label>
+        <span>Confirmer le mot de passe</span>
+        <input id="password2" type="password" autocomplete="new-password" minlength="8" maxlength="72" required>
+      </label>
+      <small class="hint">8 caractères au moins. Toutes vos sessions ouvertes seront fermées.</small>
+      <p id="form-error" class="error" hidden></p>
+      <button id="reset-submit" class="button" type="submit">Enregistrer le mot de passe</button>
+    </form>
+    <button id="action" class="button" type="button" hidden></button>
+  </section>
+  <footer class="footer">Gaming Hub · compte et sécurité</footer>
+</main>
+<noscript><p class="noscript">Activez JavaScript pour utiliser ce lien.</p></noscript>
+</body>
+</html>

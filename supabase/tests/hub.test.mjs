@@ -4,14 +4,14 @@ import { PGlite } from '@electric-sql/pglite'
 import { citext } from '@electric-sql/pglite/contrib/citext'
 import { readFileSync } from 'node:fs'
 
-const migrations = ['20261213000000_friends.sql', '20261214000000_messages.sql', '20261215000000_activity.sql', '20261216000000_profiles.sql', '20261217000000_privacy.sql'].map((name) =>
+const migrations = ['20261213000000_friends.sql', '20261214000000_messages.sql', '20261215000000_activity.sql', '20261216000000_profiles.sql', '20261217000000_privacy.sql', '20261218000000_email_tokens.sql'].map((name) =>
   readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'),
 )
 const db = new PGlite({ extensions: { citext } })
 
 await db.exec(`
   create schema extensions;
-  create role anon nologin; create role authenticated nologin;
+  create role anon nologin; create role authenticated nologin; create role service_role nologin;
   create schema auth;
   create table auth.users (id uuid primary key, raw_user_meta_data jsonb);
   create function auth.uid() returns uuid language sql stable as

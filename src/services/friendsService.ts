@@ -144,11 +144,21 @@ const MESSAGES: Record<string, string> = {
   'Email not confirmed': 'Adresse e-mail pas encore confirmée : ouvrez le lien reçu par e-mail.',
   'User already registered': 'Un compte existe déjà avec cette adresse e-mail.',
   'Database error saving new user': 'Inscription refusée : pseudo invalide ou déjà pris.',
+  // E-mails de compte (fonction Edge auth-email, Resend).
+  email_rate_limited: 'Trop d’e-mails demandés : patientez une minute (5 par heure au plus).',
+  email_send_failed: 'L’e-mail n’a pas pu être envoyé. Réessayez dans quelques minutes.',
+  email_not_configured: 'L’envoi d’e-mails n’est pas encore configuré sur le service Gaming Hub.',
+  'For security purposes, you can only request this': 'Trop d’e-mails demandés : patientez une minute (5 par heure au plus).',
+  'A user with this email address has already been registered': 'Cette adresse e-mail est déjà utilisée par un autre compte.',
+  email_exists: 'Cette adresse e-mail est déjà utilisée par un autre compte.',
+  'New email address should be different': 'C’est déjà l’adresse de votre compte.',
+  'Unable to validate email address': 'Adresse e-mail invalide.',
 }
 
 export function friendlyError(error: unknown): string {
   const raw = error instanceof Error ? error.message : typeof error === 'object' && error && 'message' in error ? String((error as { message: unknown }).message) : String(error)
   for (const [key, text] of Object.entries(MESSAGES)) if (raw.includes(key)) return text
+  if (/Error sending .*email/i.test(raw)) return MESSAGES.email_send_failed
   if (/fetch|network|Failed to fetch|NetworkError/i.test(raw)) return 'Service en ligne injoignable : vérifiez la connexion Internet.'
   if (/rate limit/i.test(raw)) return 'Trop de tentatives : réessayez dans quelques minutes.'
   if (/Password should be/i.test(raw)) return 'Mot de passe trop faible : 8 caractères au moins.'
@@ -192,6 +202,20 @@ async function squareAvatar(file: File): Promise<Blob> {
 
 /* ---------------- Compte ---------------- */
 
+/** Connexion refusée : l'adresse du compte n'est pas encore vérifiée. */
+export class UnverifiedEmailError extends Error {
+  constructor() {
+    super(MESSAGES['Email not confirmed'])
+  }
+}
+
+const isNetworkError = (error: unknown) => /fetch|network|NetworkError|Failed to fetch/i.test(String((error as { message?: unknown })?.message ?? error))
+
+/** Durée de validité des liens envoyés (supabase/functions/auth-email). */
+export const EMAIL_LINK_VALIDITY = { verify: '24 heures', reset: '1 heure', emailChange: '1 heure' } as const
+/** Délai entre deux e-mails du même type (limite du serveur). */
+export const EMAIL_COOLDOWN_S = 60
+
 export const accountService = {
   async session(): Promise<Session | null> {
     if (!friendsConfigured) return null
@@ -221,7 +245,52 @@ export const accountService = {
 
   async signIn(email: string, password: string) {
     const { error } = await supabase().auth.signInWithPassword({ email, password })
+    if (error?.code === 'email_not_confirmed' || error?.message.includes('Email not confirmed')) throw new UnverifiedEmailError()
     if (error) throw new Error(friendlyError(error))
+  },
+
+  /**
+   * Renvoie l'e-mail de vérification. Supabase Auth crée la demande et
+   * appelle le hook `auth-email`, qui envoie l'e-mail avec Resend (la clé
+   * Resend n'est jamais dans l'application).
+   */
+  async resendVerification(email: string) {
+    const { error } = await supabase().auth.resend({ type: 'signup', email })
+    if (error) throw new Error(friendlyError(error))
+  },
+
+  /**
+   * Mot de passe oublié. La réponse est la même que l'adresse ait un compte
+   * ou non : seule une panne de connexion est signalée.
+   */
+  async requestPasswordReset(email: string) {
+    try {
+      const { error } = await supabase().auth.resetPasswordForEmail(email)
+      if (error && isNetworkError(error)) throw error
+    } catch (error) {
+      if (isNetworkError(error)) throw new Error(friendlyError(error))
+    }
+  },
+
+  /** Adresse actuelle du compte, relue sur le serveur. */
+  async email(): Promise<string | null> {
+    const { data, error } = await supabase().auth.getUser()
+    if (error) throw new Error(friendlyError(error))
+    return data.user?.email ?? null
+  },
+
+  /**
+   * Changement d'adresse : un lien est envoyé à la nouvelle adresse ; le
+   * compte ne change qu'une fois ce lien ouvert.
+   */
+  async changeEmail(newEmail: string) {
+    const { error } = await supabase().auth.updateUser({ email: newEmail })
+    if (error) throw new Error(friendlyError(error))
+  },
+
+  /** Relit la session (nouvelle adresse confirmée entre-temps). */
+  async refreshAccount() {
+    await supabase().auth.refreshSession()
   },
 
   async signOut() {

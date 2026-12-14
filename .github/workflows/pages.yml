@@ -1,0 +1,52 @@
+# Page publique des liens de compte (vérification de l'adresse, mot de passe
+# oublié, changement d'adresse) et logo des e-mails, publiés sur GitHub Pages
+# depuis le dossier `web/`.
+#
+# Prérequis (une fois) : Settings › Pages › Source : « GitHub Actions ».
+# Variable du dépôt déjà utilisée par les releases : SUPABASE_URL.
+# Aucune clé n'est publiée : la page n'appelle que la fonction Edge
+# `auth-email`, qui garde la clé Resend et la clé service_role.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Adresse de la fonction auth-email
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+        run: |
+          if [ -z "$SUPABASE_URL" ]; then
+            echo "::warning::Variable SUPABASE_URL absente : la page indiquera qu'elle n'est pas configurée."
+            exit 0
+          fi
+          API="${SUPABASE_URL%/}/functions/v1/auth-email"
+          printf "// Généré par .github/workflows/pages.yml\nwindow.GAMING_HUB_AUTH_API = %s\n" "$(node -e 'console.log(JSON.stringify(process.argv[1]))' "$API")" > web/auth/config.js
+          cat web/auth/config.js
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: deployment
+        uses: actions/deploy-pages@v4

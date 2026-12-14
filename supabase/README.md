@@ -13,14 +13,12 @@ service.
    (messagerie), puis `20261215000000_activity.sql` (jeu en cours, Steam), puis
    `20261216000000_profiles.sql` (profil joueur : bannière, description,
    bibliothèque publiée), puis `20261217000000_privacy.sql` (confidentialité
-   détaillée, blocage, succès complets, sessions, vitrine).
+   détaillée, blocage, succès complets, sessions, vitrine), puis
+   `20261218000000_email_tokens.sql` (e-mails de compte avec Resend).
 3. **Authentication › Sign In / Providers › Email** : laisser « Email »
-   activé. Choisir pour la confirmation d'adresse :
-   - activée (recommandé) : le joueur clique sur le lien reçu, puis se
-     connecte dans le Hub. Dans **Authentication › URL Configuration**, mettre
-     comme *Site URL* une page publique (par exemple la page des releases
-     GitHub) : c'est là qu'arrive le lien une fois l'adresse confirmée ;
-   - désactivée : le compte est ouvert tout de suite (pratique pour tester).
+   activé et **« Confirm email » activé** : un compte reste non vérifié (connexion
+   refusée) tant que le lien reçu n'a pas été ouvert. Les e-mails sont envoyés
+   par la fonction `auth-email` : voir « E-mails de compte » ci-dessous.
 4. **Authentication › Policies** (mots de passe) : longueur minimale 8.
 5. **Project Settings › API** : relever l'*URL du projet* et la clé
    **anon / publishable**. Ne jamais utiliser la clé `service_role` dans
@@ -30,6 +28,71 @@ service.
      deux valeurs ;
    - pour les releases : GitHub › Settings › Secrets and variables › Actions ›
      **Variables** : `SUPABASE_URL` et `SUPABASE_ANON_KEY`.
+
+## E-mails de compte
+
+Vérification de l'adresse à l'inscription (et renvoi), mot de passe oublié,
+changement d'adresse. Les comptes restent ceux de Supabase Auth ; Supabase
+n'envoie plus ses e-mails lui-même : il appelle la fonction Edge
+`auth-email` (*Send Email Hook*), qui crée son propre jeton et envoie un
+e-mail aux couleurs du Hub, **par Gmail** (SMTP, sans nom de domaine) ou
+**par Resend** (SDK officiel, domaine vérifié). Gmail est utilisé dès que
+`SMTP_USER` est défini ; pour passer à Resend plus tard, supprimer
+`SMTP_USER` et `SMTP_PASSWORD` et définir `RESEND_API_KEY` et `EMAIL_FROM`. Le lien ouvre la page
+publique `web/auth/` (GitHub Pages) ; seule la fonction `auth-email`
+confirme l'adresse, change le mot de passe ou l'adresse.
+
+| Lien | Validité | Après usage |
+| --- | --- | --- |
+| Vérification de l'adresse | 24 h | compte activé |
+| Mot de passe oublié | 1 h | mot de passe changé, toutes les sessions fermées |
+| Changement d'adresse (envoyé à la nouvelle) | 1 h | adresse du compte remplacée |
+
+1. **Service d'envoi**, au choix :
+   - **Gmail (sans domaine)** : sur le compte Google qui enverra (de préférence
+     une adresse dédiée, ex. `gaminghub.xxx@gmail.com`), activer la
+     validation en 2 étapes, puis créer un mot de passe d'application sur
+     <https://myaccount.google.com/apppasswords> (nom : « Gaming Hub »). Les
+     e-mails partent de cette adresse ; environ 500 par jour au plus.
+   - **Resend** : *Domains* › ajouter et vérifier votre domaine
+     (enregistrements DNS SPF / DKIM) ; *API Keys* › créer une clé
+     « Sending access ». Sans domaine vérifié, Resend n'envoie qu'à l'adresse
+     du propriétaire du compte Resend.
+2. **GitHub Pages** : *Settings › Pages › Source* : « GitHub Actions ». Le
+   workflow `.github/workflows/pages.yml` publie `web/` à chaque
+   modification (ou *Actions › Pages › Run workflow*) et y inscrit l'adresse
+   de `auth-email` à partir de la variable `SUPABASE_URL`. Page :
+   `https://toftofpxs.github.io/LuncherJeuxPc/auth/`, logo des e-mails :
+   `…/LuncherJeuxPc/logo.png`. La page n'autorise les appels qu'à
+   `*.supabase.co` (CSP) : avec un domaine Supabase personnalisé, adapter
+   `connect-src` dans `web/auth/index.html`.
+3. **Déployer la fonction** (CLI Supabase, elle a trois fichiers) :
+   `supabase functions deploy auth-email --no-verify-jwt`
+   (« Verify JWT » désactivé : le hook est signé, et la page n'a pas de
+   session ; toutes les vérifications sont dans la fonction).
+4. **Authentication › Hooks › Send Email Hook** : type HTTPS, URL
+   `https://<projet>.supabase.co/functions/v1/auth-email`, « Generate
+   secret » et copier le secret (`v1,whsec_…`).
+5. **Edge Functions › Secrets** (ou `supabase secrets set --env-file
+   supabase/functions/.env`, modèle : `functions/.env.example`) :
+   Gmail : `SMTP_USER` (l'adresse Gmail) et `SMTP_PASSWORD` (mot de passe
+   d'application) ; ou Resend : `RESEND_API_KEY` et `EMAIL_FROM`
+   (ex. `Gaming Hub <no-reply@mondomaine.fr>`). Puis
+   `SEND_EMAIL_HOOK_SECRET` (secret de l'étape 4), `AUTH_PAGE_URL`
+   (`https://toftofpxs.github.io/LuncherJeuxPc/auth/`), facultatif
+   `EMAIL_LOGO_URL`.
+6. **Authentication › Providers › Email** : « Secure email change »
+   désactivé (le lien part vers la nouvelle adresse seulement ; l'ancienne
+   reste active jusqu'à confirmation). **Authentication › Rate Limits** :
+   la limite d'e-mails peut rester par défaut, la fonction applique la sienne.
+7. Essai : créer un compte dans le Hub, ouvrir le lien reçu, se connecter ;
+   « Mot de passe oublié ? » ; « Adresse e-mail » dans la carte du compte.
+   Journaux : *Edge Functions › auth-email › Logs* (jamais de jeton ni de mot
+   de passe dedans).
+
+Tant que le hook n'est pas activé, Supabase envoie ses propres e-mails (non
+personnalisés) ; une fois activé sans secrets, l'inscription échoue avec
+« L'envoi d'e-mails n'est pas encore configuré ».
 
 ### Facultatif : « Rejoindre la partie » pour les jeux Steam
 
@@ -111,10 +174,28 @@ aucun joueur n'est simulé.
   succès, dans les 5 minutes) ; images en HTTPS. Bibliothèque « moi seul » :
   rien n'est publié et ce qui l'était est effacé. Les jeux Steam possédés
   (`steam_owned`) ne sont écrits que par la fonction `steam-library`.
+- E-mails de compte (`email_tokens`, illisible par les clients ; envoi par
+  Gmail en SMTP sur le port 465 chiffré, ou par Resend) : jeton de
+  32 octets aléatoires (`crypto.getRandomValues`), seule son empreinte
+  SHA-256 est stockée ; expiration (24 h ou 1 h), un seul usage (verrou de
+  ligne), tout nouveau lien ou toute utilisation annule les précédents du
+  même usage ; un e-mail par minute et 5 par heure par compte et par usage,
+  10 par heure vers une même adresse. Le hook n'accepte que les requêtes
+  signées par Supabase (Standard Webhooks, 5 min de tolérance). Un mot de
+  passe oublié répond toujours « envoyé » (adresse inconnue, limite atteinte
+  ou envoi échoué). Un envoi réussi ne vérifie rien : seule l'ouverture du
+  lien (puis un clic) confirme l'adresse. Le mot de passe d'application
+  Gmail, la clé Resend et la clé `service_role` ne quittent jamais la
+  fonction Edge.
 - Avatars et bannières : bucket public `avatars`, chacun n'écrit que dans son dossier
   (`<id>/…`), 512 Ko au plus, PNG / JPEG / WebP.
 
 ## Tests
+
+`npm run test:auth-email` (inclus dans `npm run test:db`) teste la
+migration des e-mails et la logique de `auth-email` (hook signé, jetons,
+expiration, usage unique, limites, page, modèles) avec des substituts de
+l'envoi et de l'API d'administration, plus le choix Gmail / Resend : 80 cas.
 
 `npm run test:db` exécute la migration sur un vrai PostgreSQL (PGlite, sans
 Docker) avec des substituts des schémas de Supabase, puis vérifie les règles
