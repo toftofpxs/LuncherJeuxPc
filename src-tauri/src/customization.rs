@@ -159,6 +159,48 @@ pub fn export_config(path: String, content: String) -> AppResult<()> {
     Ok(())
 }
 
+/// Enregistre une image de discussion à l'emplacement choisi par l'utilisateur
+/// (corps brut de la requête ; chemin encodé dans l'en-tête `path`).
+#[tauri::command]
+pub fn save_chat_image(request: tauri::ipc::Request<'_>) -> AppResult<()> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err(AppError::msg("Image invalide."));
+    };
+    let encoded = request
+        .headers()
+        .get("path")
+        .and_then(|value| value.to_str().ok())
+        .ok_or_else(|| AppError::msg("Emplacement manquant."))?;
+    let decoded = percent_decode(encoded).ok_or_else(|| AppError::msg("Emplacement invalide."))?;
+    let path = Path::new(&decoded);
+    if !extension_of(path).is_some_and(|ext| IMAGE_EXTENSIONS.contains(&ext.as_str())) {
+        return Err(AppError::msg("L'image doit être enregistrée en PNG, JPEG, WebP ou GIF."));
+    }
+    if bytes.is_empty() || bytes.len() as u64 > MAX_IMAGE_BYTES {
+        return Err(AppError::msg("Image invalide."));
+    }
+    std::fs::write(path, bytes)?;
+    Ok(())
+}
+
+/// Décode un texte encodé par `encodeURIComponent` (UTF-8).
+fn percent_decode(text: &str) -> Option<String> {
+    let bytes = text.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'%' {
+            let hex = text.get(index + 1..index + 3)?;
+            out.push(u8::from_str_radix(hex, 16).ok()?);
+            index += 3;
+        } else {
+            out.push(bytes[index]);
+            index += 1;
+        }
+    }
+    String::from_utf8(out).ok()
+}
+
 /// Lit un fichier de configuration choisi par l'utilisateur.
 #[tauri::command]
 pub fn import_config(path: String) -> AppResult<serde_json::Value> {

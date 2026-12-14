@@ -1,6 +1,6 @@
 {
   "productName": "Gaming Hub",
-  "version": "0.2.28",
+  "version": "0.2.33",
   "identifier": "com.gaminghub.launcher",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -19,7 +19,8 @@
         "height": 900,
         "minWidth": 1024,
         "minHeight": 640,
-        "maximized": true
+        "maximized": true,
+        "dragDropEnabled": false
       }
     ],
     "security": {

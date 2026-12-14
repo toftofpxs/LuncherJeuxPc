@@ -9,6 +9,7 @@ const CATEGORY_LABEL: Record<string, string> = {
   message: 'Message',
   request: 'Demande d’ami',
   accepted: 'Nouvel ami',
+  group: 'Groupe',
 }
 
 /**

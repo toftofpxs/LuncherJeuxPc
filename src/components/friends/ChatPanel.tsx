@@ -3,39 +3,16 @@ import { chatActions, useChat, type Thread } from '../../hooks/useChat'
 import { useFriends } from '../../hooks/useFriends'
 import { chatService, MESSAGE_MAX, type ChatMessage, type Conversation } from '../../services/chatService'
 import { STATUS_TEXT, type FriendEntry, type OnlineStatus, type PlayerProfile } from '../../services/friendsService'
+import { groupActions, groupImage, useGroups } from '../../hooks/useGroups'
+import type { ChatGroup, GroupInvitation } from '../../services/groupService'
 import { Button } from '../Controls'
-import { SendIcon } from '../Icons'
+import { PlusIcon, SearchIcon, SendIcon } from '../Icons'
 import { PlayerAvatar } from './PlayerAvatar'
-
-/* ------------------------------------------------------------------ */
-/* Dates                                                               */
-/* ------------------------------------------------------------------ */
-
-const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString()
-const time = (date: Date) => date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-
-function dayLabel(date: Date) {
-  const today = new Date()
-  const yesterday = new Date(today)
-  yesterday.setDate(today.getDate() - 1)
-  if (sameDay(date, today)) return 'Aujourd’hui'
-  if (sameDay(date, yesterday)) return 'Hier'
-  return date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-}
-
-/** Heure du jour, sinon « Hier » ou la date courte (liste des conversations). */
-function shortWhen(iso: string) {
-  const date = new Date(iso)
-  const today = new Date()
-  if (sameDay(date, today)) return time(date)
-  const yesterday = new Date(today)
-  yesterday.setDate(today.getDate() - 1)
-  if (sameDay(date, yesterday)) return 'Hier'
-  return date.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: date.getFullYear() === today.getFullYear() ? undefined : '2-digit' })
-}
-
-const fullWhen = (iso: string) =>
-  new Date(iso).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+import { dayLabel, fullWhen, sameDay, shortWhen, time } from './chatDates'
+import { GroupAvatar } from './groups/GroupAvatar'
+import { CreateGroupDialog } from './groups/GroupDialogs'
+import { fold, membersLabel } from './groups/groupFormat'
+import { GroupInvitations, GroupView } from './groups/GroupView'
 
 /* ------------------------------------------------------------------ */
 /* Liste des conversations                                             */
@@ -43,18 +20,69 @@ const fullWhen = (iso: string) =>
 
 type Entry = { friend: PlayerProfile; status: OnlineStatus; conversation: Conversation | null }
 
-function ConversationList({ entries, activeId, onOpen }: { entries: Entry[]; activeId: string | null; onOpen: (id: string) => void }) {
-  const started = entries.filter((entry) => entry.conversation)
-  const others = entries.filter((entry) => !entry.conversation)
-  const row = ({ friend, status, conversation }: Entry) => {
+type Filter = 'all' | 'direct' | 'groups'
+const FILTERS: { id: Filter; label: string }[] = [
+  { id: 'all', label: 'Tous' },
+  { id: 'direct', label: 'Privés' },
+  { id: 'groups', label: 'Groupes' },
+]
+
+/** Ligne de la liste : conversation privée ou groupe, triées ensemble par activité. */
+type Row = { kind: 'direct'; at: string; entry: Entry } | { kind: 'group'; at: string; group: ChatGroup }
+
+function ConversationList({
+  entries,
+  groups,
+  invitations,
+  activeId,
+  activeGroupId,
+  onOpen,
+  onOpenGroup,
+  onCreateGroup,
+  onNotice,
+}: {
+  entries: Entry[]
+  groups: ChatGroup[]
+  invitations: GroupInvitation[]
+  activeId: string | null
+  activeGroupId: string | null
+  onOpen: (id: string) => void
+  onOpenGroup: (id: string) => void
+  onCreateGroup: () => void
+  onNotice?: (text: string) => void
+}) {
+  const groupsState = useGroups()
+  const groupsUnread = groups.reduce((sum, group) => sum + group.unread, 0)
+  const [filter, setFilter] = useState<Filter>('all')
+  const [query, setQuery] = useState('')
+  const needle = fold(query.trim())
+  const matches = (name: string) => !needle || fold(name).includes(needle)
+
+  const rows: Row[] = []
+  {
+    const list = rows
+    if (filter !== 'groups') {
+      for (const entry of entries) {
+        if (entry.conversation?.last && matches(entry.friend.username)) list.push({ kind: 'direct', at: entry.conversation.last.createdAt, entry })
+      }
+    }
+    if (filter !== 'direct') {
+      for (const group of groups) if (matches(group.name)) list.push({ kind: 'group', at: group.lastActivityAt, group })
+    }
+    list.sort((a, b) => b.at.localeCompare(a.at))
+  }
+  const others = filter === 'groups' ? [] : entries.filter((entry) => !entry.conversation?.last && matches(entry.friend.username))
+
+  const directRow = ({ friend, status, conversation }: Entry) => {
     const last = conversation?.last
     const unread = conversation?.unread ?? 0
+    const active = friend.id === activeId && !activeGroupId
     return (
       <li key={friend.id}>
         <button
           type="button"
-          className={`chat-conv ${friend.id === activeId ? 'is-active' : ''} ${unread > 0 ? 'is-unread' : ''}`}
-          aria-current={friend.id === activeId ? 'true' : undefined}
+          className={`chat-conv ${active ? 'is-active' : ''} ${unread > 0 ? 'is-unread' : ''}`}
+          aria-current={active ? 'true' : undefined}
           onClick={() => onOpen(friend.id)}
         >
           <PlayerAvatar url={friend.avatarUrl} name={friend.username} status={status} />
@@ -83,16 +111,107 @@ function ConversationList({ entries, activeId, onOpen }: { entries: Entry[]; act
       </li>
     )
   }
+
+  const groupRow = (group: ChatGroup) => {
+    const active = group.id === activeGroupId
+    const last = group.last
+    return (
+      <li key={group.id}>
+        <button
+          type="button"
+          className={`chat-conv ${active ? 'is-active' : ''} ${group.unread > 0 ? 'is-unread' : ''}`}
+          aria-current={active ? 'true' : undefined}
+          onClick={() => onOpenGroup(group.id)}
+        >
+          <GroupAvatar id={group.id} name={group.name} url={groupImage(groupsState, group.avatarPath)} />
+          <span className="chat-conv__text">
+            <span className="chat-conv__top">
+              <strong>{group.name}</strong>
+              <time dateTime={group.lastActivityAt}>{shortWhen(group.lastActivityAt)}</time>
+            </span>
+            <span className="chat-conv__preview">
+              {last ? (
+                <>
+                  <span className="is-muted">{last.fromMe ? 'Vous' : (last.senderName ?? 'Joueur supprimé')} : </span>
+                  {last.body || (last.images > 1 ? `📷 ${last.images} images` : last.images === 1 ? '📷 Image' : '')}
+                </>
+              ) : (
+                <>
+                  <span className="chat-conv__kind">Groupe</span> {membersLabel(group.memberCount)}
+                  {group.myRole === 'admin' && group.pendingCount > 0 && ` · ${group.pendingCount} en attente`}
+                </>
+              )}
+            </span>
+          </span>
+          {group.unread > 0 && (
+            <span className="friends__badge" aria-label={`${group.unread} non lu${group.unread > 1 ? 's' : ''}`}>
+              {group.unread > 99 ? '99+' : group.unread}
+            </span>
+          )}
+        </button>
+      </li>
+    )
+  }
+
+  const empty = rows.length === 0 && others.length === 0
   return (
     <nav className="chat-list" aria-label="Conversations">
-      {started.length > 0 && <ul>{started.map(row)}</ul>}
+      <div className="chat-list__tools">
+        <div className="group-picker__search chat-list__search">
+          <SearchIcon />
+          <input
+            type="search"
+            className="group-picker__input"
+            placeholder="Rechercher une conversation"
+            aria-label="Rechercher une conversation"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </div>
+        <button type="button" className="chat-list__create" onClick={onCreateGroup} title="Créer un groupe" aria-label="Créer un groupe">
+          <PlusIcon />
+        </button>
+      </div>
+      <div className="chat-list__filters" role="tablist" aria-label="Type de conversation">
+        {FILTERS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={filter === item.id}
+            className={`chat-filter ${filter === item.id ? 'is-active' : ''}`}
+            onClick={() => setFilter(item.id)}
+          >
+            {item.label}
+            {item.id === 'groups' && invitations.length + groupsUnread > 0 && (
+              <span className="friends__badge">{invitations.length + groupsUnread > 99 ? '99+' : invitations.length + groupsUnread}</span>
+            )}
+          </button>
+        ))}
+      </div>
+
+      {filter !== 'direct' && !needle && <GroupInvitations invitations={invitations} onNotice={onNotice} />}
+
+      {rows.length > 0 && <ul>{rows.map((row) => (row.kind === 'direct' ? directRow(row.entry) : groupRow(row.group)))}</ul>}
       {others.length > 0 && (
         <>
           <h3 className="chat-list__title">Amis sans conversation</h3>
-          <ul>{others.map(row)}</ul>
+          <ul>{others.map(directRow)}</ul>
         </>
       )}
-      {entries.length === 0 && <p className="is-muted chat-list__empty">Ajoutez des amis pour leur écrire.</p>}
+      {empty &&
+        (needle ? (
+          <p className="is-muted chat-list__empty">Aucune conversation ne correspond à « {query.trim()} ».</p>
+        ) : filter === 'groups' ? (
+          <div className="chat-list__empty">
+            <p className="is-muted">Aucun groupe pour le moment.</p>
+            <Button variant="primary" onClick={onCreateGroup}>
+              Créer un groupe
+            </Button>
+          </div>
+        ) : (
+          <p className="is-muted chat-list__empty">Ajoutez des amis pour leur écrire.</p>
+        ))}
     </nav>
   )
 }
@@ -383,9 +502,11 @@ function ChatView({
 /* Section Messages                                                    */
 /* ------------------------------------------------------------------ */
 
-export function ChatPanel({ onOpenProfile }: { onOpenProfile?: (id: string) => void } = {}) {
+export function ChatPanel({ onOpenProfile, onNotice }: { onOpenProfile?: (id: string) => void; onNotice?: (text: string) => void } = {}) {
   const chat = useChat()
   const friends = useFriends()
+  const groups = useGroups()
+  const [creating, setCreating] = useState(false)
 
   // Conversations (les plus récentes d'abord), puis les amis sans message.
   const entries = useMemo<Entry[]>(() => {
@@ -404,17 +525,33 @@ export function ChatPanel({ onOpenProfile }: { onOpenProfile?: (id: string) => v
 
   const activeId = chat.activeId ?? null
   const active = entries.find((entry) => entry.friend.id === activeId)
+  const activeGroup = groups.activeId ? groups.groups.find((group) => group.id === groups.activeId) : undefined
 
-  // Première ouverture : la conversation la plus récente.
+  // Première ouverture : la conversation privée la plus récente (sauf groupe ouvert).
   useEffect(() => {
-    if (!chat.activeId && chat.loaded && entries[0]) chatActions.open(entries[0].friend.id)
-  }, [chat.activeId, chat.loaded, entries])
+    if (!chat.activeId && !groups.activeId && chat.loaded && entries[0]) chatActions.open(entries[0].friend.id)
+  }, [chat.activeId, groups.activeId, chat.loaded, entries])
 
   if (!friends.me) return null
   return (
     <div className="chat">
-      <ConversationList entries={entries} activeId={activeId} onOpen={(id) => chatActions.open(id)} />
-      {active ? (
+      <ConversationList
+        entries={entries}
+        groups={groups.groups}
+        invitations={groups.invitations}
+        activeId={activeId}
+        activeGroupId={activeGroup?.id ?? null}
+        onOpen={(id) => {
+          groupActions.open(null)
+          chatActions.open(id)
+        }}
+        onOpenGroup={(id) => groupActions.open(id)}
+        onCreateGroup={() => setCreating(true)}
+        onNotice={onNotice}
+      />
+      {activeGroup ? (
+        <GroupView key={activeGroup.id} group={activeGroup} onOpenProfile={onOpenProfile} onNotice={onNotice} />
+      ) : active ? (
         <ChatView
           key={active.friend.id}
           me={friends.me}
@@ -428,8 +565,10 @@ export function ChatPanel({ onOpenProfile }: { onOpenProfile?: (id: string) => v
         <section className="chat-view chat-view--empty">
           <p className="is-muted">{chat.loaded ? 'Choisissez une conversation, ou un ami à qui écrire.' : 'Chargement des conversations…'}</p>
           {chat.error && <p className="settings__note is-error">{chat.error}</p>}
+          {groups.error && <p className="settings__note is-error">{groups.error}</p>}
         </section>
       )}
+      {creating && <CreateGroupDialog onClose={() => setCreating(false)} onNotice={onNotice} />}
     </div>
   )
 }

@@ -138,6 +138,19 @@ export function PrivacyPanel({ onNotice }: { onNotice: (message: string) => void
             ]}
           />
         </SettingRow>
+        {settings.group_invites !== undefined && (
+          <SettingRow label="Invitations de groupe" description="Seuls vos amis peuvent vous inviter dans un groupe ; « Personne » retire aussi les invitations en attente.">
+            <Segmented<MessageAudience>
+              label="Invitations de groupe"
+              value={settings.group_invites}
+              onChange={(value) => void change({ group_invites: value })}
+              options={[
+                { value: 'friends', label: 'Amis' },
+                { value: 'nobody', label: 'Personne' },
+              ]}
+            />
+          </SettingRow>
+        )}
       </div>
 
       <h3 className="privacy__title">Joueurs bloqués</h3>

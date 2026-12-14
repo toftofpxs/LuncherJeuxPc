@@ -31,6 +31,7 @@ import { JoinControl } from './FriendActivity'
 import { useJoinContext } from '../../social/useJoinContext'
 import { activityText, joinOption } from '../../social/joinAdapters'
 import { chatActions, unreadTotal, useChat } from '../../hooks/useChat'
+import { groupActions, groupUnreadTotal, useGroups } from '../../hooks/useGroups'
 
 import { FRIENDS_SECTIONS, type FriendsSection } from '../../types/friends'
 
@@ -40,6 +41,8 @@ type Props = {
   onNotice: (message: string) => void
   /** Ouvre le profil d'un joueur. */
   onOpenProfile: (id: string) => void
+  /** Rouvre le guide de découverte du Social. */
+  onReplayGuide?: () => void
 }
 
 /** Ouverture d'un profil, pour les lignes de joueurs de la page. */
@@ -617,15 +620,21 @@ function AddFriend({ onNotice, version }: { onNotice: (m: string) => void; versi
 /* Page                                                                */
 /* ------------------------------------------------------------------ */
 
-export function FriendsPage({ section, onSectionChange, onNotice, onOpenProfile }: Props) {
+export function FriendsPage({ section, onSectionChange, onNotice, onOpenProfile, onReplayGuide }: Props) {
   const friends = useFriends()
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
   const incoming = friends.requests.filter((request) => request.direction === 'incoming').length
-  const unread = unreadTotal(useChat())
+  // Messages non lus et invitations de groupe en attente.
+  const groups = useGroups()
+  const unread = unreadTotal(useChat()) + groups.invitations.length + groupUnreadTotal(groups)
   // Messages lus seulement quand la section est affichée.
   useEffect(() => {
     chatActions.setViewing(section === 'messages')
-    return () => chatActions.setViewing(false)
+    groupActions.setViewing(section === 'messages')
+    return () => {
+      chatActions.setViewing(false)
+      groupActions.setViewing(false)
+    }
   }, [section])
   const online = friends.friends.filter((friend) => friend.status !== 'offline').length
   const signedIn = friends.userId !== null
@@ -662,7 +671,7 @@ export function FriendsPage({ section, onSectionChange, onNotice, onOpenProfile 
           <ActivityCard onNotice={onNotice} />
         </>
       )}
-      {section === 'messages' && <ChatPanel onOpenProfile={onOpenProfile} />}
+      {section === 'messages' && <ChatPanel onOpenProfile={onOpenProfile} onNotice={onNotice} />}
       {section === 'requests' && <RequestsList requests={friends.requests} onNotice={onNotice} />}
       {section === 'add' && <AddFriend onNotice={onNotice} version={friends.requests} />}
     </>
@@ -671,11 +680,19 @@ export function FriendsPage({ section, onSectionChange, onNotice, onOpenProfile 
   return (
     <OpenProfile.Provider value={onOpenProfile}>
       <div className="page perf friends">
-        <header className="perf__head">
-          <h1 className="page__title">Amis</h1>
+        <header className="perf__head friends__head">
+          <h1 className="page__title">
+            <span className="friends__universe">Social</span>
+            Amis
+          </h1>
           {signedIn && friends.me && (
             <span className="is-muted">
               {online} en ligne sur {friends.friends.length}
+            </span>
+          )}
+          {onReplayGuide && (
+            <span className="friends__guide">
+              <Button onClick={onReplayGuide}>Revoir le guide du Social</Button>
             </span>
           )}
         </header>

@@ -48,8 +48,8 @@ type Props = {
   onOpenUpdates: () => void
   onOpenClips: () => void
   onOpenPerformance: () => void
-  /** Rouvre le guide de bienvenue (Préférences générales). */
-  onReplayOnboarding: () => void
+  /** Rouvre un guide de découverte (Préférences générales). */
+  onReplayGuide: (guide: 'gaming' | 'social') => void
 }
 
 const UPDATE_INTERVALS: { value: Preferences['updateCheckHours']; label: string }[] = [
@@ -189,7 +189,7 @@ export function SettingsPage(props: Props) {
         )}
         {section === 'quickmenu' && <QuickMenuConfig onNotice={props.onNotice} />}
         {section === 'controller' && <ControllerSettings />}
-        {section === 'system' && <SystemSettings confirm={setConfirmation} onNotice={props.onNotice} onReplayOnboarding={props.onReplayOnboarding} />}
+        {section === 'system' && <SystemSettings confirm={setConfirmation} onNotice={props.onNotice} onReplayGuide={props.onReplayGuide} />}
         {section === 'hubupdate' && <HubUpdateSettings onNotice={props.onNotice} />}
         {section === 'privacy' && <PrivacySettings {...props} confirm={setConfirmation} />}
       </div>
@@ -355,11 +355,11 @@ function StartupSettings({ onNotice }: { onNotice: (message: string) => void }) 
 function SystemSettings({
   confirm,
   onNotice,
-  onReplayOnboarding,
+  onReplayGuide,
 }: {
   confirm: (c: Confirmation) => void
   onNotice: (message: string) => void
-  onReplayOnboarding: () => void
+  onReplayGuide: (guide: 'gaming' | 'social') => void
 }) {
   const [version, setVersion] = useState<string | null>(null)
   useEffect(() => {
@@ -377,14 +377,20 @@ function SystemSettings({
           <span className="setting__value">Français</span>
         </SettingRow>
       </Group>
-      <Group title="Guide de bienvenue">
+      <Group title="Guides de découverte">
         <SettingRow
           label="Revoir le guide de bienvenue"
-          description="La découverte de Gaming Hub en quelques étapes : bibliothèque, accueil, overlay, personnalisation."
+          description="L’espace Gaming en quelques étapes : bibliothèque, accueil, overlay, personnalisation."
         >
-          <Button variant="primary" onClick={onReplayOnboarding}>
+          <Button variant="primary" onClick={() => onReplayGuide('gaming')}>
             Revoir le guide
           </Button>
+        </SettingRow>
+        <SettingRow
+          label="Revoir le guide du Social"
+          description="L’espace Social : profil, amis, messages, présence et notifications. Démonstrations fictives, rien n’est envoyé."
+        >
+          <Button onClick={() => onReplayGuide('social')}>Revoir le guide</Button>
         </SettingRow>
       </Group>
       <Group title="Réinitialisation">

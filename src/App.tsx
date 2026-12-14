@@ -25,8 +25,11 @@ import { summarize, useUpdates, useUpdateScheduler } from './hooks/useUpdates'
 import { WelcomeIntro, type IntroPhase } from './components/WelcomeIntro'
 import { HubUpdatePrompt } from './components/HubUpdatePrompt'
 import { FpsAccessPrompt } from './components/perf/FpsAccessPrompt'
-import { Onboarding, type OnboardingControls } from './components/onboarding/Onboarding'
-import { onboardingService } from './services/onboardingService'
+import { GamingGuide } from './components/onboarding/Onboarding'
+import { SocialGuide } from './components/onboarding/SocialGuide'
+import type { GuideResult, OnboardingControls } from './components/onboarding/GuideShell'
+import { UniverseTransition } from './components/UniverseTransition'
+import { onboardingService, type Guide } from './services/onboardingService'
 import {
   BackIcon,
   BagIcon,
@@ -49,6 +52,7 @@ import { ComparePage } from './components/friends/ComparePage'
 import { FRIENDS_SECTIONS, PROFILE_SECTIONS, type FriendsSection, type ProfileSection } from './types/friends'
 import { useFriends } from './hooks/useFriends'
 import { chatActions, unreadTotal, useChat } from './hooks/useChat'
+import { groupActions, groupUnreadTotal, useGroups } from './hooks/useGroups'
 import { startSocialEvents } from './social/socialEvents'
 import { useFullscreen } from './hooks/useFullscreen'
 import { rumble, type HapticEvent } from './lib/haptics'
@@ -349,12 +353,16 @@ function App() {
     setView('friends')
   }, [])
   const friends = useFriends()
-  // Guide de bienvenue : ouvert à la première connexion d'un compte qui ne
-  // l'a jamais terminé (état enregistré sur le serveur), ou depuis les
-  // Paramètres (`replay` : rien n'est enregistré).
-  const [onboarding, setOnboarding] = useState<{ step: number; replay: boolean } | null>(null)
+  // Guides de découverte, aux états indépendants (enregistrés sur le
+  // serveur) : Gaming à la première connexion d'un compte, Social à sa
+  // première visite de l'espace Social. Rouverts depuis les Paramètres ou
+  // l'espace Social (`replay` : rien n'est enregistré).
+  const [onboarding, setOnboarding] = useState<{ guide: Guide; step: number; replay: boolean } | null>(null)
   const onboardingControls = useRef<OnboardingControls | null>(null)
-  const onboardingChecked = useRef<string | null>(null)
+  const gamingChecked = useRef<string | null>(null)
+  const socialChecked = useRef<string | null>(null)
+  // Compte dont l'état du guide Gaming est connu : le Social passe après.
+  const [gamingResolved, setGamingResolved] = useState<string | null>(null)
   const currentUser = useRef(friends.userId)
   useEffect(() => {
     currentUser.current = friends.userId
@@ -362,17 +370,28 @@ function App() {
   useEffect(() => {
     const userId = friends.userId
     // Après l'animation d'accueil, une seule vérification par compte et par lancement.
-    if (!userId || intro !== 'done' || onboardingChecked.current === userId) return
-    onboardingChecked.current = userId
-    void onboardingService.status(userId).then((state) => {
-      if (!state || state.completed || currentUser.current !== userId) return
-      setOnboarding((open) => open ?? { step: state.step, replay: false })
+    if (!userId || intro !== 'done' || gamingChecked.current === userId) return
+    gamingChecked.current = userId
+    void onboardingService.status('gaming', userId).then((state) => {
+      if (currentUser.current !== userId) return
+      if (state && !state.completed) setOnboarding((open) => open ?? { guide: 'gaming', step: state.step, replay: false })
+      setGamingResolved(userId)
     })
   }, [friends.userId, intro])
+  useEffect(() => {
+    const userId = friends.userId
+    // Première visite de l'espace Social, connecté, aucun guide ouvert.
+    if (!userId || view !== 'friends' || onboarding || gamingResolved !== userId || socialChecked.current === userId) return
+    socialChecked.current = userId
+    void onboardingService.status('social', userId).then((state) => {
+      if (!state || state.completed || currentUser.current !== userId) return
+      setOnboarding((open) => open ?? { guide: 'social', step: state.step, replay: false })
+    })
+  }, [friends.userId, view, onboarding, gamingResolved])
   const incomingRequests = useMemo(() => friends.requests.filter((request) => request.direction === 'incoming'), [friends.requests])
   // Connexions, jeux lancés, demandes reçues ou acceptées → notifications.
   useEffect(() => startSocialEvents(), [])
-  /** Ouvre la page Amis sur « messages/<id> », « requests » ou « friends ». */
+  /** Ouvre la page Amis sur « messages/<id> », « groups/<id> », « requests » ou « friends ». */
   const openSocialTarget = useCallback((target: string | null) => {
     if (target?.startsWith('profile/')) {
       setPlayerProfile({ id: target.slice('profile/'.length), section: 'overview' })
@@ -381,7 +400,11 @@ function App() {
     }
     setPlayerProfile(null)
     if (target?.startsWith('messages/')) {
+      groupActions.open(null)
       chatActions.open(target.slice('messages/'.length))
+      setFriendsSection('messages')
+    } else if (target?.startsWith('groups/')) {
+      groupActions.open(target.slice('groups/'.length))
       setFriendsSection('messages')
     } else if (target === 'requests' || target === 'add' || target === 'messages') {
       setFriendsSection(target)
@@ -391,7 +414,9 @@ function App() {
     setView('friends')
   }, [])
   const unreadMessages = unreadTotal(useChat())
-  const friendsBadge = incomingRequests.length + unreadMessages
+  const groupsState = useGroups()
+  const groupInvitations = groupsState.invitations.length + groupUnreadTotal(groupsState)
+  const friendsBadge = incomingRequests.length + unreadMessages + groupInvitations
   const openMods = useCallback((tool: ModToolId) => {
     setModsTool(tool)
     setView('mods')
@@ -1243,6 +1268,41 @@ function App() {
     scrollToTop()
   }
 
+  /** Réglages communs aux deux guides ; fin : état enregistré, puis bon espace. */
+  const guideHost = onboarding && {
+    startStep: onboarding.step,
+    motion: preferences.motion,
+    padKind,
+    showHints,
+    controlsRef: onboardingControls,
+    onStep: (step: number) => {
+      if (!onboarding.replay && friends.userId) void onboardingService.save(onboarding.guide, friends.userId, step, false)
+    },
+    onFinish: ({ skipped, step, action }: GuideResult) => {
+      if (!onboarding.replay && friends.userId) void onboardingService.save(onboarding.guide, friends.userId, step, true, skipped)
+      setOnboarding(null)
+      setMenu(null)
+      setNotificationsOpen(false)
+      setAchievementsFor(null)
+      if (onboarding.guide === 'social') {
+        // Guide passé : on reste où l'on était.
+        if (skipped) return
+        if (action === 'primary') {
+          // « Accéder au Social ».
+          setPlayerProfile(null)
+          setFriendsSection('friends')
+          setView('friends')
+          return
+        }
+        // « Retour à mon espace Gaming » : suite ci-dessous.
+      }
+      // Arrivée sur l'espace Gaming : l'accueil, jeu sélectionné.
+      setView('home')
+      scrollToTop()
+      requestAnimationFrame(focusActiveTile)
+    },
+  }
+
   const runMenuAction = (action: () => unknown) => {
     setMenu(null)
     void action()
@@ -1688,7 +1748,7 @@ function App() {
           onOpenUpdates={() => setView('updates')}
           onOpenClips={() => setView('clips')}
           onOpenPerformance={() => openPerformance({ section: 'live' })}
-          onReplayOnboarding={() => setOnboarding({ step: 0, replay: true })}
+          onReplayGuide={(guide) => setOnboarding({ guide, step: 0, replay: true })}
         />
       )}
       {view === 'clips' && (
@@ -1756,6 +1816,7 @@ function App() {
             onSectionChange={setFriendsSection}
             onNotice={library.showNotice}
             onOpenProfile={openPlayerProfile}
+            onReplayGuide={() => setOnboarding({ guide: 'social', step: 0, replay: true })}
           />
         ))}
       {view === 'updates' && (
@@ -1807,32 +1868,17 @@ function App() {
 
       {intro !== 'done' && <WelcomeIntro phase={intro} profile={profile} onSkip={skipIntro} />}
 
-      {onboarding && (
-        <Onboarding
+      {onboarding?.guide === 'gaming' && guideHost && (
+        <GamingGuide
           games={games}
           scanning={status !== 'ready'}
           profile={profile}
-          startStep={onboarding.step}
-          motion={preferences.motion}
-          padKind={padKind}
-          showHints={showHints}
-          controlsRef={onboardingControls}
-          onStep={(step) => {
-            if (!onboarding.replay && friends.userId) void onboardingService.save(friends.userId, step, false)
-          }}
-          onFinish={(skipped, step) => {
-            if (!onboarding.replay && friends.userId) void onboardingService.save(friends.userId, step, true, skipped)
-            setOnboarding(null)
-            // Arrivée sur la vraie interface : l'accueil, jeu sélectionné.
-            setMenu(null)
-            setNotificationsOpen(false)
-            setAchievementsFor(null)
-            setView('home')
-            scrollToTop()
-            requestAnimationFrame(focusActiveTile)
-          }}
+          {...guideHost}
         />
       )}
+      {onboarding?.guide === 'social' && guideHost && <SocialGuide {...guideHost} />}
+
+      <UniverseTransition view={view} enabled={!onboarding && preferences.motion !== 'off' && preferences.transitions} />
 
       {/* Nouvelle version au lancement : proposée une fois l'intro (et le guide) terminés. */}
       <HubUpdatePrompt enabled={isDesktop && intro === 'done' && !onboarding && preferences.hubUpdateCheck} />

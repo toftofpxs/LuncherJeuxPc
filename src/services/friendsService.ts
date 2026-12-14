@@ -140,6 +140,26 @@ const MESSAGES: Record<string, string> = {
   invalid_message: 'Message vide ou trop long (2000 caractères au plus).',
   too_fast: 'Vous envoyez trop de messages à la suite : patientez quelques secondes.',
   invalid_steam_id: 'Identifiant Steam invalide.',
+  // Groupes de discussion.
+  invalid_group_name: 'Nom de groupe invalide : 1 à 40 caractères.',
+  invalid_group_avatar: 'Image du groupe refusée.',
+  too_many_groups: 'Limite de groupes atteinte : 10 créations par jour et 100 groupes au plus.',
+  too_many_invitations: 'Trop d’invitations envoyées : réessayez dans une heure.',
+  group_full: 'Ce groupe est complet (50 membres et invitations en attente au plus).',
+  not_group_admin: 'Seuls les administrateurs du groupe peuvent faire cela.',
+  not_group_member: 'Vous ne faites plus partie de ce groupe.',
+  unknown_invitation: 'Cette invitation n’existe plus.',
+  unknown_member: 'Ce joueur ne fait plus partie du groupe.',
+  founder_protected: 'Le fondateur du groupe ne peut être ni retiré ni rétrogradé par un autre administrateur.',
+  last_admin: 'Le groupe doit garder au moins un administrateur : nommez-en un autre d’abord.',
+  invalid_role: 'Rôle inconnu.',
+  invalid_group_message: 'Message vide ou trop long (4000 caractères au plus).',
+  unknown_message: 'Ce message n’existe plus ou ne peut plus être modifié.',
+  invalid_attachment: 'Image refusée : fichier manquant, format ou taille non autorisés.',
+  too_many_attachments: '4 images au plus par message.',
+  too_many_images: 'Trop d’images envoyées : patientez une minute (20 par minute au plus).',
+  // Migration pas encore exécutée sur le projet Supabase.
+  'Could not find the function': 'Fonction pas encore disponible : le service en ligne du Hub doit être mis à jour.',
   'Invalid login credentials': 'E-mail ou mot de passe incorrect.',
   'Email not confirmed': 'Adresse e-mail pas encore confirmée : ouvrez le lien reçu par e-mail.',
   'User already registered': 'Un compte existe déjà avec cette adresse e-mail.',
@@ -187,7 +207,7 @@ const toPlayer = (row: ProfileRow): PlayerProfile => ({
 })
 
 /** Image choisie → carré de 256 px en WebP (léger, sans métadonnées). */
-async function squareAvatar(file: File): Promise<Blob> {
+export async function squareAvatar(file: File): Promise<Blob> {
   if (!file.type.startsWith('image/')) throw new Error('Choisissez une image (PNG, JPEG, WebP…).')
   const bitmap = await createImageBitmap(file)
   const side = Math.min(bitmap.width, bitmap.height)

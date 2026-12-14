@@ -16,7 +16,15 @@ service.
    détaillée, blocage, succès complets, sessions, vitrine), puis
    `20261218000000_email_tokens.sql` (e-mails de compte avec Resend), puis
    `20261219000000_email_tokens_fk.sql` (correctif), puis
-   `20261220000000_onboarding.sql` (guide de bienvenue : progression par compte).
+   `20261220000000_onboarding.sql` (guide de bienvenue : progression par compte), puis
+   `20261221000000_social_onboarding.sql` (guide du Social, état indépendant), puis
+   `20261222000000_groups.sql` (groupes de discussion : groupes, membres,
+   invitations, bucket privé `chat-media`), puis
+   `20261223000000_group_roles.sql` (membres et rôles, historique du groupe), puis
+   `20261224000000_group_messaging.sql` (messages de groupe en temps réel), puis
+   `20261225000000_group_images.sql` (images dans les messages de groupe).
+   Depuis la CLI liée au projet : `supabase db push --remote` (historique des
+   migrations tenu à jour).
 3. **Authentication › Sign In / Providers › Email** : laisser « Email »
    activé et **« Confirm email » activé** : un compte reste non vérifié (connexion
    refusée) tant que le lien reçu n'a pas été ouvert. Les e-mails sont envoyés

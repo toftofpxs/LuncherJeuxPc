@@ -3667,3 +3667,71 @@
   outline: 2px solid var(--select, var(--accent));
   outline-offset: 1px;
 }
+
+/* ================================================================== */
+/* Passage Gaming ↔ Social                                             */
+/* ================================================================== */
+
+.universe-flash {
+  --u-glow: #3d6bff;
+  position: absolute;
+  z-index: 30;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in srgb, var(--u-glow) 22%, transparent) 46%,
+    color-mix(in srgb, var(--u-glow) 34%, transparent) 50%,
+    color-mix(in srgb, var(--u-glow) 22%, transparent) 54%,
+    transparent 70%
+  );
+  background-size: 260% 100%;
+  animation: universe-sweep 0.95s var(--ease) both;
+}
+
+.universe-flash.is-social {
+  --u-glow: #9b5cff;
+}
+
+@keyframes universe-sweep {
+  from {
+    opacity: 1;
+    background-position: 100% 0;
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    background-position: 0% 0;
+  }
+}
+
+.universe-flash__label {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.6em;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: 0 0 1.6rem var(--u-glow);
+  animation: universe-label 0.95s var(--ease) both;
+}
+
+@keyframes universe-label {
+  0% {
+    opacity: 0;
+    letter-spacing: 1.1em;
+    filter: blur(calc(6px * var(--blur-scale, 1)));
+  }
+  40% {
+    opacity: 1;
+    letter-spacing: 0.6em;
+    filter: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}

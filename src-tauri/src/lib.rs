@@ -128,6 +128,7 @@ pub fn run() {
             customization::list_media,
             customization::read_image_bytes,
             customization::export_config,
+            customization::save_chat_image,
             customization::import_config,
             customization::quit_app,
             commands::get_hidden_games,
