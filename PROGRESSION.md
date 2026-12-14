@@ -731,3 +731,20 @@ Menu rapide inspiré du Quick Menu de la PS5, ouvert par la touche PS, la touche
 **À faire côté service** : exécuter `20261217000000_privacy.sql` dans le SQL Editor ; facultatif, déployer la fonction `steam-library`.
 
 **Non vérifié** : rendu dans l'app (compte connecté nécessaire), fonction `steam-library` contre la vraie Steam Web API.
+
+### Version 0.2.25 – E-mails de compte avec Resend : vérification, mot de passe oublié, changement d'adresse (14/12/2026)
+
+- **Vérification de l'adresse** : à l'inscription, un e-mail est envoyé avec Resend ; le compte reste non vérifié (connexion refusée par Supabase Auth) tant que le lien n'est pas ouvert. Dans le Hub : état « Vérifiez votre adresse e-mail » après l'inscription, « Adresse e-mail non vérifiée » à la connexion, bouton « Renvoyer l'e-mail » avec compte à rebours d'une minute.
+- **Mot de passe oublié ?** sur la page de connexion : lien valable 1 heure, utilisable une fois ; nouveau mot de passe choisi sur la page publique ; toutes les sessions fermées. Réponse identique que l'adresse ait un compte ou non.
+- **Changement d'adresse** (bouton « Adresse e-mail » de la carte du compte) : lien envoyé à la nouvelle adresse, changement appliqué seulement après confirmation ; « J'ai confirmé », « Renvoyer le lien ».
+- **Fonction Edge `auth-email`** (Send Email Hook de Supabase Auth, SDK officiel Resend 6.44) : signature du hook vérifiée, jetons de 32 octets aléatoires dont seule l'empreinte SHA-256 est stockée (migration `20261218000000_email_tokens.sql`), expiration, usage unique, anciens liens annulés, limites (1/min, 5/h par compte, 10/h par adresse), nouvelle tentative et annulation du lien si Resend échoue. Clé Resend et clé service_role uniquement côté serveur.
+- **Modèles d'e-mails** sombres et responsives aux couleurs du Hub (logo, bouton, lien en clair, pied de page), en HTML et texte, pour les trois usages.
+- **Page publique** `web/auth/` (GitHub Pages, workflow `pages.yml`) : confirmation, nouveau mot de passe, lien expiré, déjà utilisé, remplacé, invalide, adresse déjà prise, service indisponible. Jeton dans le fragment de l'URL, retiré de la barre d'adresse, CSP stricte.
+
+**Vérifié** : `npm run test:db` (170 + 70 cas : hook signé, jetons, expiration, usage unique, limites, échec d'envoi, réinitialisation, changement d'adresse, modèles), `tsc`, `oxlint`, build Vite, aucune clé dans le bundle ; page publique et e-mails rendus dans Edge (bureau et 375 px) contre la vraie logique de la fonction.
+
+**À faire côté service** : voir `supabase/README.md` › « E-mails de compte avec Resend » (domaine Resend, migration, déploiement, hook, secrets, GitHub Pages).
+
+**Non vérifié** : contre le vrai projet Supabase et le vrai Resend (clés et déploiement nécessaires), réception dans de vraies boîtes mail, rendu dans l'app.
+
+**Complément – envoi par Gmail sans nom de domaine** : la fonction `auth-email` envoie par SMTP Gmail (nodemailer 10.6.7, port 465 chiffré, mot de passe d'application) dès que `SMTP_USER` est défini, sinon par Resend. Erreurs d'identifiants traitées comme définitives, coupures et limites temporaires réessayées. Vérifié : 80 cas (`npm run test:auth-email`), envoi nodemailer réel contre un serveur SMTP local chiffré (message, authentification, mauvais mot de passe → EAUTH 535). Non vérifié : depuis Supabase vers le vrai Gmail.

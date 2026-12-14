@@ -2,10 +2,13 @@ import { createContext, useContext, useEffect, useState, type FormEvent, type Re
 import { friendsActions, useFriends } from '../../hooks/useFriends'
 import {
   accountService,
+  EMAIL_COOLDOWN_S,
+  EMAIL_LINK_VALIDITY,
   formatHubId,
   friendlyError,
   friendsService,
   STATUS_TEXT,
+  UnverifiedEmailError,
   USERNAME_RULE,
   type ChosenStatus,
   type FriendEntry,
@@ -15,6 +18,8 @@ import {
   type SearchResult,
 } from '../../services/friendsService'
 import { ConfirmDialog, type Confirmation } from '../ConfirmDialog'
+import { useCooldown } from '../../hooks/useCooldown'
+import { AccountEmail } from './AccountEmail'
 import { Button, Segmented } from '../Controls'
 import '../perf/perf.css'
 import './friends.css'
@@ -125,13 +130,69 @@ function useRunner(onNotice: (m: string) => void) {
 /* Connexion et inscription                                            */
 /* ------------------------------------------------------------------ */
 
+type AuthMode = 'signin' | 'signup' | 'forgot'
+type AuthMessage = { text: string; error: boolean }
+
+/** Inscription faite ou connexion refusée : adresse à vérifier, renvoi possible. */
+function VerifyEmailState({ email, justSent, onBack }: { email: string; justSent: boolean; onBack: () => void }) {
+  const [cooldown, startCooldown] = useCooldown(justSent ? EMAIL_COOLDOWN_S : 0)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<AuthMessage | null>(null)
+
+  const resend = async () => {
+    setBusy(true)
+    setMessage(null)
+    try {
+      await accountService.resendVerification(email)
+      setMessage({ text: `Nouvel e-mail envoyé à ${email}. Seul le dernier lien reçu fonctionne.`, error: false })
+      startCooldown(EMAIL_COOLDOWN_S)
+    } catch (error) {
+      setMessage({ text: friendlyError(error), error: true })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="perf-card friends-auth">
+      <div>
+        <h2 className="center__title">{justSent ? 'Vérifiez votre adresse e-mail' : 'Adresse e-mail non vérifiée'}</h2>
+        <p className="is-muted">
+          {justSent
+            ? `Un e-mail de vérification a été envoyé à ${email}. Ouvrez le lien qu’il contient (valable ${EMAIL_LINK_VALIDITY.verify}) pour activer votre compte, puis connectez-vous ici.`
+            : `Le compte ${email} n’est pas encore activé : ouvrez le lien de vérification reçu par e-mail, puis connectez-vous. Rien reçu ? Pensez aux courriers indésirables, ou demandez un nouvel e-mail.`}
+        </p>
+      </div>
+      {message && <p className={`settings__note ${message.error ? 'is-error' : ''}`}>{message.text}</p>}
+      <div className="friends-auth__actions">
+        <Button variant="primary" onClick={onBack}>
+          J’ai vérifié, me connecter
+        </Button>
+        <Button onClick={() => void resend()} disabled={busy || cooldown > 0}>
+          {busy ? 'Envoi…' : cooldown > 0 ? `Renvoyer l’e-mail (${cooldown} s)` : 'Renvoyer l’e-mail'}
+        </Button>
+      </div>
+    </section>
+  )
+}
+
 function AuthPanel({ onNotice }: { onNotice: (m: string) => void }) {
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin')
+  const [mode, setMode] = useState<AuthMode>('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [username, setUsername] = useState('')
   const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null)
+  const [message, setMessage] = useState<AuthMessage | null>(null)
+  // Adresse à vérifier : après l'inscription (`sent`) ou une connexion refusée.
+  const [verify, setVerify] = useState<{ email: string; sent: boolean } | null>(null)
+  const [resetSentTo, setResetSentTo] = useState<string | null>(null)
+  const [resetCooldown, startResetCooldown] = useCooldown()
+
+  const switchMode = (next: AuthMode) => {
+    setMode(next)
+    setMessage(null)
+    setResetSentTo(null)
+  }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -141,31 +202,50 @@ function AuthPanel({ onNotice }: { onNotice: (m: string) => void }) {
       if (mode === 'signin') {
         await accountService.signIn(email.trim(), password)
         onNotice('Connecté au Gaming Hub.')
-      } else {
+      } else if (mode === 'signup') {
         const open = await accountService.signUp(email.trim(), password, username.trim())
         if (open) onNotice(`Compte ${username.trim()} créé.`)
         else {
-          setMode('signin')
           setPassword('')
-          setMessage({ text: 'Compte créé. Ouvrez le lien de confirmation reçu par e-mail, puis connectez-vous.', error: false })
+          setVerify({ email: email.trim(), sent: true })
         }
+      } else {
+        await accountService.requestPasswordReset(email.trim())
+        setResetSentTo(email.trim())
+        startResetCooldown(EMAIL_COOLDOWN_S)
       }
     } catch (error) {
-      setMessage({ text: friendlyError(error), error: true })
+      if (error instanceof UnverifiedEmailError) setVerify({ email: email.trim(), sent: false })
+      else setMessage({ text: friendlyError(error), error: true })
     } finally {
       setBusy(false)
     }
   }
 
+  if (verify) {
+    return (
+      <VerifyEmailState
+        email={verify.email}
+        justSent={verify.sent}
+        onBack={() => {
+          setVerify(null)
+          switchMode('signin')
+        }}
+      />
+    )
+  }
+
   const usernameInvalid = mode === 'signup' && username.length > 0 && !USERNAME_RULE.test(username.trim())
+  const title = mode === 'signin' ? 'Se connecter' : mode === 'signup' ? 'Créer un compte Gaming Hub' : 'Mot de passe oublié'
 
   return (
     <section className="perf-card friends-auth">
       <div>
-        <h2 className="center__title">{mode === 'signin' ? 'Se connecter' : 'Créer un compte Gaming Hub'}</h2>
+        <h2 className="center__title">{title}</h2>
         <p className="is-muted">
-          Un compte permet de retrouver d’autres joueurs, de les ajouter en amis et de voir s’ils sont en ligne. Le mot de
-          passe est vérifié par le service en ligne et n’est jamais enregistré sur ce PC.
+          {mode === 'forgot'
+            ? `Indiquez l’adresse e-mail de votre compte : vous recevrez un lien (valable ${EMAIL_LINK_VALIDITY.reset}, utilisable une seule fois) pour choisir un nouveau mot de passe.`
+            : 'Un compte permet de retrouver d’autres joueurs, de les ajouter en amis et de voir s’ils sont en ligne. Le mot de passe est vérifié par le service en ligne et n’est jamais enregistré sur ce PC.'}
         </p>
       </div>
       <form className="friends-auth__form" onSubmit={(event) => void submit(event)}>
@@ -190,32 +270,46 @@ function AuthPanel({ onNotice }: { onNotice: (m: string) => void }) {
           <span>Adresse e-mail</span>
           <input className="field" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
         </label>
-        <label className="friends-auth__field">
-          <span>Mot de passe</span>
-          <input
-            className="field"
-            type="password"
-            autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-            minLength={mode === 'signup' ? 8 : undefined}
-            required
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-          />
-          {mode === 'signup' && <small className="is-muted">8 caractères au moins.</small>}
-        </label>
+        {mode !== 'forgot' && (
+          <label className="friends-auth__field">
+            <span>Mot de passe</span>
+            <input
+              className="field"
+              type="password"
+              autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+              minLength={mode === 'signup' ? 8 : undefined}
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+            {mode === 'signup' && <small className="is-muted">8 caractères au moins.</small>}
+          </label>
+        )}
+        {resetSentTo && (
+          <p className="settings__note">
+            Si un compte Gaming Hub utilise {resetSentTo}, un e-mail de réinitialisation vient de lui être envoyé. Ouvrez le lien
+            qu’il contient pour choisir un nouveau mot de passe ; toutes vos sessions seront alors fermées.
+          </p>
+        )}
         {message && <p className={`settings__note ${message.error ? 'is-error' : ''}`}>{message.text}</p>}
         <div className="friends-auth__actions">
-          <button type="submit" className="button button--primary" disabled={busy || usernameInvalid}>
-            {busy ? 'Patientez…' : mode === 'signin' ? 'Se connecter' : 'Créer le compte'}
+          <button type="submit" className="button button--primary" disabled={busy || usernameInvalid || (mode === 'forgot' && resetCooldown > 0)}>
+            {busy
+              ? 'Patientez…'
+              : mode === 'signin'
+                ? 'Se connecter'
+                : mode === 'signup'
+                  ? 'Créer le compte'
+                  : resetCooldown > 0
+                    ? `Renvoyer le lien (${resetCooldown} s)`
+                    : resetSentTo
+                      ? 'Renvoyer le lien'
+                      : 'Envoyer le lien'}
           </button>
-          <Button
-            onClick={() => {
-              setMode(mode === 'signin' ? 'signup' : 'signin')
-              setMessage(null)
-            }}
-          >
-            {mode === 'signin' ? 'Créer un compte' : 'J’ai déjà un compte'}
+          <Button onClick={() => switchMode(mode === 'signin' ? 'signup' : 'signin')}>
+            {mode === 'signin' ? 'Créer un compte' : mode === 'signup' ? 'J’ai déjà un compte' : 'Retour à la connexion'}
           </Button>
+          {mode === 'signin' && <Button onClick={() => switchMode('forgot')}>Mot de passe oublié ?</Button>}
         </div>
       </form>
     </section>
@@ -229,9 +323,10 @@ function AuthPanel({ onNotice }: { onNotice: (m: string) => void }) {
 const CHOSEN: ChosenStatus[] = ['online', 'away', 'busy', 'invisible']
 
 function MyCard({ me, onNotice }: { me: MyProfile; onNotice: (m: string) => void }) {
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState<'profile' | 'email' | null>(null)
   const openProfile = useContext(OpenProfile)
-  if (editing) return <ProfileEditor me={me} onClose={() => setEditing(false)} onNotice={onNotice} />
+  if (editing === 'profile') return <ProfileEditor me={me} onClose={() => setEditing(null)} onNotice={onNotice} />
+  if (editing === 'email') return <AccountEmail onClose={() => setEditing(null)} onNotice={onNotice} />
   return (
     <section className="perf-card friends-me">
       <PlayerAvatar url={me.avatarUrl} name={me.username} status={me.status} size="large" />
@@ -259,7 +354,8 @@ function MyCard({ me, onNotice }: { me: MyProfile; onNotice: (m: string) => void
             Voir mon profil
           </Button>
         )}
-        <Button onClick={() => setEditing(true)}>Modifier le profil</Button>
+        <Button onClick={() => setEditing('profile')}>Modifier le profil</Button>
+        <Button onClick={() => setEditing('email')}>Adresse e-mail</Button>
         <Button onClick={() => void friendsActions.signOut().then(() => onNotice('Déconnecté.'), (error) => onNotice(friendlyError(error)))}>
           Se déconnecter
         </Button>

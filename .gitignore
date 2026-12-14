@@ -29,3 +29,8 @@ src-tauri/gen
 
 # Clés de signature des mises à jour : jamais dans le dépôt
 *.key
+
+# Secrets des fonctions Edge (Resend, hook) : jamais dans le dépôt
+.env
+supabase/functions/.env
+supabase/.temp
