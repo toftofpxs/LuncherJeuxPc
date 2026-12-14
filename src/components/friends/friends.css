@@ -663,3 +663,25 @@
   outline: 0.14rem solid var(--select, var(--accent));
   outline-offset: 0.15rem;
 }
+
+/* Espace Social : nom de l'univers au-dessus du titre, accès au guide. */
+.friends__head .page__title {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.friends__universe {
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--pill, 99rem);
+  background: color-mix(in srgb, #9b5cff 24%, transparent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, #9b5cff 70%, var(--fg));
+}
+
+.friends__guide {
+  margin-left: auto;
+}

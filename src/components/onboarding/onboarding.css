@@ -669,18 +669,14 @@
   justify-self: end;
 }
 
-/* Écrans d'ouverture et d'arrivée : une seule action, au centre. */
-.onb.is-hero .onb__nav {
-  grid-template-columns: 1fr;
-  justify-items: center;
+/* Écrans d'ouverture et d'arrivée : actions au centre. */
+.onb__nav.is-centered {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
 }
 
-.onb.is-hero .onb__nav > :not(.onb-button--primary) {
-  display: none;
-}
-
-.onb.is-hero .onb__nav > .onb-button--primary {
-  justify-self: center;
+.onb__nav.is-centered > .onb-button {
   min-width: 17rem;
   height: 3.6rem;
   font-size: 1.15rem;

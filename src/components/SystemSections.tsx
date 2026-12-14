@@ -468,6 +468,7 @@ const SOCIAL_TOGGLES: { key: keyof Preferences; label: string; description: stri
   { key: 'notifyMessages', label: 'Messages privés', description: 'Nouveau message d’un ami, hors de la conversation ouverte.' },
   { key: 'notifyFriendRequests', label: 'Demandes d’amis reçues', description: 'Un joueur vous envoie une demande d’ami.' },
   { key: 'notifyRequestAccepted', label: 'Demandes acceptées', description: 'Un joueur accepte votre demande d’ami.' },
+  { key: 'notifyGroups', label: 'Groupes', description: 'Un ami vous invite dans un groupe, ou rejoint un groupe où vous l’avez invité.' },
 ]
 
 export function NotificationSettings({

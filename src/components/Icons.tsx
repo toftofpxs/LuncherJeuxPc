@@ -215,3 +215,24 @@ export const SendIcon = () => (
     <path d="M12 13.5 20 4" />
   </svg>
 )
+
+export const PlusIcon = () => (
+  <svg {...base}>
+    <path d="M12 5v14M5 12h14" />
+  </svg>
+)
+
+export const InfoIcon = () => (
+  <svg {...base}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 11v5.5M12 7.6v.1" />
+  </svg>
+)
+
+export const ImageIcon = () => (
+  <svg {...base}>
+    <rect x="3.5" y="5" width="17" height="14" rx="2.5" />
+    <circle cx="9" cy="10" r="1.6" />
+    <path d="m4.5 17.5 5-4.5 3.5 3 2.5-2 4 3.5" />
+  </svg>
+)

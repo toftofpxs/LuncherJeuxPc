@@ -142,6 +142,8 @@ export type PrivacySettings = {
   current_game: Audience
   friend_requests: RequestAudience
   messages: MessageAudience
+  /** Absent avant la migration des groupes. */
+  group_invites?: MessageAudience
 }
 
 export type BlockedPlayer = { id: string; username: string; hubId: string; blockedAt: string }

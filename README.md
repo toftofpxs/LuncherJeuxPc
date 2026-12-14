@@ -55,3 +55,16 @@ npm run app:build   # installeur local (src-tauri/target/release/bundle/nsis)
 Le workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) compile alors l’installeur et publie la release. Les Hubs installés la proposent ensuite en mise à jour. Un push qui ne change pas la version ne publie rien.
 
 Pour signer les mises à jour, le dépôt a besoin du secret `TAURI_SIGNING_PRIVATE_KEY` (Settings › Secrets and variables › Actions). Il contient la clé privée dont la clé publique figure dans `tauri.conf.json` (`plugins.updater.pubkey`). Ne publiez jamais cette clé privée.
+
+## Site de présentation
+
+Le site public est dans [`web/`](web/) : HTML, CSS et JS sans framework ni étape de build. Il est publié tel quel sur GitHub Pages par [`.github/workflows/pages.yml`](.github/workflows/pages.yml) à chaque push sur `main` qui touche `web/`. Modifier le site ne change pas la version de l'application.
+
+- `web/index.html` : contenu de la page (textes en français, une section par ancre).
+- `web/assets/css/site.css`, `web/assets/js/site.js` : styles et comportements (version de la dernière release lue sur l'API GitHub, avec repli « Dernière version »).
+- `web/assets/covers/` : jaquettes **fictives** du mur d'accueil. N'y mettez jamais de visuel de jeu réel.
+- `web/assets/screens/` : captures de l'application à fournir, voir [`LISEZMOI.md`](web/assets/screens/LISEZMOI.md).
+- `web/assets/og/og-image.png` : image de partage (1200 × 630).
+- `web/auth/` et `web/logo.png` : pages des liens de compte et logo des e-mails, à ne pas déplacer.
+
+Pour le voir en local : `npx serve web`, puis ouvrez l'adresse indiquée.

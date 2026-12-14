@@ -8,5 +8,9 @@
     Correction : …
   Ce commentaire n'est pas publié.
 -->
-Nouvelle fonctionnalité : un accueil tout neuf pour faire vos premiers pas dans Gaming Hub.
-Amélioration : de quoi redécouvrir le Hub à tout moment depuis les paramètres.
+Nouvelle fonctionnalité : partez à la découverte de votre espace Social.
+Amélioration : passer d’un univers à l’autre est plus agréable.
+Nouvelle fonctionnalité : réunissez vos amis au même endroit.
+Amélioration : chaque équipe s’organise à sa façon.
+Nouvelle fonctionnalité : la conversation ne s’arrête plus à deux.
+Nouvelle fonctionnalité : une image vaut parfois mieux qu’un long message.

@@ -79,6 +79,8 @@ export type Preferences = {
   notifyMessages: boolean
   notifyFriendRequests: boolean
   notifyRequestAccepted: boolean
+  /** Invitations de groupe et arrivées dans mes groupes. */
+  notifyGroups: boolean
   /** Jeu en cours partagé avec les amis. */
   shareActivity: boolean
   /** Bannière à l'arrivée d'une notification. */
@@ -247,6 +249,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   notifyMessages: true,
   notifyFriendRequests: true,
   notifyRequestAccepted: true,
+  notifyGroups: true,
   shareActivity: true,
   perfAuto: true,
   fpsAccessPrompt: true,

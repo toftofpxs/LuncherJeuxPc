@@ -11,7 +11,7 @@ import type { Preferences } from '../settings/types'
 import { systemService } from '../services/libraryService'
 import { isQuickMenuWindow } from '../services/quickMenuService'
 
-export type SocialCategory = 'online' | 'offline' | 'game' | 'message' | 'request' | 'accepted'
+export type SocialCategory = 'online' | 'offline' | 'game' | 'message' | 'request' | 'accepted' | 'group'
 
 export const CATEGORY_PREFERENCE: Record<SocialCategory, keyof Preferences> = {
   online: 'notifyFriendOnline',
@@ -20,12 +20,13 @@ export const CATEGORY_PREFERENCE: Record<SocialCategory, keyof Preferences> = {
   message: 'notifyMessages',
   request: 'notifyFriendRequests',
   accepted: 'notifyRequestAccepted',
+  group: 'notifyGroups',
 }
 
 export type SocialEvent = {
   title: string
   body?: string | null
-  /** Écran à ouvrir : « messages/<id> », « requests », « friends ». */
+  /** Écran à ouvrir : « messages/<id> », « groups/<id> », « requests », « friends ». */
   target: string
   /** Une seule notification par clé. */
   dedupe: string

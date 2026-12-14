@@ -787,3 +787,96 @@ Menu rapide inspiré du Quick Menu de la PS5, ouvert par la touche PS, la touche
 **Vérifié** : `tsc`, `oxlint`, build Vite, `npm run test:db` (9 nouveaux tests du guide), parcours complet dans le navigateur (mode démo, 1600×900 et 1100×1000 : rendu, clavier, fin du guide).
 
 **Non vérifié** : migration pas encore appliquée sur Supabase ; ouverture automatique avec un vrai nouveau compte ; manette physique.
+
+### Version 0.2.29 – Guide de découverte du Social, univers Gaming / Social (14/12/2026)
+
+- **Guide Social en 7 étapes** (`src/components/onboarding/SocialGuide.tsx`, `SocialDemos.tsx`, `social.css`) : bienvenue (« Le gaming, c'est aussi le partage. »), profil, amis, messages, présence, notifications, « Vous êtes maintenant connecté à votre communauté » avec « Accéder au Social » et « Retour à mon espace Gaming ». Fond : constellation de joueurs reliés et de bulles de discussion.
+- **Démonstrations fictives et isolées** (aucun appel au service, aucune donnée du compte) : profil fictif dont on change la couleur et que l'on voit « comme vous / un ami / un autre joueur » ; recherche qui se tape toute seule, « Ajouter », demande reçue à accepter ou refuser ; conversation avec réponses rapides, indicateur « écrit… » et réponse ; statut (En ligne, Absent, Occupé, Invisible) et jeu en cours vus côté ami ; notifications qui arrivent, cloche et compteur.
+- **Coque commune des guides** (`GuideShell.tsx`) : le guide Gaming l'utilise aussi (même rendu). Les champs de démonstration gardent ←/→ et Entrée ; Échap en sort.
+- **États indépendants** : colonnes `social_*` dans `onboarding` (migration `20261221000000_social_onboarding.sql`, RPC `my_social_onboarding` / `save_social_onboarding`), service `onboardingService.status/save('gaming' | 'social', …)`. Terminer l'un ne termine jamais l'autre.
+- **Déclenchement** : première visite de l'espace Social avec un compte connecté, une fois l'état du guide Gaming connu et aucun guide ouvert (à la toute première connexion, le guide Gaming passe d'abord). Jamais relancé ensuite. « Passer le guide » laisse là où l'on était.
+- **Revoir le guide** : bouton dans l'en-tête de l'espace Social, et Paramètres › Préférences générales › Guides de découverte (Gaming et Social).
+- **Univers Gaming / Social** : la page Amis porte l'étiquette « Social » ; passer de l'accueil au Social (et retour) fait traverser l'écran par un voile lumineux portant le nom de l'univers (`UniverseTransition`, désactivé si les animations ou transitions sont coupées). Aucun état n'est perdu.
+
+**Vérifié** : `tsc`, `oxlint`, build Vite, `npm run test:db` (7 nouveaux tests : états indépendants), parcours complet des deux guides dans le navigateur (mode démo).
+
+**Non vérifié** : ouverture automatique avec un vrai compte ; manette physique. (Migration appliquée sur Supabase le 14/12/2026, avec celle de la 0.2.30.)
+
+### Version 0.2.30 – Groupes de discussion, phase 1 : groupes, membres et invitations (14/12/2026)
+
+Première étape de la messagerie de groupe (9 phases prévues). Les messages privés restent sur leur système actuel ; les groupes reposent sur un modèle « conversation » commun qui pourra les accueillir plus tard.
+
+- **Migration `20261222000000_groups.sql`** : tables `conversations` (`kind = 'group'`, nom, image, dernière activité), `conversation_members` (rôle `admin` / `member`), `group_invitations` (en attente, acceptée, refusée, annulée ; historique gardé). Lecture par RLS (membres seulement), écritures uniquement par RPC : `create_group`, `invite_to_group`, `cancel_group_invitation`, `respond_group_invitation`, `update_group`, `leave_group`, `delete_group`, `my_groups`, `group_members`, `group_pending_invitations`, `my_group_invitations`.
+- **Invitations à accepter** : seuls des amis non bloqués peuvent être invités ; nouveau réglage de confidentialité « Invitations de groupe » (Amis / Personne, qui retire aussi les invitations en attente) ; un blocage annule les invitations entre les deux joueurs.
+- **Protections côté serveur** : nom de 1 à 40 caractères (espaces nettoyés, sans caractères de contrôle) ; 50 membres et invitations en attente au plus ; 60 invitations par heure ; 24 h d'attente après un refus ; 30 invitations en attente au plus par joueur ; 10 groupes créés par jour et 100 groupes au plus par joueur.
+- **Rôles** : le créateur est administrateur (renommer, changer l'image, inviter, annuler une invitation, supprimer le groupe). Si le dernier administrateur part, le membre le plus ancien le devient ; si le dernier membre part, le groupe est supprimé.
+- **Image du groupe** : bucket privé `chat-media` (5 Mio, PNG / JPEG / WebP / GIF, pas de SVG), dossier `<groupe>/group/`, écriture par les administrateurs, lecture par les membres et les invités, liens signés d'une heure mis en cache. L'image est réduite à 256 px en WebP dans le launcher (métadonnées retirées).
+- **Temps réel** : groupes, membres et invitations publiés par Realtime (filtrés par RLS) ; chaque événement déclenche une relecture, relancée aussi à la reconnexion.
+- **Interface (Social › Messages)** : recherche de conversation, filtres Tous / Privés / Groupes, bouton « Créer un groupe », invitations reçues (Rejoindre / Refuser), groupes triés par activité avec les conversations privées. Fenêtre de création : nom, image avec aperçu, choix multiple d'amis avec recherche (sans accents) et puces. Vue du groupe : en-tête (image, nom, membres, invitations en attente), accueil du groupe, panneau d'informations repliable (membres et administrateurs, invitations en attente, modifier, inviter, quitter, supprimer avec confirmation).
+- **Notifications** : nouvelle catégorie « Groupes » (invitation reçue, ami qui rejoint un groupe où vous l'avez invité), cible `groups/<id>` ; les invitations comptent dans le badge Messages et celui du Social.
+- **Fichiers** : `src/services/groupService.ts`, `src/hooks/useGroups.ts`, `src/components/friends/groups/` (`GroupAvatar`, `GroupDialogs`, `GroupView`, `groupFormat`, `groups.css`), `ChatPanel.tsx`.
+
+**Vérifié** : `tsc`, `oxlint` (aucun avertissement), build Vite, `npm run test:db` (48 nouveaux tests : création, nettoyage du nom, non-amis et invitations fermées écartés, RLS, rôles, refus et délai, annulation, blocage, réglage de confidentialité, départs et promotion, suppression en cascade, limites, droits sur les médias).
+
+**Appliqué sur Supabase (14/12/2026)** : migrations 0221 (guide Social) et 0222 (groupes), en une seule transaction ; vérifié ensuite : fonctions, RLS, publication Realtime, bucket privé `chat-media` (5 Mio) et ses 3 règles, réglage `group_invites`.
+
+**Non vérifié** : parcours dans l'application avec de vrais comptes (création, invitation, temps réel, envoi de l'image du groupe).
+
+### Version 0.2.31 – Groupes de discussion, phase 2 : membres, rôles et historique (14/12/2026)
+
+- **Migration `20261223000000_group_roles.sql`** : table `chat_messages` (messages de groupe : `text` ou `system`, 4000 caractères au plus, horodatage `clock_timestamp()` pour garder l'ordre des événements d'une même opération, index de pagination). Lecture par RLS (membres actuels seulement, historique complet), aucune écriture directe ; publiée en Realtime (RLS vérifiée à chaque événement : un membre retiré ne reçoit plus rien). Pour l'instant, seuls des messages système y sont écrits ; l'envoi de texte vient avec la phase 3.
+- **Historique du groupe** (journal interne `log_group_event`, inaccessible aux clients) : création, arrivée (« invité par »), départ, retrait, nomination ou retrait d'administrateur (y compris la promotion automatique), nouveau nom, image changée ou retirée. `create_group`, `respond_group_invitation`, `update_group` et `leave_group` l'alimentent ; `group_messages` le lit par pages, avec les pseudos du moment (« Joueur supprimé » sinon).
+- **Rôles** : `remove_member` et `set_member_role` (administrateurs). Le fondateur, tant qu'il est administrateur, ne peut être ni retiré ni rétrogradé par un autre ; il reste toujours au moins un administrateur ; on peut renoncer à son propre rôle s'il reste un autre administrateur ; retirer un membre annule ses invitations en attente.
+- **Interface** : au centre de la vue du groupe, le fil des événements (accueil du groupe au début de l'historique, séparateurs par jour, icône par type d'événement, pages plus anciennes au défilement, `content-visibility` pour les longs historiques) et un encart indiquant que la discussion arrive. Panneau Membres : badge « Fondateur », menu « … » par membre (Nommer administrateur, Retirer le rôle d'administrateur, Retirer du groupe avec confirmation, Ne plus être administrateur).
+- **Notifications « Groupes »** : vous avez été retiré d'un groupe (ou il a été supprimé), vous êtes nommé administrateur. Rien n'est signalé quand c'est vous qui partez ou supprimez.
+- **Code partagé** : dates de la messagerie dans `src/components/friends/chatDates.ts` (conversations privées et groupes) ; fil du groupe dans `groups/GroupFeed.tsx`.
+
+**Vérifié** : `tsc`, `oxlint` (aucun avertissement), build Vite, `npm run test:db` (24 nouveaux tests : historique ordonné et pseudos, lecture et écriture interdites aux non-membres, journal interne inaccessible, rôles et protections du fondateur et du dernier administrateur, retrait puis accès coupé, nom et image, départ avec promotion automatique, pagination sans trou ni doublon).
+
+**Appliqué sur Supabase (14/12/2026)** par `supabase db push` (historique des migrations réparé : les dix précédentes marquées appliquées).
+
+**Non vérifié** : parcours dans l'application avec de vrais comptes.
+
+### Version 0.2.32 – Groupes de discussion, phase 3 : messagerie en temps réel (14/12/2026)
+
+- **Migration `20261224000000_group_messaging.sql`** :
+  - `send_group_message` (membres ; texte nettoyé, 1 à 4000 caractères ; idempotent par `client_id` ; 15 messages / 10 s au plus ; ses propres messages comptent comme lus) ;
+  - `edit_group_message` et `delete_group_message` (ses propres messages texte seulement ; suppression « douce » : le texte est effacé en base, la place reste avec « Message supprimé ») ;
+  - `mark_group_read` et colonne `conversation_members.last_read_at` ; `my_groups` renvoie maintenant les non lus (messages texte des autres, plafonnés à 100) et le dernier message (aperçu) ; `group_messages` renvoie aussi `edited_at` / `deleted_at` ;
+  - ordre garanti : `next_message_time` donne à chaque message une heure strictement postérieure au précédent du groupe (événements d'une même opération, horloge peu précise) ;
+  - temps réel : modifications et suppressions publiées (`replica identity full`), RLS vérifiée à chaque événement ; indicateur de saisie sur un canal privé `group-typing:<groupe>` réservé aux membres, rien n'est enregistré.
+- **Launcher** :
+  - un seul abonnement aux messages de tous mes groupes : un message reçu s'ajoute sans requête (auteur pris dans la liste des membres), met à jour l'aperçu, l'ordre des conversations et le compteur de non lus ;
+  - envoi affiché aussitôt (« Envoi… » puis « Envoyé »), échec avec « Réessayer » / « Supprimer », nouvel essai automatique à la reconnexion sans doublon ; modification et suppression affichées aussitôt et annulées si le serveur refuse ;
+  - fil : messages regroupés par auteur (moins de 7 min), avatar cliquable vers le profil, séparateurs de jour, séparateur « Nouveaux messages » et ouverture au premier non lu, messages système intercalés, pages plus anciennes au défilement ;
+  - saisie : Entrée envoie, Maj + Entrée passe à la ligne, ↑ dans un champ vide modifie son dernier message ; modification en place (Entrée enregistre, Échap annule) ; suppression avec confirmation ; « X est en train d'écrire… », « X et Y écrivent… », « Plusieurs membres écrivent… » ;
+  - liste : dernier message (« Vous : … », « Kira : … »), pastille de non lus ; badges Messages et Social incluant les groupes ;
+  - notification « Groupes » d'un nouveau message (hors groupe affiché), une fois toutes les 30 s par groupe au plus, avec le nombre de messages en attente.
+
+**Vérifié** : `tsc`, `oxlint` (aucun avertissement), build Vite, `npm run test:db` (29 nouveaux tests : envoi, nettoyage, idempotence, identifiant d'un autre refusé, non-membre et ancien membre refusés, non lus et lecture, aperçu, modification et suppression par l'auteur seulement, texte effacé en base, message système non modifiable, anti-spam, canal de saisie ; suite relancée plusieurs fois pour l'ordre des événements).
+
+**Appliqué sur Supabase (14/12/2026)** par `supabase db push`.
+
+**Non vérifié** : parcours dans l'application avec de vrais comptes (deux fenêtres, temps réel, saisie, reconnexion).
+
+### Version 0.2.33 – Groupes de discussion, phase 4 : images (14/12/2026)
+
+- **Migration `20261225000000_group_images.sql`** :
+  - table `message_attachments` (métadonnées seulement : chemin, type, dimensions, taille, ordre) ; les fichiers restent dans le bucket privé `chat-media`, dossier `<groupe>/m/` ; lecture réservée aux membres (RLS) ;
+  - `send_group_message` accepte jusqu'à 4 images (texte facultatif) et vérifie chacune côté serveur : fichier réellement déposé par l'expéditeur dans le dossier du groupe, type (PNG, JPEG, WebP, GIF) et taille (5 Mo) relus dans le stockage, image jamais rattachée à un autre message, dimensions valides ; 20 images par minute au plus ;
+  - stockage : dépôt dans `m/` réservé aux membres, suppression à l'auteur (encore membre) ou à un administrateur ; `delete_group_message` renvoie les fichiers à effacer ;
+  - `group_messages` et le temps réel renvoient les images ; `my_groups` donne le nombre d'images du dernier message (aperçu).
+- **Launcher** :
+  - joindre des images par le bouton, en collant (Ctrl + V) ou par glisser-déposer sur le fil (zone de dépôt), 4 par message ; plateau d'aperçus avec retrait ;
+  - préparation sur l'appareil : réduction à 2048 px, réencodage WebP (métadonnées EXIF / GPS retirées), qualité abaissée sous 5 Mo ; GIF animés gardés tels quels ;
+  - envoi affiché aussitôt avec les aperçus locaux ; images déjà déposées gardées pour « Réessayer », effacées par « Supprimer » ;
+  - grille dans le message (1 à 4 images, proportions réservées, chargement différé), liens signés d'une heure mis en cache et renouvelés si expirés ;
+  - visionneuse plein écran : ← / →, Échap, clic à côté, légende, **téléchargement** (« Enregistrer sous » dans l'application via la commande `save_chat_image`, téléchargement du navigateur en mode web) ;
+  - suppression d'un message : images effacées du stockage ; aperçu « 📷 Image » / « 📷 N images » dans la liste ;
+  - fenêtre principale : `dragDropEnabled: false` pour que la page reçoive les fichiers déposés (aucune autre fonction n'utilisait le dépôt natif).
+
+**Vérifié** : `tsc`, `oxlint`, `cargo check`, build Vite, `npm run test:db` (29 nouveaux tests : image d'un autre, d'un autre groupe ou hors du dossier refusée, type et taille relus dans le stockage, réutilisation refusée, 4 par message, 20 par minute, message image seule, non-membre, droits de suppression dans le stockage).
+
+**Appliqué sur Supabase (14/12/2026)** par `supabase db push` (table, fonction d’envoi à 4 paramètres, règles du stockage et limites vérifiées en lecture).
+
+**Non vérifié** : parcours dans l'application avec de vrais comptes (dépôt réel dans le stockage, glisser-déposer dans la fenêtre Tauri, téléchargement).
