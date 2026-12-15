@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFriends } from '../../../hooks/useFriends'
-import { groupActions, groupImage, useGroups } from '../../../hooks/useGroups'
-import { friendlyError } from '../../../services/friendsService'
-import { GROUP_MEMBERS_MAX, GROUP_NAME_MAX, type ChatGroup, type GroupInvitation, type GroupMember } from '../../../services/groupService'
+import { groupActions, groupImage, livePartner, useGroups } from '../../../hooks/useGroups'
+import { friendlyError, STATUS_TEXT } from '../../../services/friendsService'
+import { GROUP_MEMBERS_MAX, GROUP_NAME_MAX, isGroupMuted, type ChatGroup, type GroupInvitation, type GroupMember } from '../../../services/groupService'
 import { ConfirmDialog, type Confirmation } from '../../ConfirmDialog'
 import { Button } from '../../Controls'
-import { InfoIcon, MoreIcon, PlusIcon } from '../../Icons'
+import { InfoIcon, MoreIcon, PlusIcon, SearchIcon } from '../../Icons'
 import { PlayerAvatar } from '../PlayerAvatar'
 import { GroupAvatar } from './GroupAvatar'
 import './groups.css'
 import { ImagePicker, InviteDialog } from './GroupDialogs'
 import { GroupFeed } from './GroupFeed'
-import { membersLabel } from './groupFormat'
+import { GroupOptions } from './GroupOptions'
+import { GroupSearch } from './GroupSearch'
+import { membersLabel, muteLabel } from './groupFormat'
 
 const longDate = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -402,7 +404,13 @@ function GroupInfo({
 
 export function GroupView({ group, onOpenProfile, onNotice }: { group: ChatGroup; onOpenProfile?: (id: string) => void; onNotice?: (text: string) => void }) {
   const groups = useGroups()
-  const [panel, setPanel] = useState(true)
+  const friends = useFriends()
+  /** Conversation privée : l'ami (pas de panneau d'informations, d'invitation ni de rôles). */
+  const partner = livePartner(group, friends.friends)
+  const [panel, setPanel] = useState<'info' | 'search' | null>(group.kind === 'direct' ? null : 'info')
+  const [options, setOptions] = useState(false)
+  /** Aller à un message trouvé par la recherche (le compteur relance le même). */
+  const [jump, setJump] = useState<{ id: string; nonce: number } | null>(null)
   const [inviting, setInviting] = useState(false)
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
   const image = groupImage(groups, group.avatarPath)
@@ -418,12 +426,95 @@ export function GroupView({ group, onOpenProfile, onNotice }: { group: ChatGroup
   }, [details])
   const capacity = Math.max(0, GROUP_MEMBERS_MAX - group.memberCount - group.pendingCount)
 
+  const flags = (
+    <>
+      {group.pinnedAt && (
+        <span className="group-flag" title="Épinglé" aria-label="Épinglé">
+          📌
+        </span>
+      )}
+      {isGroupMuted(group) && (
+        <span className="group-flag" title={`Notifications coupées ${muteLabel(group)}`} aria-label="Notifications coupées">
+          🔕
+        </span>
+      )}
+    </>
+  )
+  const searchButton = (label: string, closed: 'info' | null) => (
+    <button
+      type="button"
+      className={`group-tool ${panel === 'search' ? 'is-active' : ''}`}
+      onClick={() => setPanel((value) => (value === 'search' ? closed : 'search'))}
+      aria-pressed={panel === 'search'}
+      aria-label={label}
+      title={label}
+    >
+      <SearchIcon />
+    </button>
+  )
+  const optionsButton = (
+    <span className="group-options__anchor">
+      <button
+        type="button"
+        className={`group-tool ${options ? 'is-active' : ''}`}
+        data-group-options
+        onClick={() => setOptions((value) => !value)}
+        aria-expanded={options}
+        aria-label={partner ? 'Options de la conversation' : 'Options du groupe'}
+        title="Épingler, archiver, notifications"
+      >
+        <MoreIcon />
+      </button>
+      {options && <GroupOptions group={group} onClose={() => setOptions(false)} onNotice={onNotice} />}
+    </span>
+  )
+
+  if (partner) {
+    return (
+      <section className="chat-view group-view" aria-label={`Conversation avec ${partner.username}`}>
+        <header className="chat-view__head">
+          <PlayerAvatar url={partner.avatarUrl} name={partner.username} status={partner.isFriend ? partner.status : undefined} />
+          <span className="perf-row__text">
+            <strong>
+              {partner.username}
+              {flags}
+            </strong>
+            <small>{partner.isFriend ? STATUS_TEXT[partner.status] : 'Ancien ami · lecture seule'}</small>
+          </span>
+          {groups.connection === 'offline' && <span className="chat-view__offline">Reconnexion…</span>}
+          <span className="group-view__tools">
+            {onOpenProfile && <Button onClick={() => onOpenProfile(partner.id)}>Voir le profil</Button>}
+            {searchButton('Rechercher dans la conversation', null)}
+            {optionsButton}
+          </span>
+        </header>
+        <div className="group-view__body">
+          <div className="group-view__main">
+            <GroupFeed group={group} image={null} confirm={setConfirmation} onOpenProfile={onOpenProfile} onNotice={onNotice} jump={jump} />
+          </div>
+          {panel === 'search' && (
+            <GroupSearch
+              key={group.id}
+              groupId={group.id}
+              onJump={(id) => setJump((current) => ({ id, nonce: (current?.nonce ?? 0) + 1 }))}
+              onClose={() => setPanel(null)}
+            />
+          )}
+        </div>
+        {confirmation && <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />}
+      </section>
+    )
+  }
+
   return (
     <section className="chat-view group-view" aria-label={`Groupe ${group.name}`}>
       <header className="chat-view__head">
         <GroupAvatar id={group.id} name={group.name} url={image} />
         <span className="perf-row__text">
-          <strong>{group.name}</strong>
+          <strong>
+            {group.name}
+            {flags}
+          </strong>
           <small>
             {membersLabel(group.memberCount)}
             {group.pendingCount > 0 && ` · ${group.pendingCount} invitation${group.pendingCount > 1 ? 's' : ''} en attente`}
@@ -435,24 +526,34 @@ export function GroupView({ group, onOpenProfile, onNotice }: { group: ChatGroup
               <PlusIcon />
             </button>
           )}
+          {searchButton('Rechercher dans le groupe', 'info')}
           <button
             type="button"
-            className={`group-tool ${panel ? 'is-active' : ''}`}
-            onClick={() => setPanel((value) => !value)}
-            aria-pressed={panel}
+            className={`group-tool ${panel === 'info' ? 'is-active' : ''}`}
+            onClick={() => setPanel((value) => (value === 'info' ? null : 'info'))}
+            aria-pressed={panel === 'info'}
             aria-label="Informations du groupe"
             title="Informations du groupe"
           >
             <InfoIcon />
           </button>
+          {optionsButton}
         </span>
       </header>
 
       <div className="group-view__body">
         <div className="group-view__main">
-          <GroupFeed group={group} image={image} confirm={setConfirmation} onOpenProfile={onOpenProfile} onNotice={onNotice} />
+          <GroupFeed group={group} image={image} confirm={setConfirmation} onOpenProfile={onOpenProfile} onNotice={onNotice} jump={jump} />
         </div>
-        {panel && (
+        {panel === 'search' && (
+          <GroupSearch
+            key={group.id}
+            groupId={group.id}
+            onJump={(id) => setJump((current) => ({ id, nonce: (current?.nonce ?? 0) + 1 }))}
+            onClose={() => setPanel('info')}
+          />
+        )}
+        {panel === 'info' && (
           <GroupInfo
             group={group}
             image={image}

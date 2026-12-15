@@ -9,9 +9,9 @@
  * Quick Menu et les autres écrans n'ont rien d'autre à changer.
  */
 import { friendsActions } from '../hooks/useFriends'
-import { chatActions } from '../hooks/useChat'
-import { chatService } from './chatService'
+import { groupActions, previewText } from '../hooks/useGroups'
 import { friendsConfigured, friendsService } from './friendsService'
+import { groupService } from './groupService'
 
 export type Presence = 'online' | 'busy' | 'away' | 'offline'
 
@@ -70,12 +70,14 @@ const localProvider: SocialProvider = {
   subscribe: () => () => {},
 }
 
-/** Amis, demandes et messages du compte Gaming Hub (voir `friendsService`, `chatService`). */
+/** Amis, demandes et messages du compte Gaming Hub (voir `friendsService`, `groupService`). */
 const hubProvider: SocialProvider = {
   snapshot: async () => {
     const current = friendsActions.current()
     if (!current.userId) return { connected: false, provider: 'Gaming Hub', friends: [], conversations: [], invitations: [] }
-    const [conversations] = await Promise.all([chatService.conversations(), friendsActions.reloadLists()])
+    const [chats] = await Promise.all([groupService.groups(), friendsActions.reloadLists()])
+    // Conversations privées avec au moins un message.
+    const conversations = chats.filter((chat) => chat.kind === 'direct' && chat.partner && chat.last)
     const { friends, requests } = friendsActions.current()
     return {
       connected: true,
@@ -87,16 +89,14 @@ const hubProvider: SocialProvider = {
         presence: friend.status,
         playing: friend.activity?.game ?? null,
       })),
-      conversations: conversations
-        .filter((c) => c.last)
-        .map((c) => ({
-          id: c.last!.id,
-          friendId: c.friend.id,
-          outgoing: c.last!.outgoing,
-          text: `${c.friend.username} : ${c.last!.body}`,
-          sentAt: Math.floor(Date.parse(c.last!.createdAt) / 1000),
-          read: c.last!.outgoing || c.unread === 0,
-        })),
+      conversations: conversations.map((c) => ({
+        id: c.last!.id,
+        friendId: c.partner!.id,
+        outgoing: c.last!.fromMe,
+        text: `${c.partner!.username} : ${previewText(c.last!)}`,
+        sentAt: Math.floor(Date.parse(c.last!.at) / 1000),
+        read: c.last!.fromMe || c.unread === 0,
+      })),
       invitations: requests
         .filter((request) => request.direction === 'incoming')
         .map((request) => ({
@@ -109,7 +109,8 @@ const hubProvider: SocialProvider = {
     }
   },
   sendMessage: async (friendId, text) => {
-    await chatService.send(friendId, text, crypto.randomUUID())
+    const conversation = await groupActions.ensureDirect(friendId)
+    await groupService.send(conversation, text, crypto.randomUUID())
   },
   answerInvitation: async (id, accept) => {
     await friendsService.respond(id, accept)
@@ -117,7 +118,7 @@ const hubProvider: SocialProvider = {
   },
   subscribe: (listener) => {
     const stopFriends = friendsActions.subscribe(listener)
-    const stopChat = chatActions.subscribe(listener)
+    const stopChat = groupActions.subscribe(listener)
     return () => {
       stopFriends()
       stopChat()

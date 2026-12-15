@@ -1,15 +1,16 @@
 // npm run test:db — teste les migrations Gaming Hub (amis, messagerie, activité, profils, guide de bienvenue, groupes) sur un PostgreSQL réel (PGlite), avec des
 // substituts minimaux des schémas Supabase (auth, storage, rôles, publication).
+import { STICKERS } from '../../src/social/stickers.ts'
 import { PGlite } from '@electric-sql/pglite'
 import { citext } from '@electric-sql/pglite/contrib/citext'
 import { readFileSync } from 'node:fs'
 
-const migrations = ['20261213000000_friends.sql', '20261214000000_messages.sql', '20261215000000_activity.sql', '20261216000000_profiles.sql', '20261217000000_privacy.sql', '20261218000000_email_tokens.sql', '20261219000000_email_tokens_fk.sql', '20261220000000_onboarding.sql', '20261221000000_social_onboarding.sql', '20261222000000_groups.sql', '20261223000000_group_roles.sql', '20261224000000_group_messaging.sql', '20261225000000_group_images.sql'].map((name) =>
+const migrations = ['20261213000000_friends.sql', '20261214000000_messages.sql', '20261215000000_activity.sql', '20261216000000_profiles.sql', '20261217000000_privacy.sql', '20261218000000_email_tokens.sql', '20261219000000_email_tokens_fk.sql', '20261220000000_onboarding.sql', '20261221000000_social_onboarding.sql', '20261222000000_groups.sql', '20261223000000_group_roles.sql', '20261224000000_group_messaging.sql', '20261225000000_group_images.sql', '20261226000000_group_gifs.sql', '20261227000000_group_stickers.sql', '20261228000000_group_reactions_replies.sql', '20261229000000_group_organization.sql', '20261230000000_group_hardening.sql', '20261231000000_direct_conversations.sql'].map((name) =>
   readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'),
 )
 const db = new PGlite({ extensions: { citext } })
 
-await db.exec(`
+const STUBS = `
   create schema extensions;
   create role anon nologin; create role authenticated nologin; create role service_role nologin;
   create schema auth;
@@ -32,7 +33,8 @@ await db.exec(`
   grant select, insert on realtime.messages to authenticated;
   grant usage on schema public to anon, authenticated;
   grant usage on schema extensions to anon, authenticated;
-`)
+`
+await db.exec(STUBS)
 for (const migration of migrations) await db.exec(migration)
 console.log('migration OK')
 
@@ -55,6 +57,8 @@ async function as(user, sql, params = []) {
     return (await tx.query(sql, params)).rows
   })
 }
+// Curseur de pagination exact : une Date JS perdrait les microsecondes (comme l’app, on passe le texte).
+const cursorAt = async (table, id) => (await db.query(`select created_at::text t from public.${table} where id = $1`, [id])).rows[0].t
 async function fails(user, sql, params, expected) {
   try {
     await as(user, sql, params)
@@ -182,9 +186,9 @@ check('message trop long refusé', (await fails(A, `select public.send_message($
 const cid = '11111111-1111-1111-1111-111111111111'
 await as(A, `select public.send_message($1, 'deux fois', $2)`, [C, cid])
 await as(A, `select public.send_message($1, 'deux fois', $2)`, [C, cid])
-check('nouvel essai (même client_id) : un seul message', (await db.query(`select count(*)::int n from public.messages where id = $1`, [cid])).rows[0].n === 1)
+check('nouvel essai (même client_id) : un seul message', (await db.query(`select count(*)::int n from public.chat_messages where id = $1`, [cid])).rows[0].n === 1)
 check('client_id d’un autre joueur refusé', (await fails(C, `select public.send_message($1, 'vol', $2)`, [A, cid], 'invalid_message')) === true)
-check('B ne lit pas la conversation A–C (RLS)', (await as(B, `select * from public.messages`)).length === 0)
+check('B ne lit pas la conversation A–C (RLS)', (await as(B, `select * from public.messages`)).length === 0 && (await as(B, `select * from public.chat_messages`)).length === 0)
 check('B : historique A–C vide', (await as(B, `select * from public.conversation_messages($1)`, [C])).length === 0)
 check('écriture directe d’un message interdite', (await fails(B, `insert into public.messages (sender, receiver, body) values ($1, $2, 'x')`, [B, A], 'permission denied')) === true)
 let convC = await as(C, `select * from public.my_conversations()`)
@@ -196,11 +200,11 @@ convA = await as(A, `select * from public.my_conversations()`)
 check('accusé de lecture visible de l’expéditeur', convA[0].last_read_at !== null)
 check('B ne peut pas marquer lus les messages de C', (await as(B, `select public.mark_conversation_read($1) n`, [A]))[0].n === 0)
 // Pages d'historique (horodatages distincts pour un ordre certain).
-await db.query(`update public.messages set created_at = now() - interval '1 hour' where id = $1`, [m1.id])
+await db.query(`update public.chat_messages set created_at = now() - interval '1 hour' where id = $1`, [m1.id])
 for (let i = 0; i < 3; i++) await as(C, `select public.send_message($1, $2)`, [A, `réponse ${i}`])
 const page1 = await as(A, `select * from public.conversation_messages($1, null, null, 2)`, [C])
 const last = page1[page1.length - 1]
-const page2 = await as(A, `select * from public.conversation_messages($1, $2, $3, 10)`, [C, last.created_at, last.id])
+const page2 = await as(A, `select * from public.conversation_messages($1, $2, $3, 10)`, [C, await cursorAt('chat_messages', last.id), last.id])
 const all = await as(A, `select * from public.conversation_messages($1)`, [C])
 check('pagination sans doublon ni trou', page1.length === 2 && page1.length + page2.length === all.length && !page2.some((m) => page1.some((p) => p.id === m.id)), `${page1.length}+${page2.length}/${all.length}`)
 check('historique du plus récent au plus ancien', all[all.length - 1].id === m1.id)
@@ -671,7 +675,7 @@ check('social : étape invalide refusée', (await fails(C, `select public.save_s
   check('historique : image retirée signalée', log[9].system.removed === true && log[8].system.removed === false)
   const page1 = await as(L, `select * from public.group_messages($1, null, null, 3)`, [g])
   const last = page1[page1.length - 1]
-  const page2 = await as(L, `select * from public.group_messages($1, $2, $3, 100)`, [g, last.created_at, last.id])
+  const page2 = await as(L, `select * from public.group_messages($1, $2, $3, 100)`, [g, await cursorAt('chat_messages', last.id), last.id])
   check('historique : pages sans trou ni doublon', page1.length === 3 && page2.length === log.length - 3 && !page2.some((m) => page1.some((p) => p.id === m.id)))
   check('historique : activité récente du groupe', (await as(L, `select last_activity_at from public.my_groups() where id = $1`, [g]))[0].last_activity_at.getTime() >= new Date(log[log.length - 1].created_at).getTime() - 5)
 }
@@ -807,6 +811,406 @@ check('social : étape invalide refusée', (await fails(C, `select public.save_s
     }
   } catch (e) { flood = e.message }
   check('images : 20 par minute au plus', flood.includes('too_many_images'), flood)
+}
+
+// Groupes (phase 5) : GIF.
+{
+  const T = '00000000-0000-0000-0000-0000000000d5', U = '00000000-0000-0000-0000-0000000000e5', V = '00000000-0000-0000-0000-0000000000f5'
+  await signup(T, 'Teo'); await signup(U, 'Ugo'); await signup(V, 'Val')
+  await db.query(`insert into public.friendships (user_a, user_b) values (least($1::uuid, $2::uuid), greatest($1::uuid, $2::uuid))`, [T, U])
+  const g = (await as(T, `select public.create_group('Memes', $1::uuid[]) g`, [[U]]))[0].g.id
+  await as(U, `select public.respond_group_invitation((select id from public.my_group_invitations() where conversation_id = $1), true)`, [g])
+  const sendGif = (user, gif, body = '', id = null, conv = g) => as(user, `select * from public.send_group_message($1, $2, $3, '[]'::jsonb, $4::jsonb)`, [conv, body, id, JSON.stringify(gif)])
+  const gifFails = (user, gif, body = '', code = 'invalid_gif') => fails(user, `select * from public.send_group_message($1, $2, null, '[]'::jsonb, $3::jsonb)`, [g, body, JSON.stringify(gif)], code)
+  const good = { id: 'l0MYt5jPR6QX5pnqM', width: 480, height: 270, title: '  GG\u0007 WP  ' }
+
+  const sent = (await sendGif(U, good))[0]
+  check('gif : envoyé seul', sent.body === null && sent.gif?.id === good.id && sent.gif.width === 480 && sent.attachments.length === 0, JSON.stringify(sent.gif))
+  check('gif : titre nettoyé', sent.gif.title === 'GG WP', JSON.stringify(sent.gif.title))
+  check('gif : relu dans le fil', (await as(T, `select gif from public.group_messages($1) where id = $2`, [g, sent.id]))[0].gif.id === good.id)
+  const preview = (await as(T, `select last_body, last_gif from public.my_groups() where id = $1`, [g]))[0]
+  check('gif : aperçu « GIF » dans la liste', preview.last_body === null && preview.last_gif === true, JSON.stringify(preview))
+  check('gif : sans titre accepté', (await sendGif(U, { id: 'abcd1234', width: 200, height: 200 }))[0].gif.title === '')
+  check('gif : idempotent', (await sendGif(U, good, '', sent.id))[0].id === sent.id)
+
+  check('gif : identifiant douteux refusé', (await gifFails(U, { ...good, id: '../../evil' })) === true)
+  check('gif : adresse refusée', (await gifFails(U, { ...good, url: 'https://evil.example/x.gif' })) === true)
+  check('gif : dimensions invalides refusées', (await gifFails(U, { ...good, width: 0 })) === true && (await gifFails(U, { ...good, height: '200' })) === true)
+  check('gif : titre trop long coupé', (await sendGif(U, { ...good, title: 'x'.repeat(300) }))[0].gif.title.length === 120)
+  check('gif : avec du texte refusé', (await gifFails(U, good, 'lol')) === true)
+  check('gif : avec des images refusé', (await fails(U, `select * from public.send_group_message($1, '', null, $2::jsonb, $3::jsonb)`, [g, JSON.stringify([{ path: 'x', width: 1, height: 1 }]), JSON.stringify(good)], 'invalid_gif')) === true)
+  check('gif : non-membre refusé', (await fails(V, `select * from public.send_group_message($1, '', null, '[]'::jsonb, $2::jsonb)`, [g, JSON.stringify(good)], 'not_group_member')) === true)
+  check('gif : valeur null = message normal', (await as(U, `select * from public.send_group_message($1, 'ok', null, '[]'::jsonb, 'null'::jsonb)`, [g]))[0].body === 'ok')
+  check('gif : insertion directe refusée', await db.query(`insert into public.chat_messages (conversation_id, sender, kind, body, gif) values ($1, $2, 'text', 'x', $3::jsonb)`, [g, U, JSON.stringify(good)]).then(() => false, (e) => /gif_check/.test(e.message)))
+
+  check('gif : non modifiable', (await fails(U, `select public.edit_group_message($1, 'texte')`, [sent.id], 'unknown_message')) === true)
+  check('gif : suppression par un autre refusée', (await fails(T, `select public.delete_group_message($1)`, [sent.id], 'unknown_message')) === true)
+  await as(U, `select public.delete_group_message($1)`, [sent.id])
+  check('gif : référence effacée à la suppression', (await db.query(`select gif, deleted_at from public.chat_messages where id = $1`, [sent.id])).rows[0].gif === null)
+  check('gif : plus de GIF dans le fil', (await as(T, `select gif from public.group_messages($1) where id = $2`, [g, sent.id]))[0].gif === null)
+  check('texte : toujours modifiable', await as(U, `select public.edit_group_message((select id from public.chat_messages where body = 'ok' and sender = $1), 'ok2')`, [U]).then(() => true, () => false))
+}
+
+// Groupes (phase 6) : stickers.
+{
+  const T = '00000000-0000-0000-0000-0000000000d6', U = '00000000-0000-0000-0000-0000000000e6', V = '00000000-0000-0000-0000-0000000000f6'
+  await signup(T, 'Tim'); await signup(U, 'Una'); await signup(V, 'Vic')
+  await db.query(`insert into public.friendships (user_a, user_b) values (least($1::uuid, $2::uuid), greatest($1::uuid, $2::uuid))`, [T, U])
+  const g = (await as(T, `select public.create_group('Stick', $1::uuid[]) g`, [[U]]))[0].g.id
+  await as(U, `select public.respond_group_invitation((select id from public.my_group_invitations() where conversation_id = $1), true)`, [g])
+  const sendSticker = (user, sticker, body = '', gif = null, conv = g) => as(user, `select * from public.send_group_message($1, $2, null, '[]'::jsonb, $3::jsonb, $4)`, [conv, body, gif && JSON.stringify(gif), sticker])
+  const stickerFails = (user, sticker, code, body = '', gif = null) => fails(user, `select * from public.send_group_message($1, $2, null, '[]'::jsonb, $3::jsonb, $4)`, [g, body, gif && JSON.stringify(gif), sticker], code)
+
+  const catalog = await as(U, `select id, pack, label from public.stickers order by pack, position`)
+  const local = [...STICKERS].sort((a, b) => a.pack.localeCompare(b.pack) || STICKERS.indexOf(a) - STICKERS.indexOf(b))
+  check('stickers : catalogue identique au launcher', JSON.stringify(catalog.map((s) => [s.id, s.pack, s.label])) === JSON.stringify(local.map((s) => [s.id, s.pack, s.label])), String(catalog.length))
+  check('stickers : catalogue non modifiable', (await fails(U, `insert into public.stickers (id, pack, label) values ('pirate', 'partie', 'x')`, [], 'permission denied')) === true)
+
+  const sent = (await sendSticker(U, 'gg'))[0]
+  check('sticker : envoyé seul', sent.sticker === 'gg' && sent.body === null && sent.gif === null)
+  check('sticker : relu dans le fil', (await as(T, `select sticker from public.group_messages($1) where id = $2`, [g, sent.id]))[0].sticker === 'gg')
+  check('sticker : aperçu dans la liste', (await as(T, `select last_sticker from public.my_groups() where id = $1`, [g]))[0].last_sticker === 'gg')
+  check('sticker : inconnu refusé', (await stickerFails(U, 'pirate', 'unknown_sticker')) === true)
+  check('sticker : avec du texte refusé', (await stickerFails(U, 'gg', 'invalid_sticker', 'yo')) === true)
+  check('sticker : avec un GIF refusé', (await stickerFails(U, 'gg', 'invalid_sticker', '', { id: 'abcd1234', width: 1, height: 1, title: '' })) === true)
+  check('sticker : non-membre refusé', (await fails(V, `select * from public.send_group_message($1, '', null, '[]'::jsonb, null, 'gg')`, [g], 'not_group_member')) === true)
+  check('sticker : vide = message normal', (await as(U, `select * from public.send_group_message($1, 'salut', null, '[]'::jsonb, null, '')`, [g]))[0].body === 'salut')
+  check('sticker : GIF toujours accepté', (await as(U, `select * from public.send_group_message($1, '', null, '[]'::jsonb, $2::jsonb, null)`, [g, JSON.stringify({ id: 'abcd1234', width: 2, height: 2, title: '' })]))[0].gif.id === 'abcd1234')
+  check('sticker : insertion directe avec texte bloquée', await db.query(`insert into public.chat_messages (conversation_id, sender, kind, body, sticker) values ($1, $2, 'text', 'x', 'gg')`, [g, U]).then(() => false, (e) => /sticker_check/.test(e.message)))
+  check('sticker : non modifiable', (await fails(U, `select public.edit_group_message($1, 'texte')`, [sent.id], 'unknown_message')) === true)
+  await db.query(`update public.stickers set active = false where id = 'lag'`)
+  check('sticker retiré : plus envoyable', (await stickerFails(U, 'lag', 'unknown_sticker')) === true)
+  check('sticker retiré : toujours lisible', (await as(T, `select sticker from public.group_messages($1) where id = $2`, [g, sent.id]))[0].sticker === 'gg')
+  await as(U, `select public.delete_group_message($1)`, [sent.id])
+  check('sticker : effacé à la suppression', (await db.query(`select sticker from public.chat_messages where id = $1`, [sent.id])).rows[0].sticker === null)
+
+  // Favoris
+  const fav = (user, id, on) => as(user, `select public.set_sticker_favorite($1, $2) f`, [id, on]).then((rows) => rows[0].f)
+  check('favoris : ajout', JSON.stringify(await fav(U, 'gg', true)) === '["gg"]')
+  await db.query(`update public.sticker_favorites set created_at = created_at - interval '1 minute' where user_id = $1`, [U])
+  check('favoris : plus récent d’abord', JSON.stringify(await fav(U, 'rage', true)) === '["rage","gg"]')
+  check('favoris : ajout répété sans doublon', (await fav(U, 'rage', true)).length === 2)
+  check('favoris : retrait', JSON.stringify(await fav(U, 'gg', false)) === '["rage"]')
+  check('favoris : sticker inconnu refusé', (await fails(U, `select public.set_sticker_favorite('pirate', true)`, [], 'unknown_sticker')) === true)
+  check('favoris : sticker retiré refusé', (await fails(U, `select public.set_sticker_favorite('lag', true)`, [], 'unknown_sticker')) === true)
+  check('favoris : privés', (await as(T, `select * from public.sticker_favorites`)).length === 0 && (await as(T, `select public.my_sticker_favorites() f`))[0].f.length === 0)
+  check('favoris : écriture directe refusée', (await fails(U, `insert into public.sticker_favorites (user_id, sticker_id) values ($1, 'gg')`, [U], 'permission denied')) === true)
+  for (let i = 0; i < 40; i++) await db.query(`insert into public.stickers (id, pack, label) values ($1, 'partie', 'x')`, [`test-${i}`])
+  let full = 'no error'
+  try { for (let i = 0; i < 40; i++) await fav(U, `test-${i}`, true) } catch (e) { full = e.message }
+  check('favoris : 40 au plus', full.includes('too_many_favorites'), full)
+  await db.query(`delete from public.sticker_favorites where sticker_id like 'test-%'`)
+  await db.query(`delete from public.stickers where id like 'test-%'`)
+  await db.query(`update public.stickers set active = true where id = 'lag'`)
+}
+
+// Groupes (phase 7) : réactions et réponses.
+{
+  const T = '00000000-0000-0000-0000-0000000000d7', U = '00000000-0000-0000-0000-0000000000e7', V = '00000000-0000-0000-0000-0000000000f7'
+  await signup(T, 'Tom'); await signup(U, 'Uli'); await signup(V, 'Vera')
+  await db.query(`insert into public.friendships (user_a, user_b) values (least($1::uuid, $2::uuid), greatest($1::uuid, $2::uuid))`, [T, U])
+  const g = (await as(T, `select public.create_group('Réac', $1::uuid[]) g`, [[U]]))[0].g.id
+  await as(U, `select public.respond_group_invitation((select id from public.my_group_invitations() where conversation_id = $1), true)`, [g])
+  const other = (await as(T, `select public.create_group('Ailleurs', '{}') g`))[0].g.id
+  const say = (user, body, reply = null, conv = g) => as(user, `select * from public.send_group_message($1, $2, null, '[]'::jsonb, null, null, $3)`, [conv, body, reply]).then((r) => r[0])
+  const react = (user, message, emoji) => as(user, `select public.toggle_group_reaction($1, $2) r`, [message, emoji]).then((r) => r[0].r)
+
+  const m1 = await say(T, 'Qui joue ce soir ?')
+  check('réactions : vides au départ', Array.isArray(m1.reactions) && m1.reactions.length === 0)
+  let summary = await react(U, m1.id, '🔥')
+  check('réactions : ajout', summary.length === 1 && summary[0].emoji === '🔥' && summary[0].count === 1 && summary[0].mine === true && summary[0].users[0] === 'Uli', JSON.stringify(summary))
+  summary = await react(T, m1.id, '🔥')
+  check('réactions : compteur partagé', summary[0].count === 2 && summary[0].mine === true)
+  await react(T, m1.id, '👍')
+  const seenByU = (await as(U, `select reactions from public.group_messages($1) where id = $2`, [g, m1.id]))[0].reactions
+  check('réactions : relues avec le message (« mine » par joueur)', seenByU.length === 2 && seenByU[0].emoji === '🔥' && seenByU[0].mine === true && seenByU[1].mine === false, JSON.stringify(seenByU))
+  summary = await react(U, m1.id, '🔥')
+  check('réactions : retrait', summary[0].count === 1 && summary[0].mine === false && summary[0].users.join() === 'Tom', JSON.stringify(summary))
+  check('réactions : emoji composé accepté', (await react(U, m1.id, '❤️‍🔥')).some((r) => r.emoji === '❤️‍🔥'))
+  for (const bad of ['', 'gg', '<b>', '😀 😀', 'x'.repeat(20), '1', '\u0007'])
+    check(`réactions : refus de ${JSON.stringify(bad)}`, (await fails(U, `select public.toggle_group_reaction($1, $2)`, [m1.id, bad], 'invalid_reaction')) === true)
+  check('réactions : non-membre refusé', (await fails(V, `select public.toggle_group_reaction($1, '🔥')`, [m1.id], 'unknown_message')) === true)
+  check('réactions : lecture directe des non-membres vide', (await as(V, `select * from public.message_reactions`)).length === 0)
+  check('réactions : écriture directe refusée', (await fails(U, `insert into public.message_reactions (message_id, conversation_id, user_id, emoji) values ($1, $2, $3, '🔥')`, [m1.id, g, U], 'permission denied')) === true)
+  const sys = (await as(T, `select id from public.group_messages($1) where kind = 'system' limit 1`, [g]))[0].id
+  check('réactions : pas sur un événement', (await fails(U, `select public.toggle_group_reaction($1, '🔥')`, [sys], 'unknown_message')) === true)
+  const many = ['😀', '😃', '😄', '😁', '😆', '😅', '🤣', '😂', '🙂', '😉'] // + ❤️‍🔥 = 11
+  let limit = 'no error'
+  try { for (const e of many) await react(U, m1.id, e) } catch (e) { limit = e.message }
+  check('réactions : 10 par joueur et par message', limit.includes('too_many_reactions'), limit)
+  const batch = (await as(U, `select * from public.group_message_reactions($1, $2::uuid[])`, [g, [m1.id]]))
+  check('réactions : relecture ciblée', batch.length === 1 && batch[0].reactions.length >= 3)
+  check('réactions : relecture ciblée refusée aux non-membres', (await fails(V, `select * from public.group_message_reactions($1, $2::uuid[])`, [g, [m1.id]], 'not_group_member')) === true)
+  check('réactions : relecture limitée au groupe', (await as(T, `select * from public.group_message_reactions($1, $2::uuid[])`, [other, [m1.id]])).length === 0)
+
+  // Débit : 60 changements par minute
+  const m2 = await say(T, 'spam test')
+  let flood = 'no error'
+  try { for (let i = 0; i < 70; i++) await react(T, m2.id, '👍') } catch (e) { flood = e.message }
+  check('réactions : 60 changements par minute au plus', flood.includes('too_fast'), flood)
+  await db.query(`delete from public.reaction_events`)
+
+  // Réponses
+  const r1 = await say(U, 'Moi !', m1.id)
+  check('réponse : extrait du message cité', r1.reply?.id === m1.id && r1.reply.sender_username === 'Tom' && r1.reply.body === 'Qui joue ce soir ?' && r1.reply.deleted === false, JSON.stringify(r1.reply))
+  check('réponse : relue dans le fil', (await as(T, `select reply from public.group_messages($1) where id = $2`, [g, r1.id]))[0].reply.id === m1.id)
+  const sticker = (await as(U, `select * from public.send_group_message($1, '', null, '[]'::jsonb, null, 'gg', $2)`, [g, m1.id]))[0]
+  check('réponse : avec un sticker', sticker.sticker === 'gg' && sticker.reply.id === m1.id)
+  const r2 = await say(T, 'ok', sticker.id)
+  check('réponse : à un sticker (extrait « sticker »)', r2.reply.sticker === 'gg' && r2.reply.body === null)
+  await as(T, `select public.edit_group_message($1, 'Qui joue demain ?')`, [m1.id])
+  check('réponse : extrait suit la modification', (await as(U, `select reply from public.group_messages($1) where id = $2`, [g, r1.id]))[0].reply.body === 'Qui joue demain ?')
+  check('réponse : message d’un autre groupe refusé', (await fails(T, `select * from public.send_group_message($1, 'x', null, '[]'::jsonb, null, null, $2)`, [other, m1.id], 'invalid_reply')) === true)
+  check('réponse : message inconnu refusé', (await fails(T, `select * from public.send_group_message($1, 'x', null, '[]'::jsonb, null, null, gen_random_uuid())`, [g], 'invalid_reply')) === true)
+  check('réponse : événement refusé', (await fails(T, `select * from public.send_group_message($1, 'x', null, '[]'::jsonb, null, null, $2)`, [g, sys], 'invalid_reply')) === true)
+  check('réponse : texte long coupé dans l’extrait', (await say(U, 'y', (await say(T, 'z'.repeat(400))).id)).reply.body.length === 140)
+
+  await as(T, `select public.delete_group_message($1)`, [m1.id])
+  const after = (await as(U, `select reply from public.group_messages($1) where id = $2`, [g, r1.id]))[0].reply
+  check('réponse : message cité supprimé', after.deleted === true && after.body === null, JSON.stringify(after))
+  check('suppression : réactions retirées', (await db.query(`select count(*)::int n from public.message_reactions where message_id = $1`, [m1.id])).rows[0].n === 0)
+  check('suppression : plus de réaction possible', (await fails(U, `select public.toggle_group_reaction($1, '🔥')`, [m1.id], 'unknown_message')) === true)
+  check('suppression : pas de réactions lues', (await as(U, `select reactions from public.group_messages($1) where id = $2`, [g, m1.id]))[0].reactions.length === 0)
+}
+
+// Groupes (phase 8) : notifications, épinglage, archives, recherche.
+{
+  const T = '00000000-0000-0000-0000-0000000000d8', U = '00000000-0000-0000-0000-0000000000e8', V = '00000000-0000-0000-0000-0000000000f8'
+  await signup(T, 'Tess'); await signup(U, 'Ugo8'); await signup(V, 'Vlad')
+  await db.query(`insert into public.friendships (user_a, user_b) values (least($1::uuid, $2::uuid), greatest($1::uuid, $2::uuid))`, [T, U])
+  const g = (await as(T, `select public.create_group('Orga', $1::uuid[]) g`, [[U]]))[0].g.id
+  await as(U, `select public.respond_group_invitation((select id from public.my_group_invitations() where conversation_id = $1), true)`, [g])
+  const say = (user, body) => as(user, `select * from public.send_group_message($1, $2)`, [g, body]).then((r) => r[0])
+  const prefs = (user) => as(user, `select muted_until, pinned_at, archived_at from public.my_groups() where id = $1`, [g]).then((r) => r[0])
+
+  // Notifications coupées
+  const until = (await as(U, `select public.mute_group($1, 60) t`, [g]))[0].t
+  check('sourdine : 1 h', Math.abs(new Date(until).getTime() - Date.now() - 3600_000) < 120_000, String(until))
+  check('sourdine : visible dans la liste', (await prefs(U)).muted_until !== null)
+  check('sourdine : propre au joueur', (await prefs(T)).muted_until === null)
+  await as(U, `select public.mute_group($1, -1)`, [g])
+  check('sourdine : jusqu’à réactivation', String((await prefs(U)).muted_until) === 'Infinity' || (await prefs(U)).muted_until > new Date('9000-01-01'), String((await prefs(U)).muted_until))
+  await as(U, `select public.mute_group($1, 0)`, [g])
+  check('sourdine : réactivation', (await prefs(U)).muted_until === null)
+  for (const bad of [-5, 10081, null])
+    check(`sourdine : durée ${bad} refusée`, (await fails(U, `select public.mute_group($1, $2)`, [g, bad], 'invalid_mute')) === true)
+  check('sourdine : non-membre refusé', (await fails(V, `select public.mute_group($1, 60)`, [g], 'not_group_member')) === true)
+  await db.query(`update public.conversation_prefs set muted_until = now() - interval '1 minute' where user_id = $1`, [U])
+  check('sourdine : expirée = réactivée', (await prefs(U)).muted_until === null)
+
+  // Réglages privés
+  await as(U, `select public.mute_group($1, 60)`, [g])
+  check('réglages : invisibles des autres membres', (await as(T, `select * from public.conversation_prefs`)).length === 0)
+  check('réglages : lisibles par leur propriétaire', (await as(U, `select * from public.conversation_prefs`)).length === 1)
+  check('réglages : écriture directe refusée', (await fails(U, `update public.conversation_prefs set muted_until = null`, [], 'permission denied')) === true)
+  await as(U, `select public.mute_group($1, 0)`, [g])
+
+  // Épinglage
+  await as(U, `select public.pin_group($1, true)`, [g])
+  check('épinglage : ajouté', (await prefs(U)).pinned_at !== null)
+  await as(U, `select public.pin_group($1, true)`, [g])
+  check('épinglage : répété sans erreur', (await prefs(U)).pinned_at !== null)
+  const extra = []
+  for (let i = 0; i < 5; i++) extra.push((await as(U, `select public.create_group($1, '{}') g`, [`Pin ${i}`]))[0].g.id)
+  for (let i = 0; i < 4; i++) await as(U, `select public.pin_group($1, true)`, [extra[i]])
+  check('épinglage : 5 au plus', (await fails(U, `select public.pin_group($1, true)`, [extra[4]], 'too_many_pinned')) === true)
+  await as(U, `select public.pin_group($1, false)`, [extra[0]])
+  check('épinglage : retrait libère une place', await as(U, `select public.pin_group($1, true)`, [extra[4]]).then(() => true, () => false))
+
+  // Archives
+  await as(U, `select public.archive_group($1, true)`, [g])
+  let p = await prefs(U)
+  check('archives : rangé et désépinglé', p.archived_at !== null && p.pinned_at === null)
+  await say(U, 'moi-même')
+  check('archives : mon propre message ne le ressort pas', (await prefs(U)).archived_at !== null)
+  await say(T, 'coucou')
+  check('archives : un message d’un autre le ressort', (await prefs(U)).archived_at === null)
+  await as(U, `select public.archive_group($1, true)`, [g])
+  await as(U, `select public.mute_group($1, -1)`, [g])
+  await say(T, 'encore')
+  check('archives : reste rangé si les notifications sont coupées', (await prefs(U)).archived_at !== null)
+  await as(U, `select public.pin_group($1, false)`, [extra[1]])
+  await as(U, `select public.pin_group($1, true)`, [g])
+  p = await prefs(U)
+  check('archives : épingler sort des archives', p.archived_at === null && p.pinned_at !== null)
+  await as(U, `select public.archive_group($1, false)`, [g])
+  check('archives : sortie manuelle sans erreur', (await prefs(U)).archived_at === null)
+
+  // Départ : réglages effacés
+  await as(U, `select public.leave_group($1)`, [extra[2]])
+  check('départ : réglages effacés', (await db.query(`select count(*)::int n from public.conversation_prefs where conversation_id = $1`, [extra[2]])).rows[0].n === 0)
+
+  // Recherche
+  await say(T, 'On lance une partie de Rocket League ce soir ?')
+  await say(U, 'rocket ok')
+  await say(T, '100% partant_ok')
+  const del = await say(T, 'rocket supprimé')
+  await as(T, `select public.delete_group_message($1)`, [del.id])
+  const found = await as(U, `select * from public.search_group_messages($1, 'ROCKET')`, [g])
+  check('recherche : sans casse, plus récents d’abord', found.length === 2 && found[0].body === 'rocket ok' && found[1].sender_username === 'Tess', JSON.stringify(found.map((r) => r.body)))
+  check('recherche : messages supprimés exclus', !found.some((r) => r.body?.includes('supprimé')))
+  check('recherche : % et _ pris littéralement', (await as(U, `select * from public.search_group_messages($1, '0% p')`, [g])).length === 1 && (await as(U, `select * from public.search_group_messages($1, '_o')`, [g])).length === 1)
+  check('recherche : 2 caractères au moins', (await fails(U, `select * from public.search_group_messages($1, 'a')`, [g], 'invalid_search')) === true)
+  check('recherche : non-membre refusé', (await fails(V, `select * from public.search_group_messages($1, 'rocket')`, [g], 'not_group_member')) === true)
+  const older = await as(U, `select * from public.search_group_messages($1, 'rocket', $2, $3)`, [g, await cursorAt('chat_messages', found[0].id), found[0].id])
+  check('recherche : page suivante', older.length === 1 && older[0].id === found[1].id)
+}
+
+// Phase 9 : vérifications globales de sécurité, sur tout le schéma public.
+{
+  const rows = async (sql) => (await db.query(sql)).rows
+  const anonExec = await rows(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prosecdef and has_function_privilege('anon', p.oid, 'execute') order by 1`)
+  check('sécurité : anon n’exécute aucune fonction privilégiée hormis username_available', anonExec.length === 1 && anonExec[0].proname === 'username_available', anonExec.map((r) => r.proname).join(', '))
+  const writes = await rows(`select c.relname, r.role from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    cross join (values ('anon'), ('authenticated')) r(role)
+    where n.nspname = 'public' and c.relkind = 'r'
+      and (has_table_privilege(r.role, c.oid, 'insert') or has_table_privilege(r.role, c.oid, 'update') or has_table_privilege(r.role, c.oid, 'delete') or has_table_privilege(r.role, c.oid, 'truncate'))`)
+  check('sécurité : aucune écriture directe dans les tables (tout passe par les fonctions)', writes.length === 0, writes.map((r) => `${r.role}:${r.relname}`).join(', '))
+  const noRls = await rows(`select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity`)
+  check('sécurité : RLS active sur toutes les tables', noRls.length === 0, noRls.map((r) => r.relname).join(', '))
+  const noPath = await rows(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prosecdef and not exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%')`)
+  check('sécurité : toutes les fonctions SECURITY DEFINER fixent search_path', noPath.length === 0, noPath.map((r) => r.proname).join(', '))
+  const noPk = await rows(`select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relkind = 'r' and not exists (select 1 from pg_constraint k where k.conrelid = c.oid and k.contype = 'p')`)
+  check('performances : chaque table a une clé primaire', noPk.length === 0, noPk.map((r) => r.relname).join(', '))
+  const unindexed = await rows(`select c.conrelid::regclass::text t, a.attname from pg_constraint c
+    join pg_namespace n on n.oid = c.connamespace
+    join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+    where n.nspname = 'public' and c.contype = 'f'
+      and not exists (select 1 from pg_index i where i.indrelid = c.conrelid and i.indkey[0] = c.conkey[1])`)
+  check('performances : chaque clé étrangère est indexée', unindexed.length === 0, unindexed.map((r) => `${r.t}.${r.attname}`).join(', '))
+  const perRow = await rows(`select tablename, policyname from pg_policies where schemaname = 'public'
+    and qual ~ 'auth\\.uid\\(\\)' and qual !~* 'select auth\\.uid\\(\\)'`)
+  check('performances : politiques sans auth.uid() par ligne', perRow.length === 0, perRow.map((r) => r.tablename).join(', '))
+  // Un joueur ne peut pas lire les réglages ni les favoris d’un autre.
+  const otherPrefs = await as(C, `select count(*)::int n from public.conversation_prefs where user_id <> $1`, [C])
+  const otherFavs = await as(C, `select count(*)::int n from public.sticker_favorites where user_id <> $1`, [C])
+  check('sécurité : réglages et favoris des autres invisibles', otherPrefs[0].n === 0 && otherFavs[0].n === 0)
+}
+
+// Phase 10 : conversations privées dans le modèle commun.
+{
+  const W = '00000000-0000-0000-0000-0000000010d0', X = '00000000-0000-0000-0000-0000000010e0'
+  const Y = '00000000-0000-0000-0000-0000000010f0', Z = '00000000-0000-0000-0000-0000000010a0'
+  await signup(W, 'Wren'); await signup(X, 'Xena'); await signup(Y, 'Yuri'); await signup(Z, 'Zoe')
+  const befriend = (a, b) => db.query(`insert into public.friendships (user_a, user_b) values (least($1::uuid, $2::uuid), greatest($1::uuid, $2::uuid))`, [a, b])
+  await befriend(W, X); await befriend(W, Y); await befriend(W, Z)
+  const open = async (me, friend) => (await as(me, `select public.open_direct($1) id`, [friend]))[0].id
+  const chats = (me) => as(me, `select * from public.my_chats()`)
+  const say = async (me, conv, body, extra = {}) =>
+    (await as(me, `select * from public.send_group_message($1, $2, null, '[]'::jsonb, $3::jsonb, $4, $5)`, [conv, body, extra.gif ? JSON.stringify(extra.gif) : null, extra.sticker ?? null, extra.reply ?? null]))[0]
+
+  // Ouverture
+  check('privé : non-ami refusé', (await fails(X, `select public.open_direct($1)`, [Y], 'not_friends')) === true)
+  check('privé : soi-même refusé', (await fails(W, `select public.open_direct($1)`, [W], 'invalid_target')) === true)
+  const d = await open(W, X)
+  check('privé : une seule conversation par paire', (await open(W, X)) === d && (await open(X, W)) === d)
+  check('privé : deux membres, sans rôle d’administrateur', (await db.query(`select count(*)::int n, bool_and(role = 'member') m from public.conversation_members where conversation_id = $1`, [d])).rows[0].n === 2)
+  let w = (await chats(W)).find((c) => c.id === d)
+  check('privé : vide, visible de celui qui l’a ouverte', w?.kind === 'direct' && w.name === null && w.partner_username === 'Xena' && w.partner_is_friend === true)
+  check('privé : vide, listée chez l’ami sans dernier message', (await chats(X)).find((c) => c.id === d)?.last_message_id === null)
+  check('privé : absente de my_groups (anciennes versions)', !(await as(W, `select id from public.my_groups()`)).some((c) => c.id === d))
+
+  // Messages : texte, GIF, sticker, réponse, réactions
+  const hello = await say(W, d, 'Salut Xena')
+  check('privé : message envoyé', hello.body === 'Salut Xena' && hello.sender_username === 'Wren')
+  let x = (await chats(X)).find((c) => c.id === d)
+  check('privé : visible de l’ami avec 1 non lu', x?.unread_count === 1 && x.partner_username === 'Wren' && x.last_body === 'Salut Xena')
+  await say(X, d, '', { gif: { id: 'abcDEF123', width: 200, height: 150, title: 'gg' } })
+  await say(X, d, '', { sticker: 'gg' })
+  const answer = await say(X, d, 'oui ?', { reply: hello.id })
+  check('privé : réponse', answer.reply?.id === hello.id)
+  const reacted = (await as(W, `select public.toggle_group_reaction($1, '🔥') r`, [answer.id]))[0].r
+  check('privé : réaction', reacted[0]?.emoji === '🔥' && reacted[0].count === 1)
+  check('privé : recherche', (await as(W, `select * from public.search_group_messages($1, 'xena')`, [d])).length === 1)
+  await as(W, `select public.mark_group_read($1)`, [d])
+  x = (await chats(X)).find((c) => c.id === d)
+  check('privé : accusé de lecture (partner_read_at)', x.partner_read_at !== null && new Date(x.partner_read_at) >= new Date(answer.created_at))
+  check('privé : un tiers ne lit rien', (await as(Y, `select * from public.chat_messages where conversation_id = $1`, [d])).length === 0 &&
+    (await fails(Y, `select * from public.group_messages($1)`, [d], 'not_group_member')) === true)
+  check('privé : saisie réservée aux deux', (await as(W, `select public.can_use_group_typing_topic($1) ok`, [`group-typing:${d}`]))[0].ok && !(await as(Y, `select public.can_use_group_typing_topic($1) ok`, [`group-typing:${d}`]))[0].ok)
+
+  // Anciennes versions : mêmes messages
+  const legacy = await as(X, `select * from public.conversation_messages($1)`, [W])
+  check('anciennes versions : historique commun, GIF et sticker décrits', legacy.length === 4 && legacy.some((m) => m.body === 'GIF') && legacy.some((m) => m.body === 'Sticker'))
+  const sent = (await as(X, `select * from public.send_message($1, 'depuis une ancienne version')`, [W]))[0]
+  check('anciennes versions : envoi visible dans le nouveau fil', (await as(W, `select * from public.group_messages($1)`, [d])).some((m) => m.id === sent.id))
+  check('anciennes versions : lu par l’ami', (await as(W, `select * from public.conversation_messages($1)`, [X])).find((m) => m.id === hello.id).read_at !== null)
+
+  // Pas d'actions de groupe
+  check('privé : on ne la quitte pas', (await fails(W, `select public.leave_group($1)`, [d], 'not_a_group')) === true)
+  check('privé : ni invitation', (await fails(W, `select public.invite_to_group($1, $2)`, [d, [Y]], 'not_group_admin')) === true)
+  check('privé : ni nom', (await fails(W, `select public.update_group($1, 'Nom', null)`, [d], 'not_group_admin')) === true)
+  check('privé : ni suppression', (await fails(W, `select public.delete_group($1)`, [d], 'not_group_admin')) === true)
+  check('privé : ni retrait', (await fails(W, `select public.remove_member($1, $2)`, [d, X], 'not_group_admin')) === true)
+
+  // Organisation
+  await as(W, `select public.pin_group($1, true)`, [d])
+  await as(W, `select public.mute_group($1, 60)`, [d])
+  w = (await chats(W)).find((c) => c.id === d)
+  check('privé : épinglée et en sourdine', w.pinned_at !== null && w.muted_until !== null)
+
+  // Confidentialité, blocage, amitié retirée
+  const dy = await open(W, Y)
+  await say(W, dy, 'coucou Yuri')
+  await as(Y, `select public.update_privacy('{"messages":"nobody"}')`)
+  check('privé : messages fermés par l’ami', (await fails(W, `select * from public.send_group_message($1, 'encore')`, [dy], 'messages_closed')) === true)
+  check('privé : image refusée aussi', (await as(W, `select public.can_upload_message_media($1) ok`, [`${dy}/m/${crypto.randomUUID()}.webp`]))[0].ok === false)
+  check('privé : l’ami peut toujours répondre', (await say(Y, dy, 'je réponds')).body === 'je réponds')
+  await as(Y, `select public.update_privacy('{"messages":"friends"}')`)
+  await as(Y, `select public.remove_friend($1)`, [W])
+  check('privé : ancien ami, envoi refusé', (await fails(W, `select * from public.send_group_message($1, 'là ?')`, [dy], 'not_friends')) === true)
+  check('privé : ancien ami, réaction refusée', (await fails(W, `select public.toggle_group_reaction((select id from public.chat_messages where conversation_id = $1 limit 1), '👍')`, [dy], 'not_friends')) === true)
+  check('privé : ancien ami, historique lisible', (await as(W, `select * from public.group_messages($1)`, [dy])).length === 2)
+  const yRow = (await chats(W)).find((c) => c.id === dy)
+  check('privé : ancien ami signalé, statut masqué', yRow.partner_is_friend === false && yRow.partner_status === 'offline')
+  check('anciennes versions : ancien ami refusé', (await fails(W, `select public.send_message($1, 'x')`, [Y], 'not_friends')) === true)
+  const dz = await open(W, Z)
+  await say(W, dz, 'salut Zoe')
+  await as(Z, `select public.block_user($1)`, [W])
+  check('privé : bloqué, envoi refusé', (await fails(W, `select * from public.send_group_message($1, 'hé')`, [dz], 'not_friends')) === true)
+
+  // Compte supprimé : la conversation disparaît
+  await db.query(`delete from public.profiles where id = $1`, [X])
+  check('privé : compte supprimé, conversation effacée', (await db.query(`select count(*)::int n from public.conversations where id = $1`, [d])).rows[0].n === 0)
+}
+
+// Phase 10 : reprise des anciens messages privés (base séparée, migration appliquée sur des données).
+{
+  const old = new PGlite({ extensions: { citext } })
+  await old.exec(STUBS)
+  for (const migration of migrations.slice(0, -1)) await old.exec(migration)
+  const P = '00000000-0000-0000-0000-000000000101', Q = '00000000-0000-0000-0000-000000000102', R = '00000000-0000-0000-0000-000000000103'
+  for (const [id, name] of [[P, 'Pat'], [Q, 'Quentin'], [R, 'Rita']]) await old.query(`insert into auth.users values ($1, jsonb_build_object('username', $2::text))`, [id, name])
+  const put = (id, from, to, body, minutes, read) =>
+    old.query(`insert into public.messages (id, sender, receiver, body, created_at, read_at) values ($1, $2, $3, $4, now() - make_interval(mins => $5), $6)`, [id, from, to, body, minutes, read ? new Date().toISOString() : null])
+  const ids = Array.from({ length: 5 }, (_, i) => `00000000-0000-0000-0000-0000000002${String(i).padStart(2, '0')}`)
+  await put(ids[0], P, Q, 'premier', 50, true)
+  await put(ids[1], Q, P, 'réponse', 40, true)
+  await put(ids[2], P, Q, 'non lu 1', 30, false)
+  await put(ids[3], P, Q, 'non lu 2', 20, false)
+  await put(ids[4], R, P, 'autre paire', 10, false)
+  await old.exec(migrations[migrations.length - 1])
+  const asOld = (user, sql, params = []) => old.transaction(async (tx) => {
+    await tx.exec(`set local role authenticated; select set_config('request.jwt.claim.sub', '${user}', true);`)
+    return (await tx.query(sql, params)).rows
+  })
+  const conversations = (await old.query(`select * from public.conversations where kind = 'direct'`)).rows
+  check('reprise : une conversation par paire', conversations.length === 2)
+  const copied = (await old.query(`select id, body, created_at from public.chat_messages order by created_at`)).rows
+  check('reprise : messages copiés (identifiants et dates)', copied.length === 5 && copied.map((m) => m.id).join() === ids.join())
+  const q = (await asOld(Q, `select * from public.my_chats()`))
+  check('reprise : non lus conservés (Quentin : 2)', q.length === 1 && q[0].unread_count === 2 && q[0].partner_username === 'Pat' && q[0].last_body === 'non lu 2')
+  const p = (await asOld(P, `select * from public.my_chats() order by last_activity_at desc`))
+  check('reprise : Pat voit ses 2 conversations, 1 non lu de Rita, 0 de Quentin', p.length === 2 && p[0].unread_count === 1 && p[1].unread_count === 0)
+  check('reprise : accusé « Lu » jusqu’au premier non lu', new Date(p[1].partner_read_at) < new Date(copied[2].created_at) && new Date(p[1].partner_read_at) >= new Date(copied[1].created_at))
+  const legacy = await asOld(Q, `select * from public.my_conversations()`)
+  check('reprise : anciennes versions, même liste', legacy.length === 1 && legacy[0].unread === 2 && legacy[0].last_body === 'non lu 2')
+  check('reprise : marquer lu', (await asOld(Q, `select public.mark_conversation_read($1) n`, [P]))[0].n === 2 && (await asOld(Q, `select unread_count from public.my_chats()`))[0].unread_count === 0)
+  await old.close()
 }
 
 console.log(failures ? `\n${failures} échec(s)` : '\nTous les tests passent.')

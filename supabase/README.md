@@ -22,14 +22,23 @@ service.
    invitations, bucket privé `chat-media`), puis
    `20261223000000_group_roles.sql` (membres et rôles, historique du groupe), puis
    `20261224000000_group_messaging.sql` (messages de groupe en temps réel), puis
-   `20261225000000_group_images.sql` (images dans les messages de groupe).
+   `20261225000000_group_images.sql` (images dans les messages de groupe), puis
+   `20261226000000_group_gifs.sql` (GIF dans les messages de groupe), puis
+   `20261227000000_group_stickers.sql` (stickers et favoris), puis
+   `20261228000000_group_reactions_replies.sql` (réactions et réponses), puis
+   `20261229000000_group_organization.sql` (sourdine, épinglage, archives, recherche), puis
+   `20261230000000_group_hardening.sql` (index et politiques RLS optimisées), puis
+   `20261231000000_direct_conversations.sql` (messages privés dans le modèle commun :
+   images, GIF, stickers, réactions, réponses ; anciens messages repris).
    Depuis la CLI liée au projet : `supabase db push --remote` (historique des
    migrations tenu à jour).
 3. **Authentication › Sign In / Providers › Email** : laisser « Email »
    activé et **« Confirm email » activé** : un compte reste non vérifié (connexion
    refusée) tant que le lien reçu n'a pas été ouvert. Les e-mails sont envoyés
    par la fonction `auth-email` : voir « E-mails de compte » ci-dessous.
-4. **Authentication › Policies** (mots de passe) : longueur minimale 8.
+4. **Authentication › Policies** (mots de passe) : longueur minimale 8 et
+   **« Leaked password protection » activé** (refuse les mots de passe ayant
+   fuité, via HaveIBeenPwned).
 5. **Project Settings › API** : relever l'*URL du projet* et la clé
    **anon / publishable**. Ne jamais utiliser la clé `service_role` dans
    l'application.
@@ -121,6 +130,21 @@ bouton « Rejoindre » n'apparaît.
 4. Chaque joueur lie son compte Steam dans la page Amis (« Jeu en cours ») et
    met « Détails des jeux » en **Public** dans la confidentialité de son profil
    Steam : c'est la seule façon pour Steam de publier son salon ou son serveur.
+
+### Facultatif : GIF dans les discussions (GIPHY)
+
+Sans cette étape, le bouton « GIF » des groupes affiche « Les GIF ne sont pas
+encore disponibles » ; le reste de la messagerie fonctionne.
+
+1. Créer une clé API sur <https://developers.giphy.com/dashboard/> (type
+   « API », gratuite).
+2. **Edge Functions › Secrets** : ajouter `GIPHY_API_KEY` avec cette clé
+   (`supabase secrets set GIPHY_API_KEY=…`). Elle reste sur le serveur.
+3. Déployer la fonction `gif-search` (« Verify JWT » activé) :
+   `supabase functions deploy gif-search`.
+4. Seul l'identifiant GIPHY du GIF est enregistré avec le message ; le
+   launcher affiche le GIF depuis media.giphy.com, avec la mention
+   « Powered by GIPHY » dans le sélecteur.
 
 ### Facultatif : jeux possédés sur Steam (profil)
 

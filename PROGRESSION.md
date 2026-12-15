@@ -880,3 +880,102 @@ Première étape de la messagerie de groupe (9 phases prévues). Les messages pr
 **Appliqué sur Supabase (14/12/2026)** par `supabase db push` (table, fonction d’envoi à 4 paramètres, règles du stockage et limites vérifiées en lecture).
 
 **Non vérifié** : parcours dans l'application avec de vrais comptes (dépôt réel dans le stockage, glisser-déposer dans la fenêtre Tauri, téléchargement).
+
+### Version 0.2.34 – Groupes de discussion, phase 5 : GIF (15/12/2026)
+
+- **Fonction Edge `gif-search`** (GIPHY, clé `GIPHY_API_KEY` côté serveur) : tendances et recherche, réservées aux joueurs connectés, 40 requêtes par minute et par joueur, classement pg-13 sans clips ; renvoie une liste réduite (identifiant, titre, dimensions, aperçu WebP sur media*.giphy.com sans paramètres de suivi) ; erreurs « non configuré », « GIPHY injoignable / saturé ». Logique dans `handler.ts`, testée sans réseau.
+- **Migration `20261226000000_group_gifs.sql`** : colonne `chat_messages.gif` (identifiant GIPHY, dimensions, titre ; aucune adresse, aucun fichier) vérifiée par `is_valid_gif` et une contrainte ; `send_group_message` accepte `gif_choice` (GIF seul, titre nettoyé) ; un GIF ne se modifie pas, sa suppression efface la référence ; `my_groups` signale un dernier message GIF.
+- **Launcher** : bouton « GIF » dans la saisie, sélecteur (tendances gardées 5 min, recherche après 350 ms, défilement infini, mention « Powered by GIPHY », Échap / clic à côté pour fermer) ; un clic envoie le GIF aussitôt (affichage immédiat, « Réessayer » en cas d'échec) ; dans le fil, GIF de 200 px de haut, ouvert en grand dans la visionneuse (version originale, téléchargement) ; aperçu « GIF » dans la liste. Les adresses sont toujours déduites de l'identifiant : un joueur ne peut pas faire afficher une adresse de son choix aux autres.
+
+**Vérifié** : `tsc`, `oxlint`, build Vite, `npm run test:db` (19 nouveaux tests en base : envoi, titre nettoyé, identifiant douteux, adresse refusée, dimensions, GIF avec texte ou images refusé, non-membre, insertion directe bloquée par la contrainte, non modifiable, suppression ; 28 tests de la fonction : accès, clé jamais renvoyée, paramètres GIPHY, nettoyage, filtrage des adresses, pannes, limite par joueur).
+
+**Appliqué sur Supabase (15/12/2026)** : migration par `supabase db push` (colonne, fonction d’envoi à 5 paramètres et `is_valid_gif` vérifiées), fonction `gif-search` déployée (appel sans jeton refusé : 401).
+
+**À faire** : enregistrer le secret `GIPHY_API_KEY`.
+
+**Non vérifié** : appels réels à GIPHY (pas encore de clé), parcours dans l'application.
+
+### Version 0.2.35 – Groupes de discussion, phase 6 : stickers et emojis (15/12/2026)
+
+- **Migration `20261227000000_group_stickers.sql`** :
+  - catalogue `stickers` (24 stickers en 3 collections : Classiques, Émotions, En partie), lisible par tous, non modifiable par les joueurs ; un sticker retiré (`active = false`) ne s'envoie plus mais reste affiché dans l'historique ;
+  - colonne `chat_messages.sticker` (clé étrangère vers le catalogue), sticker seul (contrainte) ; `send_group_message` accepte `sticker_choice` ; non modifiable, effacé à la suppression ; `my_groups` renvoie le dernier sticker ;
+  - favoris `sticker_favorites` : `set_sticker_favorite` / `my_sticker_favorites`, 40 par joueur, visibles par lui seul.
+- **Launcher** :
+  - stickers originaux dessinés en SVG (`StickerArt`, données dans `src/social/stickers.ts`, identiques au catalogue en base : vérifié par les tests) ;
+  - sélecteur Emojis / Stickers dans la saisie : emojis par catégorie (8), recherche en français, récents (sur l'appareil) ; un clic insère l'emoji au curseur ; stickers : favoris (étoile au survol, enregistrés sur le compte), récents, collections, recherche ; un clic envoie le sticker ;
+  - message de 1 à 3 emojis affiché en grand ; sticker affiché en 136 px ; aperçu « Sticker « GG » » dans la liste ; notifications d'un message sans texte : « Sticker … », « GIF » ou « 📷 Image ».
+
+**Vérifié** : `tsc`, `oxlint`, build Vite, `npm run test:db` (25 nouveaux tests : catalogue identique au launcher, catalogue non modifiable, envoi, sticker inconnu ou retiré refusé, sticker avec texte ou GIF refusé, non-membre, contrainte, non modifiable, suppression, favoris : ordre, doublons, retrait, privés, écriture directe refusée, limite de 40) ; planche des 24 stickers rendue et vérifiée à l'œil (Edge sans interface).
+
+**Appliqué sur Supabase (15/12/2026)** par `supabase db push` (24 stickers actifs, fonction d’envoi à 6 paramètres, fonctions des favoris vérifiées).
+
+**Non vérifié** : parcours dans l'application.
+
+### Version 0.2.36 – Groupes de discussion, phase 7 : réactions et réponses (15/12/2026)
+
+- **Migration `20261228000000_group_reactions_replies.sql`** :
+  - réactions : table `message_reactions` (lecture par les membres, écriture par `toggle_group_reaction` seulement) ; emoji vérifié par `is_reaction_emoji` (court, sans lettres, chiffres, espaces ni balises) ; 10 emojis par joueur et par message, 20 emojis différents par message, 60 changements par minute ; pas de réaction sur un événement ni un message supprimé ; résumé `reactions` dans chaque message (`emoji`, `count`, `mine`, 12 premiers pseudos) ; `group_message_reactions` pour relire quelques messages ; table publiée en temps réel ; supprimer un message retire ses réactions ;
+  - réponses : `chat_messages.reply_to` (même groupe, pas un événement), extrait `reply` relu à chaque lecture (auteur, 140 premiers caractères, image / GIF / sticker, supprimé) ; `send_group_message` accepte `reply_to_id`.
+- **Launcher** :
+  - au survol d'un message : ☺ (8 réactions rapides et « + » pour tous les emojis), ↩ Répondre, ✎ et × pour les siens ;
+  - pastilles sous le message (nombre, mise en avant de la mienne, qui a réagi au survol), clic pour ajouter ou retirer ; affichage immédiat, annulé si le serveur refuse ; réactions des autres reçues en direct (rafales regroupées, une relecture ciblée) ;
+  - réponse : bandeau « Réponse à … » au-dessus de la saisie (× ou Échap), fonctionne aussi avec images, GIF et stickers ; extrait cliquable au-dessus du message qui ramène au message cité (en remontant l'historique au besoin, 10 pages au plus) et le met en évidence ; l'extrait suit les modifications et suppressions en direct.
+
+**Vérifié** : `tsc`, `oxlint`, build Vite, `npm run test:db` (35 nouveaux tests : ajout, retrait, compteur partagé, « mine » par joueur, emojis composés, 7 refus d'emojis invalides, non-membre, lecture et écriture directes, événement, limites par joueur et par minute, relecture ciblée ; réponses : extrait, avec sticker, à un sticker, suit la modification, autre groupe / inconnu / événement refusés, extrait coupé, message cité supprimé ; suppression : réactions retirées).
+
+**Appliqué sur Supabase (15/12/2026)** par `supabase db push` (fonction d’envoi à 7 paramètres, colonne `reply_to`, réactions publiées en temps réel : vérifiés).
+
+**Non vérifié** : parcours dans l'application (survol, temps réel à deux comptes).
+
+### Version 0.2.37 – Groupes de discussion, phase 8 : notifications et organisation (15/12/2026)
+
+- **Migration `20261229000000_group_organization.sql`** :
+  - réglages par joueur dans `conversation_prefs` (lisibles par lui seul ; les lignes de `conversation_members` étant visibles des autres membres, elles n'ont pas été utilisées) ; effacés quand il quitte le groupe ;
+  - `mute_group` (1 min à 7 jours, ou jusqu'à réactivation ; 0 réactive), `pin_group` (5 au plus ; épingler sort des archives), `archive_group` (archiver désépingle) ; déclencheur : un message d'un autre membre sort le groupe des archives, sauf sourdine ;
+  - `search_group_messages` : texte des messages non supprimés, sans casse, `%` et `_` pris littéralement, 2 à 100 caractères, 30 par page ;
+  - `my_groups` renvoie `muted_until` (seulement si encore en cours), `pinned_at`, `archived_at`.
+- **Launcher** :
+  - menu ⋯ sur chaque groupe (liste, au survol, et en-tête du groupe) : épingler / désépingler, archiver / sortir des archives, notifications (1 h, 8 h, 24 h, jusqu'à réactivation, réactiver) ; appliqué aussitôt, annulé si refusé ;
+  - liste : groupes épinglés en tête (📌), 🔕 et pastille grise pour un groupe en sourdine, filtre « Archivés » (affiché s'il y en a, avec ses non lus) ; badges Messages / Social sans les groupes en sourdine ni archivés ;
+  - plus de notification de message pour un groupe en sourdine (les invitations et changements de rôle restent notifiés) ; un nouveau message sort le groupe des archives aussi sur l'appareil ;
+  - recherche (loupe dans l'en-tête) : panneau à droite, extrait avec le mot surligné, « Plus de résultats » ; un clic remonte l'historique jusqu'au message (40 pages au plus) et le met en évidence.
+
+**Vérifié** : `tsc`, `oxlint`, build Vite, `npm run test:db` (35 nouveaux tests : sourdine 1 h / illimitée / réactivation / expirée, durées refusées, non-membre ; réglages invisibles des autres et non modifiables directement ; épinglage, limite de 5 ; archives, retour sur message d'un autre mais pas sur le sien ni en sourdine ; réglages effacés au départ ; recherche : casse, ordre, messages supprimés exclus, caractères spéciaux, longueur, non-membre, page suivante).
+
+**À appliquer sur Supabase** : `20261229000000_group_organization.sql`.
+
+**Non vérifié** : parcours dans l'application.
+
+### Version 0.2.38 – Groupes de discussion, phase 9 : sécurité, tests et optimisation (15/12/2026)
+
+- **Audit de la base de production** (`supabase db advisors` et requêtes en lecture seule) :
+  - RLS active sur toutes les tables publiques ; aucune écriture directe possible pour `anon` ni `authenticated` (tout passe par les fonctions, qui vérifient membre, rôle, blocage et limites côté serveur) ;
+  - toutes les fonctions SECURITY DEFINER fixent `search_path` ; `anon` n'exécute que `username_available` (vérification du pseudo à l'inscription) ;
+  - bucket `chat-media` privé (liens signés), politiques Storage et Realtime (saisie) en place ; clé GIPHY uniquement côté serveur.
+- **Migration `20261230000000_group_hardening.sql`** (aucune règle d'accès modifiée) :
+  - index sur les 7 clés étrangères non couvertes (pièces jointes, réactions, ajouts de membres, favoris, stickers, blocages, demandes d'amis) ;
+  - politiques de `sticker_favorites` et `conversation_prefs` avec `(select auth.uid())`, évalué une fois par requête ;
+  - clé primaire sur `reaction_events`.
+- **Tests** : vérifications globales du schéma (fonctions privilégiées accessibles à `anon`, écritures directes, RLS, `search_path`, clés primaires, clés étrangères indexées, politiques) ; pagination testée avec des curseurs exacts (le test passait une `Date` JS qui perdait les microsecondes et échouait parfois ; l'application transmet le texte ISO et n'était pas concernée).
+- **Reste à faire dans le tableau de bord** : Authentication › activer « Leaked password protection ».
+
+**Vérifié** : `npm run test:db` (6 passages sans échec), et sans la migration les nouveaux tests signalent bien chaque problème relevé par l'audit.
+
+
+### Version 0.2.39 – Phase 10 : messages privés dans le modèle commun des conversations (15/12/2026)
+
+- **Migration `20261231000000_direct_conversations.sql`** :
+  - conversation `kind = 'direct'` à deux membres, une par paire (`direct_key`), ouverte par `open_direct` (amis seulement, sans blocage) ;
+  - écrire et déposer une image exigent l'amitié, aucun blocage et que l'ami accepte les messages ; réagir exige l'amitié ; l'historique reste lisible après une amitié retirée ; pas de nom, d'image, d'invitation, de rôle ni de départ (`leave_group` → `not_a_group`) ; compte supprimé → conversation effacée ;
+  - limites de groupes (10 créations / 24 h, 100 groupes) : les conversations privées ne comptent pas ;
+  - `my_chats` : groupes et conversations privées (ami, statut selon sa confidentialité, `partner_read_at` pour l'accusé « Lu ») ; `my_groups` ne renvoie plus que les groupes ;
+  - reprise des anciens messages (`messages`) : mêmes identifiants et dates, lu / non lu conservé ; la table reste en archive ;
+  - anciennes versions du launcher : `send_message`, `conversation_messages`, `my_conversations`, `mark_conversation_read` réécrites sur le nouveau modèle (une image, un GIF ou un sticker y apparaissent décrits). Seule perte pour elles : les messages privés n'arrivent plus en temps réel (visibles à la réouverture).
+- **Launcher** :
+  - les conversations privées s'affichent avec la vue des groupes : images, GIF, stickers, emojis, réactions, réponses, modification, suppression, recherche, épingler / archiver / sourdine, indicateur « écrit… » ; en-tête avec l'avatar et le statut de l'ami, « Voir le profil », accusé « Envoyé » / « Lu à … » ; ancien ami : lecture seule ;
+  - une seule liste (Tous / Privés / Groupes / Archivés), « Amis sans conversation » à part ; une conversation privée n'est créée qu'en écrivant à un ami (ou en l'ouvrant), jamais d'office ;
+  - `useChat` devient une lecture « par ami » de `useGroups` (menu rapide, badges, liens « Envoyer un message », notifications « X vous a écrit ») ; `socialService` passe aussi sur le nouveau modèle ; l'ancienne vue des messages privés est retirée.
+
+**Vérifié** : `tsc`, `oxlint`, build Vite, `npm run test:db` (44 nouveaux tests : ouverture et unicité, non-ami, messages texte / GIF / sticker / réponse / réaction / recherche, accusé de lecture, tiers sans accès, saisie, anciennes versions dans les deux sens, actions de groupe refusées, épinglage et sourdine, messages fermés, image refusée, ancien ami, blocage, compte supprimé ; reprise des anciens messages sur une base séparée : conversations, identifiants, non lus, accusé, anciennes fonctions). Non vérifié en conditions réelles : l'affichage dans l'application (à tester après la mise à jour).
+

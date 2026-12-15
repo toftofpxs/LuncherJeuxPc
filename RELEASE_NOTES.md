@@ -14,3 +14,9 @@ Nouvelle fonctionnalité : réunissez vos amis au même endroit.
 Amélioration : chaque équipe s’organise à sa façon.
 Nouvelle fonctionnalité : la conversation ne s’arrête plus à deux.
 Nouvelle fonctionnalité : une image vaut parfois mieux qu’un long message.
+Nouvelle fonctionnalité : parfois, une réaction animée dit tout.
+Nouvelle fonctionnalité : de quoi dire GG avec style.
+Nouvelle fonctionnalité : chaque message peut maintenant avoir sa suite.
+Amélioration : rangez vos discussions comme vous l’entendez.
+Amélioration : des discussions plus sûres et plus rapides.
+Nouvelle fonctionnalité : vos conversations privées passent à la vitesse supérieure.

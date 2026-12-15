@@ -10,7 +10,7 @@
  *   événement déclenche une relecture par les fonctions SQL.
  */
 import type { RealtimeChannel } from '@supabase/supabase-js'
-import { avatarUrl, friendlyError, rpc, squareAvatar, supabase } from './friendsService'
+import { avatarUrl, friendlyError, rpc, squareAvatar, supabase, type OnlineStatus } from './friendsService'
 import { isDesktop } from './libraryService'
 
 export const GROUP_NAME_MAX = 40
@@ -21,8 +21,27 @@ const BUCKET = 'chat-media'
 
 export type GroupRole = 'admin' | 'member'
 
+/** L'ami d'une conversation privée. */
+export type DirectPartner = {
+  id: string
+  username: string
+  hubId: string
+  avatarUrl: string | null
+  /** Statut affiché (selon sa confidentialité ; hors ligne s'il n'est plus un ami). */
+  status: OnlineStatus
+  isFriend: boolean
+  /** Il a lu jusqu'ici (accusé « Lu »). */
+  readAt: string | null
+}
+
+/**
+ * Conversation : groupe, ou conversation privée avec un ami (`kind` :
+ * 'direct', `partner` renseigné, `name` : le pseudo de l'ami).
+ */
 export type ChatGroup = {
   id: string
+  kind: 'group' | 'direct'
+  partner: DirectPartner | null
   name: string
   avatarPath: string | null
   myRole: GroupRole
@@ -37,8 +56,21 @@ export type ChatGroup = {
   /** Messages des autres non lus (plafonné à 100). */
   unread: number
   /** Dernier message texte, `null` : aucun. `images` : nombre d'images jointes. */
-  last: { id: string; body: string; images: number; senderName: string | null; fromMe: boolean; at: string } | null
+  last: { id: string; body: string; images: number; gif: boolean; sticker: string | null; senderName: string | null; fromMe: boolean; at: string } | null
+  /** Notifications coupées jusqu'à cette date (« infinity » : jusqu'à réactivation), null : actives. */
+  mutedUntil: string | null
+  /** Épinglé (en haut de la liste) depuis cette date. */
+  pinnedAt: string | null
+  /** Rangé dans « Archivés » depuis cette date. */
+  archivedAt: string | null
 }
+
+/** Notifications du groupe coupées en ce moment. */
+export const isGroupMuted = (group: Pick<ChatGroup, 'mutedUntil'>, now = Date.now()) =>
+  group.mutedUntil !== null && (group.mutedUntil === 'infinity' || Date.parse(group.mutedUntil) > now)
+
+/** Résultat de la recherche dans un groupe. */
+export type GroupSearchHit = { id: string; senderId: string | null; senderName: string | null; avatarUrl: string | null; body: string; createdAt: string }
 
 export type GroupMember = {
   id: string
@@ -160,6 +192,14 @@ export type GroupMessage = {
   editedAt: string | null
   deletedAt: string | null
   attachments: GroupAttachment[]
+  /** GIF (GIPHY) : seul dans son message. */
+  gif: GroupGif | null
+  /** Sticker du catalogue (identifiant) : seul dans son message. */
+  sticker: string | null
+  /** Réactions (ordre de la première), « mine » : j'ai réagi avec cet emoji. */
+  reactions: GroupReaction[]
+  /** Message cité (extrait relu par le serveur), ou null. */
+  reply: GroupReply | null
   /** Envoi en cours (affiché aussitôt, confirmé par le serveur). */
   pending?: boolean
   /** Envoi échoué : message d'erreur, et si un nouvel essai a un sens. */
@@ -181,7 +221,41 @@ type MessageRow = {
   edited_at: string | null
   deleted_at: string | null
   attachments?: { id: string; path: string; mime: string; width: number; height: number; bytes: number }[] | null
+  gif?: GroupGif | null
+  sticker?: string | null
+  reactions?: GroupReaction[] | null
+  reply?: {
+    id: string
+    sender: string | null
+    sender_username: string | null
+    body: string | null
+    images: number
+    gif: boolean
+    sticker: string | null
+    deleted: boolean
+  } | null
 }
+
+const toReply = (row: MessageRow['reply']): GroupReply | null =>
+  row
+    ? {
+        id: row.id,
+        senderId: row.sender,
+        senderName: row.sender_username,
+        body: row.body,
+        images: row.images ?? 0,
+        gif: Boolean(row.gif),
+        sticker: row.sticker ?? null,
+        deleted: Boolean(row.deleted),
+      }
+    : null
+
+const toReactions = (list: unknown): GroupReaction[] =>
+  Array.isArray(list)
+    ? list
+        .filter((item) => item && typeof item.emoji === 'string')
+        .map((item) => ({ emoji: item.emoji, count: Number(item.count) || 0, mine: Boolean(item.mine), users: Array.isArray(item.users) ? item.users.filter((name: unknown) => typeof name === 'string') : [] }))
+    : []
 
 const toMessage = (row: MessageRow): GroupMessage => ({
   id: row.id,
@@ -197,6 +271,10 @@ const toMessage = (row: MessageRow): GroupMessage => ({
   editedAt: row.edited_at ?? null,
   deletedAt: row.deleted_at ?? null,
   attachments: (row.attachments ?? []).map((item) => ({ id: item.id, path: item.path, mime: item.mime, width: item.width, height: item.height, bytes: item.bytes })),
+  gif: validGif(row.gif),
+  sticker: row.sticker ?? null,
+  reactions: toReactions(row.reactions),
+  reply: toReply(row.reply),
 })
 
 /** Ligne brute de `chat_messages` reçue en temps réel (sans les pseudos). */
@@ -211,9 +289,70 @@ export type RawGroupMessage = {
   edited_at: string | null
   deleted_at: string | null
   attachment_count?: number
+  gif?: GroupGif | null
+  sticker?: string | null
+  reply_to?: string | null
 }
 
+/** Réaction à un message : emoji, nombre, si j'en suis, premiers pseudos. */
+export type GroupReaction = { emoji: string; count: number; mine: boolean; users: string[] }
+
+/** Extrait du message auquel on répond. */
+export type GroupReply = {
+  id: string
+  senderId: string | null
+  senderName: string | null
+  /** Début du texte (140 caractères), null s'il n'y en a pas ou s'il est supprimé. */
+  body: string | null
+  images: number
+  gif: boolean
+  sticker: string | null
+  deleted: boolean
+}
+
+/** Extrait construit sur l'appareil (envoi en cours, message reçu en direct). */
+export const replyPreviewOf = (message: GroupMessage): GroupReply => ({
+  id: message.id,
+  senderId: message.senderId,
+  senderName: message.sender?.username ?? null,
+  body: message.deletedAt ? null : (message.body?.slice(0, 140) ?? null),
+  images: message.deletedAt ? 0 : message.attachments.length,
+  gif: !message.deletedAt && Boolean(message.gif),
+  sticker: message.deletedAt ? null : message.sticker,
+  deleted: Boolean(message.deletedAt),
+})
+
 export const GROUP_MESSAGE_MAX = 4000
+
+/* ---------------- GIF (GIPHY) ---------------- */
+
+/** GIF d'un message : identifiant GIPHY seulement (vérifié par le serveur). */
+export type GroupGif = { id: string; width: number; height: number; title: string }
+
+/** Résultat du sélecteur (fonction Edge « gif-search »). */
+export type GifResult = GroupGif & { preview: { url: string; width: number; height: number } }
+
+const GIF_ID = /^[A-Za-z0-9]{4,40}$/
+
+/** Référence reçue (base ou temps réel) : gardée seulement si elle est propre. */
+export function validGif(value: unknown): GroupGif | null {
+  const gif = value as Partial<GroupGif> | null | undefined
+  if (!gif || typeof gif.id !== 'string' || !GIF_ID.test(gif.id)) return null
+  const width = Number(gif.width)
+  const height = Number(gif.height)
+  if (!(width >= 1 && height >= 1)) return null
+  return { id: gif.id, width, height, title: typeof gif.title === 'string' ? gif.title : '' }
+}
+
+/**
+ * Adresses d'un GIF, déduites de son identifiant (jamais une adresse reçue
+ * d'un autre joueur) : version 200 px de haut pour le fil, originale pour la
+ * visionneuse.
+ */
+export const gifUrls = (id: string) => ({
+  feed: `https://media.giphy.com/media/${id}/200.webp`,
+  full: `https://media.giphy.com/media/${id}/giphy.webp`,
+})
 
 export type InviteOutcome = 'invited' | 'already_member' | 'already_invited' | 'not_friend' | 'closed' | 'cooldown' | 'busy'
 export type InviteResult = { userId: string; outcome: InviteOutcome }
@@ -300,7 +439,8 @@ export const groupService = {
   async groups(): Promise<ChatGroup[]> {
     type Row = {
       id: string
-      name: string
+      kind: 'group' | 'direct'
+      name: string | null
       avatar_path: string | null
       my_role: GroupRole
       member_count: number
@@ -317,11 +457,36 @@ export const groupService = {
       last_from_me?: boolean | null
       last_at?: string | null
       last_attachment_count?: number | null
+      last_gif?: boolean | null
+      last_sticker?: string | null
+      muted_until?: string | null
+      pinned_at?: string | null
+      archived_at?: string | null
+      partner_id: string | null
+      partner_username: string | null
+      partner_hub_id: string | null
+      partner_avatar_path: string | null
+      partner_status: OnlineStatus | null
+      partner_is_friend: boolean | null
+      partner_read_at: string | null
     }
-    const rows = await rpc<Row[]>('my_groups')
+    // Groupes et conversations privées.
+    const rows = await rpc<Row[]>('my_chats')
     return rows.map((row) => ({
       id: row.id,
-      name: row.name,
+      kind: row.kind,
+      partner: row.kind === 'direct' && row.partner_id
+        ? {
+            id: row.partner_id,
+            username: row.partner_username ?? 'Joueur supprimé',
+            hubId: row.partner_hub_id ?? '',
+            avatarUrl: avatarUrl(row.partner_avatar_path),
+            status: row.partner_status ?? 'offline',
+            isFriend: Boolean(row.partner_is_friend),
+            readAt: row.partner_read_at,
+          }
+        : null,
+      name: row.name ?? row.partner_username ?? 'Joueur supprimé',
       avatarPath: row.avatar_path,
       myRole: row.my_role,
       memberCount: row.member_count,
@@ -333,9 +498,30 @@ export const groupService = {
       lastReadAt: row.last_read_at ?? row.joined_at,
       unread: row.unread_count ?? 0,
       last:
-        row.last_message_id && row.last_at && (row.last_body || row.last_attachment_count)
-          ? { id: row.last_message_id, body: row.last_body ?? '', images: row.last_attachment_count ?? 0, senderName: row.last_sender_username ?? null, fromMe: Boolean(row.last_from_me), at: row.last_at }
+        row.last_message_id && row.last_at && (row.last_body || row.last_attachment_count || row.last_gif || row.last_sticker)
+          ? { id: row.last_message_id, body: row.last_body ?? '', images: row.last_attachment_count ?? 0, gif: Boolean(row.last_gif), sticker: row.last_sticker ?? null, senderName: row.last_sender_username ?? null, fromMe: Boolean(row.last_from_me), at: row.last_at }
           : null,
+      mutedUntil: row.muted_until ?? null,
+      pinnedAt: row.pinned_at ?? null,
+      archivedAt: row.archived_at ?? null,
+    }))
+  },
+
+  /** Notifications : 0 réactive, -1 jusqu'à réactivation, sinon minutes ; renvoie la fin. */
+  mute: (groupId: string, minutes: number) => rpc<string | null>('mute_group', { conv: groupId, minutes }),
+  pin: (groupId: string, pinned: boolean) => rpc<void>('pin_group', { conv: groupId, pinned }),
+  archive: (groupId: string, archived: boolean) => rpc<void>('archive_group', { conv: groupId, archived }),
+  /** Messages contenant `text` (30 par page, plus récents d'abord). */
+  async searchMessages(groupId: string, text: string, before?: { at: string; id: string }): Promise<GroupSearchHit[]> {
+    type Row = { id: string; sender: string | null; sender_username: string | null; sender_avatar_path: string | null; body: string; created_at: string }
+    const rows = await rpc<Row[]>('search_group_messages', { conv: groupId, search_text: text, before_at: before?.at ?? null, before_id: before?.id ?? null })
+    return (rows ?? []).map((row) => ({
+      id: row.id,
+      senderId: row.sender,
+      senderName: row.sender_username,
+      avatarUrl: avatarUrl(row.sender_avatar_path),
+      body: row.body,
+      createdAt: row.created_at,
     }))
   },
 
@@ -407,6 +593,9 @@ export const groupService = {
     }))
   },
 
+/** Conversation privée avec un ami : existante, ou créée (amis seulement). */
+  openDirect: (friendId: string) => rpc<string>('open_direct', { friend: friendId }),
+
   async create(name: string, invitees: string[]): Promise<{ id: string; results: InviteResult[] }> {
     const created = await rpc<{ id: string; results: InviteRow[] }>('create_group', { group_name: name, invitees })
     return { id: created.id, results: toResults(created.results) }
@@ -431,13 +620,65 @@ export const groupService = {
     return rows.map(toMessage).reverse()
   },
 
-  async send(groupId: string, body: string, clientId: string, images: { path: string; width: number; height: number }[] = []): Promise<GroupMessage> {
-    const rows = await rpc<MessageRow[]>('send_group_message', { conv: groupId, message_body: body, client_id: clientId, images })
+  async send(
+    groupId: string,
+    body: string,
+    clientId: string,
+    images: { path: string; width: number; height: number }[] = [],
+    gif: GroupGif | null = null,
+    sticker: string | null = null,
+    replyTo: string | null = null,
+  ): Promise<GroupMessage> {
+    const rows = await rpc<MessageRow[]>('send_group_message', {
+      conv: groupId,
+      message_body: body,
+      client_id: clientId,
+      images,
+      gif_choice: gif,
+      sticker_choice: sticker,
+      reply_to_id: replyTo,
+    })
     return toMessage(rows[0])
   },
   edit: (messageId: string, body: string) => rpc<void>('edit_group_message', { message: messageId, body }),
   /** Supprime le message ; renvoie les images à effacer du stockage. */
   deleteMessage: async (messageId: string) => (await rpc<string[] | null>('delete_group_message', { message: messageId })) ?? [],
+
+  /**
+   * Recherche de GIF (`query` vide : tendances) par la fonction Edge
+   * `gif-search` ; la clé GIPHY reste sur le serveur.
+   */
+  async searchGifs(query: string, offset = 0): Promise<{ items: GifResult[]; next: number | null }> {
+    const { data, error } = await supabase().functions.invoke('gif-search', { body: { query, offset } })
+    if (error) {
+      // Corps de l'erreur (code renvoyé par la fonction) quand il est lisible.
+      const context = (error as { context?: Response }).context
+      const detail = context && typeof context.json === 'function' ? await context.json().catch(() => null) : null
+      throw new Error(friendlyError(new Error(detail?.error ?? error.message)))
+    }
+    const items: GifResult[] = []
+    for (const raw of (data?.items ?? []) as GifResult[]) {
+      const gif = validGif(raw)
+      // Aperçu : seulement sur media*.giphy.com (filtré aussi par le serveur).
+      if (gif && typeof raw.preview?.url === 'string' && /^https:\/\/media[0-9]?\.giphy\.com\//.test(raw.preview.url)) {
+        items.push({ ...gif, title: gif.title.slice(0, 120), preview: raw.preview })
+      }
+    }
+    return { items, next: typeof data?.next === 'number' ? data.next : null }
+  },
+
+  /** Ajoute ou retire ma réaction ; renvoie les réactions du message. */
+  toggleReaction: async (messageId: string, emoji: string) => toReactions(await rpc<unknown>('toggle_group_reaction', { message: messageId, emoji })),
+  /** Réactions à jour de quelques messages d'un groupe (après un événement temps réel). */
+  async reactionsFor(groupId: string, messageIds: string[]): Promise<Record<string, GroupReaction[]>> {
+    const rows = await rpc<{ message_id: string; reactions: unknown }[]>('group_message_reactions', { conv: groupId, message_ids: messageIds })
+    return Object.fromEntries((rows ?? []).map((row) => [row.message_id, toReactions(row.reactions)]))
+  },
+
+  /** Stickers favoris (plus récents d'abord). */
+  stickerFavorites: async () => (await rpc<string[] | null>('my_sticker_favorites')) ?? [],
+  /** Ajoute ou retire un favori ; renvoie la liste à jour. */
+  setStickerFavorite: async (sticker: string, favorite: boolean) => (await rpc<string[] | null>('set_sticker_favorite', { sticker, favorite })) ?? [],
 
   /** Dépose une image de message dans le dossier du groupe ; renvoie son chemin. */
   async uploadMessageImage(groupId: string, image: PreparedImage): Promise<string> {
@@ -456,12 +697,20 @@ export const groupService = {
     userId: string,
     onRow: (kind: 'INSERT' | 'UPDATE', row: RawGroupMessage) => void,
     onStatus: (status: 'live' | 'offline') => void,
+    onReaction?: (messageId: string, groupId: string | null) => void,
   ): () => void {
     const db = supabase()
+    // Réaction ajoutée ou retirée : seul l'identifiant du message sert (un
+    // retrait ne transporte que la clé primaire), le résumé est relu.
+    const reaction = (row: Record<string, unknown> | undefined) => {
+      if (onReaction && typeof row?.message_id === 'string') onReaction(row.message_id, typeof row.conversation_id === 'string' ? row.conversation_id : null)
+    }
     const channel = db
       .channel(`group-messages:${userId}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, (payload) => onRow('INSERT', payload.new as RawGroupMessage))
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chat_messages' }, (payload) => onRow('UPDATE', payload.new as RawGroupMessage))
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'message_reactions' }, (payload) => reaction(payload.new as Record<string, unknown>))
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'message_reactions' }, (payload) => reaction(payload.old as Record<string, unknown>))
       .subscribe((status) => onStatus(status === 'SUBSCRIBED' ? 'live' : 'offline'))
     return () => void db.removeChannel(channel)
   },

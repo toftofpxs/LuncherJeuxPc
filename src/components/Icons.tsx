@@ -236,3 +236,18 @@ export const ImageIcon = () => (
     <path d="m4.5 17.5 5-4.5 3.5 3 2.5-2 4 3.5" />
   </svg>
 )
+
+export const SmileIcon = () => (
+  <svg {...base}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M8.5 14.2c.9 1.3 2.1 2 3.5 2s2.6-.7 3.5-2" />
+    <path d="M9.2 9.6v.1M14.8 9.6v.1" />
+  </svg>
+)
+
+export const StickerIcon = () => (
+  <svg {...base}>
+    <path d="M20 12.5V8a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v8a4 4 0 0 0 4 4h4.5" />
+    <path d="M20 12.5 12.5 20c0-4.1 3.4-7.5 7.5-7.5Z" />
+  </svg>
+)

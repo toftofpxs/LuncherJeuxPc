@@ -1,25 +1,32 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { useFriends } from '../../../hooks/useFriends'
-import { groupActions, useGroups } from '../../../hooks/useGroups'
+import { groupActions, livePartner, useGroups } from '../../../hooks/useGroups'
 import { friendlyError } from '../../../services/friendsService'
 import {
   GROUP_MESSAGE_MAX,
   MEDIA_LIMITS,
+  gifUrls,
   groupService,
   prepareImage,
   type ChatGroup,
   type GroupAttachment,
+  type GroupGif,
   type GroupMessage,
   type PreparedImage,
 } from '../../../services/groupService'
 import type { Confirmation } from '../../ConfirmDialog'
 import { Button } from '../../Controls'
-import { CloseIcon, ImageIcon, SendIcon } from '../../Icons'
+import { CloseIcon, ImageIcon, SendIcon, SmileIcon, StickerIcon } from '../../Icons'
+import { isJumboEmoji } from '../../../social/emojis'
+import { ExpressionPicker, type ExpressionTab } from '../stickers/ExpressionPicker'
+import { StickerArt } from '../stickers/StickerArt'
 import { PlayerAvatar } from '../PlayerAvatar'
 import { dayLabel, fullWhen, sameDay, time } from '../chatDates'
 import { GroupAvatar } from './GroupAvatar'
 import { membersLabel } from './groupFormat'
+import { GifPicker } from './GifPicker'
 import { ImageViewer } from './ImageViewer'
+import { QuickReactions, ReactionBar, ReplyBar, ReplyQuote } from './MessageExtras'
 
 const longDate = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -291,11 +298,20 @@ function MessageLine({
   onNotice,
   images,
   onOpenImage,
+  onReply,
+  onJump,
+  onMoreReactions,
+  flash,
 }: {
   groupId: string
   message: GroupMessage
   images: Record<string, string>
   onOpenImage: (index: number) => void
+  onReply: () => void
+  onJump: (id: string) => void
+  onMoreReactions: () => void
+  /** Mis en évidence (on vient d'y aller depuis une réponse). */
+  flash: boolean
   mine: boolean
   editing: boolean
   onEdit: () => void
@@ -321,17 +337,24 @@ function MessageLine({
       save()
     }
   }
-  const canAct = mine && !deleted && !message.pending && !message.failed
+  const live = !deleted && !message.pending && !message.failed
+  const canAct = mine && live
+  const [quick, setQuick] = useState(false)
+  const react = (emoji: string) => {
+    setQuick(false)
+    groupActions.toggleReaction(groupId, message.id, emoji).catch((error) => onNotice?.(friendlyError(error)))
+  }
 
   return (
     <li
       id={`group-msg-${message.id}`}
-      className={`chat-msg ${message.pending ? 'is-pending' : ''} ${message.failed ? 'is-failed' : ''} ${editing ? 'is-editing' : ''}`}
+      className={`chat-msg ${message.pending ? 'is-pending' : ''} ${message.failed ? 'is-failed' : ''} ${editing ? 'is-editing' : ''} ${quick ? 'is-reacting' : ''} ${flash ? 'is-flash' : ''}`}
       data-sender={mine ? 'me' : 'friend'}
     >
       <time className="chat-msg__time" dateTime={message.createdAt} title={fullWhen(message.createdAt)}>
         {time(new Date(message.createdAt))}
       </time>
+      {message.reply && !deleted && <ReplyQuote reply={message.reply} onJump={onJump} />}
       {editing ? (
         <div className="chat-edit">
           <textarea
@@ -354,7 +377,7 @@ function MessageLine({
       ) : deleted ? (
         <p className="chat-msg__body is-deleted">Message supprimé</p>
       ) : !message.body ? null : (
-        <p className="chat-msg__body">
+        <p className={`chat-msg__body ${isJumboEmoji(message.body) ? 'is-jumbo' : ''}`}>
           {message.body}
           {message.editedAt && (
             <span className="chat-msg__edited" title={`Modifié le ${fullWhen(message.editedAt)}`}>
@@ -365,13 +388,46 @@ function MessageLine({
         </p>
       )}
       {!deleted && message.attachments.length > 0 && <MessageImages items={message.attachments} images={images} onOpen={onOpenImage} />}
-      {canAct && !editing && (
+      {!deleted && message.sticker && (
+        <div className="chat-sticker">
+          <StickerArt id={message.sticker} size={136} />
+        </div>
+      )}
+      {!deleted && message.gif && (
+        <button
+          type="button"
+          className="chat-gif"
+          style={{ aspectRatio: `${message.gif.width} / ${message.gif.height}` }}
+          onClick={() => onOpenImage(0)}
+          aria-label={message.gif.title ? `GIF « ${message.gif.title} », agrandir` : 'GIF, agrandir'}
+        >
+          <img src={gifUrls(message.gif.id).feed} alt={message.gif.title} loading="lazy" decoding="async" draggable={false} />
+          <span className="chat-gif__badge" aria-hidden="true">
+            GIF
+          </span>
+        </button>
+      )}
+      {!deleted && (
+        <ReactionBar reactions={message.reactions} disabled={!live} onToggle={react} onMore={onMoreReactions} />
+      )}
+      {quick && <QuickReactions onPick={react} onMore={() => {
+        setQuick(false)
+        onMoreReactions()
+      }} onClose={() => setQuick(false)} />}
+      {live && !editing && (
         <span className="chat-msg__actions">
-          {message.body && (
+          <button type="button" onClick={() => setQuick((open) => !open)} aria-label="Réagir" title="Réagir" aria-expanded={quick}>
+            ☺
+          </button>
+          <button type="button" onClick={onReply} aria-label="Répondre" title="Répondre">
+            ↩
+          </button>
+          {canAct && message.body && (
             <button type="button" onClick={onEdit} aria-label="Modifier le message" title="Modifier">
               ✎
             </button>
           )}
+          {canAct && (
           <button
             type="button"
             className="is-danger"
@@ -391,6 +447,7 @@ function MessageLine({
           >
             ×
           </button>
+          )}
         </span>
       )}
       {message.failed && (
@@ -425,8 +482,11 @@ export function GroupFeed({
   confirm,
   onOpenProfile,
   onNotice,
+  jump,
 }: {
   group: ChatGroup
+  /** Message à rejoindre (recherche), relancé à chaque nouveau `nonce`. */
+  jump?: { id: string; nonce: number } | null
   image: string | null
   confirm: (confirmation: Confirmation) => void
   onOpenProfile?: (id: string) => void
@@ -437,6 +497,9 @@ export function GroupFeed({
   const me = friends.me
   const myId = me?.id ?? null
   const typingMe = useMemo(() => (me ? { id: me.id, username: me.username } : null), [me])
+  /** Conversation privée : l'ami ; plus amis, la conversation est en lecture seule. */
+  const partner = livePartner(group, friends.friends)
+  const readOnly = Boolean(partner && !partner.isFriend)
   const thread = groups.threads[group.id]
   const members = groups.details[group.id]?.members ?? []
   const messages = useMemo(() => thread?.messages ?? [], [thread])
@@ -447,6 +510,12 @@ export function GroupFeed({
   const [tray, setTray] = useState<TrayItem[]>([])
   const [dragging, setDragging] = useState(false)
   const [viewer, setViewer] = useState<{ messageId: string; index: number } | null>(null)
+  const [gifOpen, setGifOpen] = useState(false)
+  const [expr, setExpr] = useState<ExpressionTab | null>(null)
+  /** Réaction « + » : le sélecteur d'emojis réagit à ce message au lieu d'écrire. */
+  const [reactingTo, setReactingTo] = useState<string | null>(null)
+  const [replyTo, setReplyTo] = useState<GroupMessage | null>(null)
+  const [flash, setFlash] = useState<string | null>(null)
   const dragDepth = useRef(0)
   const fileInput = useRef<HTMLInputElement>(null)
   const trayRef = useRef(tray)
@@ -456,7 +525,7 @@ export function GroupFeed({
   const placed = useRef(false)
   const anchor = useRef<{ height: number; top: number } | null>(null)
 
-  // Dernier message envoyé : « Envoi… » ou « Envoyé ».
+  // Dernier message envoyé : « Envoi… », « Envoyé » ou, en privé, « Lu ».
   const lastText = [...messages].reverse().find((message) => message.kind === 'text')
   const lastMine = lastText && lastText.senderId === myId && !lastText.failed ? lastText : null
 
@@ -501,6 +570,7 @@ export function GroupFeed({
 
   /** Images choisies, collées ou déposées : préparées (réduites, réencodées) aussitôt. */
   const addFiles = (files: File[]) => {
+    if (readOnly) return
     const pictures = files.filter((file) => file.type.startsWith('image/'))
     if (pictures.length < files.length) onNotice?.('Seules les images (PNG, JPEG, WebP, GIF) peuvent être envoyées.')
     const room = MEDIA_LIMITS.maxPerMessage - trayRef.current.length
@@ -535,7 +605,7 @@ export function GroupFeed({
     addFiles(files)
   }
 
-  const hasFiles = (event: DragEvent) => event.dataTransfer.types.includes('Files')
+  const hasFiles = (event: DragEvent) => !readOnly && event.dataTransfer.types.includes('Files')
   const onDragEnter = (event: DragEvent) => {
     if (!hasFiles(event)) return
     event.preventDefault()
@@ -583,12 +653,98 @@ export function GroupFeed({
       group.id,
       draft,
       tray.map((item) => item.image as PreparedImage),
+      null,
+      null,
+      replyTo,
     )
+    setReplyTo(null)
     for (const item of tray) URL.revokeObjectURL(item.preview)
     setTray([])
     stick.current = true
     setDraft('')
     typed(false)
+  }
+
+  const sendSticker = (id: string) => {
+    setExpr(null)
+    groupActions.send(group.id, '', [], null, id, replyTo)
+    setReplyTo(null)
+    stick.current = true
+    input.current?.focus({ preventScroll: true })
+  }
+
+  const startReply = (message: GroupMessage) => {
+    setEditingId(null)
+    setReplyTo(message)
+    input.current?.focus({ preventScroll: true })
+  }
+
+  /**
+   * Aller au message cité : déjà chargé, ou en remontant l'historique
+   * (10 pages au plus) ; mis en évidence un instant.
+   */
+  const jumpTo = async (id: string, maxPages = 10) => {
+    const find = () => scroller.current?.querySelector<HTMLElement>(`#group-msg-${CSS.escape(id)}`)
+    for (let page = 0; !find() && page < maxPages; page++) {
+      const current = groupActions.thread(group.id)
+      if (!current?.hasMore) break
+      const element = scroller.current
+      if (element) anchor.current = { height: element.scrollHeight, top: element.scrollTop }
+      await groupActions.loadOlderMessages(group.id)
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+    }
+    const target = find()
+    if (!target) {
+      onNotice?.('Message introuvable : il est trop ancien ou a été supprimé.')
+      return
+    }
+    stick.current = false
+    target.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    setFlash(id)
+    setTimeout(() => setFlash((current) => (current === id ? null : current)), 1600)
+  }
+
+  // Résultat de recherche choisi : on remonte plus loin (40 pages au plus).
+  const jumpRef = useRef(jumpTo)
+  useEffect(() => {
+    jumpRef.current = jumpTo
+  })
+  useEffect(() => {
+    if (jump) void jumpRef.current(jump.id, 40)
+  }, [jump])
+
+  /** Emoji choisi dans le sélecteur : réaction au message visé, sinon dans la saisie. */
+  const pickEmoji = (emoji: string) => {
+    if (reactingTo) {
+      const target = reactingTo
+      setReactingTo(null)
+      setExpr(null)
+      groupActions.toggleReaction(group.id, target, emoji).catch((error) => onNotice?.(friendlyError(error)))
+      return
+    }
+    insertEmoji(emoji)
+  }
+
+  /** Emoji inséré à la place du curseur (ou de la sélection) dans la saisie. */
+  const insertEmoji = (emoji: string) => {
+    const field = input.current
+    const start = field?.selectionStart ?? draft.length
+    const end = field?.selectionEnd ?? draft.length
+    const next = (draft.slice(0, start) + emoji + draft.slice(end)).slice(0, GROUP_MESSAGE_MAX)
+    setDraft(next)
+    typed(true)
+    requestAnimationFrame(() => {
+      const caret = Math.min(start + emoji.length, next.length)
+      field?.setSelectionRange(caret, caret)
+    })
+  }
+
+  const sendGif = (gif: GroupGif) => {
+    setGifOpen(false)
+    groupActions.send(group.id, '', [], gif, null, replyTo)
+    setReplyTo(null)
+    stick.current = true
+    input.current?.focus({ preventScroll: true })
   }
 
   const viewed = viewer ? messages.find((message) => message.id === viewer.messageId) : undefined
@@ -598,6 +754,10 @@ export function GroupFeed({
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault()
       send()
+    } else if (event.key === 'Escape' && replyTo) {
+      event.preventDefault()
+      event.stopPropagation()
+      setReplyTo(null)
     } else if (event.key === 'ArrowUp' && !draft) {
       const last = [...messages].reverse().find((message) => message.kind === 'text' && message.senderId === myId && !message.deletedAt && !message.pending && !message.failed)
       if (last) {
@@ -618,13 +778,22 @@ export function GroupFeed({
         <div className="group-drop" aria-hidden="true">
           <div>
             <ImageIcon />
-            <strong>Déposer pour envoyer dans {group.name}</strong>
+            <strong>{partner ? `Déposer pour envoyer à ${partner.username}` : `Déposer pour envoyer dans ${group.name}`}</strong>
             <span>PNG, JPEG, WebP ou GIF · {MEDIA_LIMITS.maxPerMessage} images au plus</span>
           </div>
         </div>
       )}
       <div className="group-feed" ref={scroller} onScroll={onScroll}>
-        {thread && !thread.hasMore && (
+        {thread && !thread.hasMore && partner && (
+          <div className="group-welcome">
+            <PlayerAvatar url={partner.avatarUrl} name={partner.username} size="large" />
+            <h2>{partner.username}</h2>
+            <p className="is-muted">
+              Début de votre conversation avec <strong>{partner.username}</strong>. Seuls vous deux pouvez lire ces messages.
+            </p>
+          </div>
+        )}
+        {thread && !thread.hasMore && !partner && (
           <div className="group-welcome">
             <GroupAvatar id={group.id} name={group.name} url={image} size="large" />
             <h2>{group.name}</h2>
@@ -652,7 +821,7 @@ export function GroupFeed({
           </div>
         )}
         {!thread || (thread.loading && messages.length === 0) ? (
-          <p className="is-muted chat-view__hint">Chargement du groupe…</p>
+          <p className="is-muted chat-view__hint">{partner ? 'Chargement de la conversation…' : 'Chargement du groupe…'}</p>
         ) : (
           <ol className="group-feed__list">
             {list.map((block) => (
@@ -710,6 +879,14 @@ export function GroupFeed({
                                 onNotice={onNotice}
                                 images={groups.images}
                                 onOpenImage={(index) => setViewer({ messageId: message.id, index })}
+                                onReply={() => startReply(message)}
+                                onJump={(id) => void jumpTo(id)}
+                                onMoreReactions={() => {
+                                  setGifOpen(false)
+                                  setReactingTo(message.id)
+                                  setExpr('emoji')
+                                }}
+                                flash={flash === message.id}
                               />
                             ))}
                           </ul>
@@ -722,7 +899,15 @@ export function GroupFeed({
             ))}
           </ol>
         )}
-        {lastMine && <p className="chat-receipt">{lastMine.pending ? 'Envoi…' : 'Envoyé'}</p>}
+        {lastMine && (
+          <p className="chat-receipt">
+            {lastMine.pending
+              ? 'Envoi…'
+              : partner?.readAt && partner.readAt >= lastMine.createdAt
+                ? `Lu à ${time(new Date(partner.readAt))}`
+                : 'Envoyé'}
+          </p>
+        )}
         {thread?.error && <p className="settings__note is-error">{thread.error}</p>}
       </div>
 
@@ -738,6 +923,30 @@ export function GroupFeed({
           </>
         )}
       </div>
+
+      {readOnly && partner ? (
+        <p className="settings__note perf__notice chat-readonly">
+          Vous n’êtes plus amis avec {partner.username} : l’historique reste consultable, mais plus aucun message ne peut être envoyé.
+        </p>
+      ) : (
+      <>
+      {gifOpen && <GifPicker onPick={sendGif} onClose={() => setGifOpen(false)} />}
+      {expr && (
+        <ExpressionPicker
+          tab={expr}
+          onTab={setExpr}
+          emojiOnly={reactingTo !== null}
+          onEmoji={pickEmoji}
+          onSticker={sendSticker}
+          onClose={() => {
+            setExpr(null)
+            setReactingTo(null)
+          }}
+          onNotice={onNotice}
+        />
+      )}
+
+      {replyTo && <ReplyBar message={replyTo} mine={replyTo.senderId === myId} onCancel={() => setReplyTo(null)} />}
 
       {tray.length > 0 && (
         <ul className="chat-tray" aria-label="Images à envoyer">
@@ -764,6 +973,19 @@ export function GroupFeed({
         >
           <ImageIcon />
         </button>
+        <button
+          type="button"
+          className={`chat-compose__gif ${gifOpen ? 'is-active' : ''}`}
+          onClick={() => {
+            setExpr(null)
+            setGifOpen((open) => !open)
+          }}
+          aria-label="Envoyer un GIF"
+          aria-expanded={gifOpen}
+          title="GIF"
+        >
+          GIF
+        </button>
         <input
           ref={fileInput}
           type="file"
@@ -780,8 +1002,8 @@ export function GroupFeed({
           className="chat-compose__input"
           rows={1}
           maxLength={GROUP_MESSAGE_MAX}
-          placeholder={`Écrire dans ${group.name}`}
-          aria-label={`Message au groupe ${group.name}`}
+          placeholder={partner ? `Écrire à ${partner.username}` : `Écrire dans ${group.name}`}
+          aria-label={partner ? `Message à ${partner.username}` : `Message au groupe ${group.name}`}
           value={draft}
           onChange={(event) => {
             setDraft(event.target.value)
@@ -791,6 +1013,32 @@ export function GroupFeed({
           onPaste={onPaste}
           onBlur={() => typed(false)}
         />
+        <button
+          type="button"
+          className={`chat-compose__expr ${expr === 'sticker' ? 'is-active' : ''}`}
+          onClick={() => {
+            setGifOpen(false)
+            setExpr((current) => (current === 'sticker' ? null : 'sticker'))
+          }}
+          aria-label="Stickers"
+          aria-expanded={expr === 'sticker'}
+          title="Stickers"
+        >
+          <StickerIcon />
+        </button>
+        <button
+          type="button"
+          className={`chat-compose__expr ${expr === 'emoji' ? 'is-active' : ''}`}
+          onClick={() => {
+            setGifOpen(false)
+            setExpr((current) => (current === 'emoji' ? null : 'emoji'))
+          }}
+          aria-label="Emojis"
+          aria-expanded={expr === 'emoji'}
+          title="Emojis"
+        >
+          <SmileIcon />
+        </button>
         {draft.length > GROUP_MESSAGE_MAX - 300 && (
           <span className="chat-compose__count">
             {draft.length} / {GROUP_MESSAGE_MAX}
@@ -800,19 +1048,33 @@ export function GroupFeed({
           <SendIcon />
         </button>
       </div>
+      </>
+      )}
 
       {viewed && viewer && (
         <ImageViewer
           key={viewed.id}
-          images={viewed.attachments.map((item, index) => ({
-            url: imageUrl(item, groups.images),
-            mime: item.mime,
-            width: item.width,
-            height: item.height,
-            name: fileSafe(`${group.name} - ${authorOf(viewed.senderId, viewed).username} - ${viewed.createdAt.slice(0, 10)}${viewed.attachments.length > 1 ? ` (${index + 1})` : ''}`),
-          }))}
+          images={
+            viewed.gif
+              ? [
+                  {
+                    url: gifUrls(viewed.gif.id).full,
+                    mime: 'image/webp',
+                    width: viewed.gif.width,
+                    height: viewed.gif.height,
+                    name: fileSafe(viewed.gif.title || `GIF ${viewed.gif.id}`),
+                  },
+                ]
+              : viewed.attachments.map((item, index) => ({
+                  url: imageUrl(item, groups.images),
+                  mime: item.mime,
+                  width: item.width,
+                  height: item.height,
+                  name: fileSafe(`${group.name} - ${authorOf(viewed.senderId, viewed).username} - ${viewed.createdAt.slice(0, 10)}${viewed.attachments.length > 1 ? ` (${index + 1})` : ''}`),
+                }))
+          }
           start={viewer.index}
-          caption={viewed.body ?? undefined}
+          caption={viewed.body ?? (viewed.gif ? `${viewed.gif.title ? `${viewed.gif.title} · ` : ''}via GIPHY` : undefined)}
           onClose={() => setViewer(null)}
           onNotice={onNotice}
         />
