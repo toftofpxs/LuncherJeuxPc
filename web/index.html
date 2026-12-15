@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gaming Hub · Tous vos jeux PC dans une seule interface</title>
 <meta name="description" content="Gaming Hub réunit vos jeux Steam, Epic Games, Xbox, Ubisoft Connect, EA App et Rockstar dans une seule interface plein écran, pilotable à la manette. Gratuit, pour Windows 10 et 11.">
-<meta name="theme-color" content="#05070c">
+<meta name="theme-color" content="#04060b">
 <meta name="color-scheme" content="dark">
 <link rel="canonical" href="https://toftofpxs.github.io/LuncherJeuxPc/">
 
@@ -18,21 +18,26 @@
 <meta property="og:image" content="https://toftofpxs.github.io/LuncherJeuxPc/assets/og/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Logo Gaming Hub sur fond sombre : Tous vos jeux. Une seule interface.">
+<meta property="og:image:alt" content="Logo Gaming Hub sur fond sombre : Tous vos jeux. Une seule interface.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Gaming Hub · Tous vos jeux. Une seule interface.">
 <meta name="twitter:description" content="Vos jeux PC réunis dans une interface plein écran, pilotable à la manette.">
 <meta name="twitter:image" content="https://toftofpxs.github.io/LuncherJeuxPc/assets/og/og-image.png">
-<meta name="twitter:image:alt" content="Logo Gaming Hub sur fond sombre : Tous vos jeux. Une seule interface.">
+<meta name="twitter:image:alt" content="Logo Gaming Hub sur fond sombre : Tous vos jeux. Une seule interface.">
 
 <link rel="icon" href="assets/brand/icon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/brand/icon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="assets/brand/icon-16.png" sizes="16x16" type="image/png">
 <link rel="apple-touch-icon" href="assets/brand/icon-256.png">
 
+<link rel="preload" href="assets/games/counter-strike-2.jpg" as="image">
 <link rel="stylesheet" href="assets/css/site.css">
 <script>document.documentElement.classList.add('js')</script>
 <script src="assets/js/site.js" defer></script>
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Gaming Hub","operatingSystem":"Windows 10, Windows 11","applicationCategory":"GameApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"downloadUrl":"https://github.com/toftofpxs/LuncherJeuxPc/releases/latest/download/GamingHub-Setup.exe","url":"https://toftofpxs.github.io/LuncherJeuxPc/"}
+</script>
 </head>
 <body>
 
@@ -40,6 +45,7 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v15m-6-6 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></g></symbol>
@@ -60,13 +66,19 @@
     <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
     <symbol id="i-film" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m10 9.5 4.5 2.5-4.5 2.5v-5Z"/></g></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="m3 16 5-5 5 5 3-3 5 5"/></g><circle cx="16" cy="8.5" r="1.6" fill="currentColor"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.2 7.5 9.5 4.4-1.3 7.5-4.9 7.5-9.5V6L12 3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
   </defs>
 </svg>
 
 <a class="skip" href="#contenu">Aller au contenu</a>
 
-<!-- Ambiance : la teinte suit la section affichée -->
-<div class="ambient" aria-hidden="true"></div>
+<!-- Grain + progression de lecture -->
+<div class="grain" aria-hidden="true"></div>
+<div class="progress" aria-hidden="true"><span data-progress></span></div>
 
 <header class="topbar" data-topbar>
   <a class="brand" href="#accueil" aria-label="Gaming Hub, retour en haut de la page">
@@ -86,31 +98,143 @@
   </a>
 </header>
 
+<!-- Repère de chapitre (desktop) -->
+<p class="chapter" aria-hidden="true"><span class="chapter__num" data-chapter-num>00</span><span class="chapter__name" data-chapter-name>Gaming Hub</span></p>
+
 <main id="contenu">
 
-  <!-- 1. Hero -->
-  <section class="hero" id="accueil" data-hue="222" aria-labelledby="hero-title">
-    <div class="hero__bg" aria-hidden="true">
-      <div class="wall" data-wall></div>
-      <div class="hero__aurora"></div>
-      <div class="hero__vignette"></div>
+  <!-- ============================================================ -->
+  <!-- 00 · HERO : carrousel de scènes                               -->
+  <!-- ============================================================ -->
+  <!-- Sur grand écran, le défilement de la page fait avancer les scènes du hero. -->
+  <div class="hero-track" data-hero-track>
+  <section class="hero" id="accueil" data-chapter="00" data-name="Gaming Hub" data-tone="blue" aria-labelledby="hero-title">
+
+    <div class="hero__stage" data-hero aria-roledescription="carrousel" aria-label="L’univers Gaming Hub">
+
+      <!-- Scène 1 · Your games. One place. -->
+      <div class="scene scene--orbit is-active" data-scene role="group" aria-roledescription="diapositive" aria-label="1 sur 4 : tous vos jeux au même endroit">
+        <div class="scene__inner" aria-hidden="true">
+          <svg class="orbit-lines layer" style="--d:-8" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid meet">
+            <ellipse cx="500" cy="500" rx="455" ry="168"/>
+            <ellipse cx="500" cy="500" rx="300" ry="112"/>
+            <ellipse cx="500" cy="500" rx="455" ry="168" class="orbit-lines__dash"/>
+          </svg>
+          <div class="orbit" data-orbit>
+            <img data-orbit-item data-r="1" data-a="0" src="assets/games/counter-strike-2.jpg" alt="" width="300" height="450" decoding="async">
+            <img data-orbit-item data-r="1" data-a="0.785" src="assets/games/battlefield-6.jpg" alt="" width="300" height="450" decoding="async">
+            <img data-orbit-item data-r="1" data-a="1.571" src="assets/games/elden-ring-nightreign.jpg" alt="" width="300" height="450" decoding="async">
+            <img data-orbit-item data-r="1" data-a="2.356" src="assets/games/cyberpunk-2077.jpg" alt="" width="300" height="450" decoding="async">
+            <img data-orbit-item data-r="1" data-a="3.142" src="assets/games/marvel-rivals.jpg" alt="" width="300" height="450" decoding="async">
+            <img data-orbit-item data-r="1" data-a="3.927" src="assets/games/forza-horizon-5.jpg" alt="" width="300" height="450" decoding="async">
+            <img data-orbit-item data-r="1" data-a="4.712" src="assets/games/gta-v.jpg" alt="" width="300" height="450" decoding="async">
+            <img data-orbit-item data-r="1" data-a="5.498" src="assets/games/hollow-knight-silksong.jpg" alt="" width="300" height="450" decoding="async">
+            <span class="tag" data-orbit-item data-r=".64" data-a=".4">Steam</span>
+            <span class="tag" data-orbit-item data-r=".64" data-a="1.45">Epic Games</span>
+            <span class="tag" data-orbit-item data-r=".64" data-a="2.5">Xbox</span>
+            <span class="tag" data-orbit-item data-r=".64" data-a="3.55">Ubisoft Connect</span>
+            <span class="tag" data-orbit-item data-r=".64" data-a="4.6">EA App</span>
+            <span class="tag" data-orbit-item data-r=".64" data-a="5.65">Rockstar</span>
+            <span class="core"><img src="assets/brand/symbol.svg" alt="" width="220" height="220"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scène 2 · More than a launcher. -->
+      <div class="scene scene--launcher" data-scene role="group" aria-roledescription="diapositive" aria-label="2 sur 4 : l’accueil du Hub" hidden>
+        <div class="scene__inner" aria-hidden="true">
+          <div class="hubwin layer" style="--d:10">
+            <div class="hubwin__bg" style="background-image:url('assets/games/clair-obscur-hero.jpg')"></div>
+            <div class="hubwin__top"><img src="assets/brand/symbol.svg" alt="" width="18" height="18"><span class="is-on">Tous</span><span>Favoris</span><span>Récents</span><span>Action</span><span>Aventure</span><span>Course</span><time>21:42</time></div>
+            <div class="hubwin__title"><small>RPG</small><strong>Clair Obscur: Expedition 33</strong><span class="hubwin__play"><svg class="ico"><use href="#i-play"/></svg>Jouer</span></div>
+            <div class="hubwin__rail">
+              <img class="is-focus" src="assets/games/clair-obscur.jpg" alt="" width="300" height="450">
+              <img src="assets/games/black-myth-wukong.jpg" alt="" width="300" height="450">
+              <img src="assets/games/monster-hunter-wilds.jpg" alt="" width="300" height="450">
+              <img src="assets/games/kingdom-come-2.jpg" alt="" width="300" height="450">
+              <img src="assets/games/phantom-blade-zero.jpg" alt="" width="300" height="450">
+              <img src="assets/games/baldurs-gate-3.jpg" alt="" width="300" height="450">
+            </div>
+            <div class="hubwin__tabs"><span class="is-on">Vue d’ensemble</span><span>Actualités</span><span>Mises à jour</span><span>Activité</span><span>Performances</span></div>
+          </div>
+          <div class="frag frag--note layer" style="--d:30"><span class="hud">Dynamic Game Atmosphere</span><span class="swatches"><i style="--c:#7a5cff"></i><i style="--c:#3e6bff"></i><i style="--c:#b8a6ff"></i></span><small>L’interface prend les couleurs du jeu</small></div>
+          <div class="frag frag--pad layer" style="--d:40"><span class="btnglyph">LB</span><span class="btnglyph">RB</span><small>Catégorie</small><span class="btnglyph btnglyph--round">A</span><small>Choisir</small></div>
+        </div>
+      </div>
+
+      <!-- Scène 3 · Play together. -->
+      <div class="scene scene--social" data-scene role="group" aria-roledescription="diapositive" aria-label="3 sur 4 : amis et groupes" hidden>
+        <div class="scene__inner" aria-hidden="true">
+          <div class="friends layer" style="--d:6">
+            <p class="hud">Amis · 3 en ligne</p>
+            <span class="friend"><i class="av" style="--av:200">K</i><b>Kaito</b><small class="is-game">En jeu · Marvel Rivals</small></span>
+            <span class="friend"><i class="av" style="--av:320">Léa</i><b>Léa</b><small class="is-on">En ligne</small></span>
+            <span class="friend"><i class="av" style="--av:150">M</i><b>Mehdi</b><small class="is-on">En ligne</small></span>
+            <span class="friend"><i class="av" style="--av:30">S</i><b>Sam</b><small class="is-away">Absent</small></span>
+          </div>
+          <div class="chat layer" style="--d:18">
+            <div class="chat__head"><span class="gav"><i style="--av:320"></i><i style="--av:200"></i><i style="--av:150"></i></span><b>Squad du jeudi</b><small>4 membres</small></div>
+            <p class="msg"><i class="av" style="--av:200">K</i><span>Qui est chaud pour une partie ce soir&nbsp;?</span></p>
+            <p class="msg msg--me"><span>Moi ! Je finis mon run et j’arrive</span></p>
+            <p class="msg"><i class="av" style="--av:150">M</i><span class="msg__img" style="background-image:url('assets/games/helldivers-2-hero.jpg')"></span></p>
+            <p class="msg"><i class="av" style="--av:320">L</i><span>GG pour hier soir 🔥</span></p>
+            <p class="chat__typing"><i></i><i></i><i></i>Sam écrit…</p>
+          </div>
+          <span class="bubble layer" style="--d:36">On lance&nbsp;?</span>
+          <span class="avfloat layer" style="--d:44;--av:265">N<i class="dot dot--on"></i></span>
+        </div>
+      </div>
+
+      <!-- Scène 4 · Take control. -->
+      <div class="scene scene--control" data-scene role="group" aria-roledescription="diapositive" aria-label="4 sur 4 : le Quick Menu en jeu" hidden>
+        <div class="scene__inner" aria-hidden="true">
+          <div class="ingame layer" style="--d:-6;background-image:url('assets/games/cyberpunk-2077-hero.jpg')"></div>
+          <div class="qm layer" style="--d:12">
+            <div class="qm__sheet">
+              <p class="hud">Cyberpunk 2077 · session 1 h 12</p>
+              <span class="qm__row is-focus">Revenir au jeu</span>
+              <span class="qm__row">Infos du jeu</span>
+              <span class="qm__row">Forcer la fermeture</span>
+            </div>
+            <div class="qm__dock">
+              <div class="qm__dock-top"><b>Jeu</b><time>21:42</time></div>
+              <div class="qm__nav">
+                <span class="is-focus"><svg class="ico"><use href="#i-pad"/></svg></span>
+                <span><svg class="ico"><use href="#i-bell"/></svg></span>
+                <span><svg class="ico"><use href="#i-users"/></svg><i class="badge">3</i></span>
+                <span><svg class="ico"><use href="#i-music"/></svg></span>
+                <span><svg class="ico"><use href="#i-download"/></svg></span>
+                <span><svg class="ico"><use href="#i-sliders"/></svg></span>
+                <span><svg class="ico"><use href="#i-power"/></svg></span>
+              </div>
+            </div>
+          </div>
+          <div class="report layer" style="--d:30">
+            <p class="hud">Rapport de session</p>
+            <div class="report__nums"><span><b>112</b><small>FPS moyens</small></span><span><b>88</b><small>1 % low</small></span></div>
+            <span class="report__rate">Fluide</span>
+          </div>
+          <span class="toast layer" style="--d:40"><svg class="ico"><use href="#i-film"/></svg>Clip enregistré</span>
+        </div>
+      </div>
     </div>
 
-    <div class="hero__content">
-      <h1 class="words" id="hero-title">
-        <span style="--i:0">Bienvenue</span> <span style="--i:1">dans</span> <span style="--i:2">Gaming</span> <span style="--i:3">Hub.</span>
-      </h1>
-      <p class="tagline">
-        <span style="--i:0">Tous vos jeux.</span>
-        <span style="--i:1">Une seule interface.</span>
-        <span style="--i:2">Votre <em>univers gaming.</em></span>
-      </p>
+    <div class="hero__copy">
+      <p class="hud hero__hud">Gratuit · Windows 10 / 11</p>
+      <h1 class="hero__title" id="hero-title">Bienvenue dans <span>Gaming&nbsp;Hub.</span></h1>
+
+      <div class="captions" data-captions>
+        <div class="caption is-active"><p class="caption__title" lang="en">Your games. One place.</p><p class="caption__text">Steam, Epic Games, Xbox, Ubisoft Connect, EA App, Rockstar : tous vos jeux tournent enfin autour du même point.</p></div>
+        <div class="caption" hidden><p class="caption__title" lang="en">More than a launcher.</p><p class="caption__text">Un accueil plein écran qui prend les couleurs du jeu sélectionné, avec ses actualités, ses mises à jour et ses performances.</p></div>
+        <div class="caption" hidden><p class="caption__title" lang="en">Play together.</p><p class="caption__text">Amis, groupes, messages et présence en ligne, directement dans le Hub.</p></div>
+        <div class="caption" hidden><p class="caption__title" lang="en">Take control.</p><p class="caption__text">Le Quick Menu s’ouvre par-dessus la partie : jeu, amis, musique, téléchargements, alimentation.</p></div>
+      </div>
 
       <div class="cta" data-cta>
         <div class="cta__buttons">
-          <a class="btn btn--primary btn--large" href="https://github.com/toftofpxs/LuncherJeuxPc/releases/latest/download/GamingHub-Setup.exe" data-download>
+          <a class="btn btn--primary btn--large" href="https://github.com/toftofpxs/LuncherJeuxPc/releases/latest/download/GamingHub-Setup.exe" data-download data-magnet>
+            <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>
             Télécharger Gaming Hub
-            <svg class="ico" aria-hidden="true"><use href="#i-chevron"/></svg>
           </a>
           <span class="btn btn--primary btn--large btn--static" data-mobile-only hidden>Disponible sur PC Windows</span>
           <button class="btn btn--ghost btn--large" type="button" data-copy-link data-mobile-only hidden>
@@ -118,7 +242,7 @@
             <span data-copy-label>Copier le lien</span>
           </button>
           <a class="btn btn--ghost btn--large" href="#pourquoi" data-desktop-only>
-            Découvrir
+            Découvrir le projet
             <svg class="ico" aria-hidden="true"><use href="#i-down"/></svg>
           </a>
         </div>
@@ -126,443 +250,505 @@
           <span data-release>Dernière version</span>
           <span class="sep" aria-hidden="true">·</span>
           <span>Windows 10 / 11 · 64 bits</span>
+          <span class="sep" aria-hidden="true">·</span>
+          <a href="https://github.com/toftofpxs/LuncherJeuxPc/releases/latest">Toutes les versions</a>
         </p>
-        <p class="cta__note" data-os-note hidden>Gaming Hub s’installe sur un PC Windows : téléchargez l’installeur puis lancez-le depuis votre PC.</p>
-        <p class="cta__more"><a href="https://github.com/toftofpxs/LuncherJeuxPc/releases/latest">Toutes les versions</a></p>
+        <p class="cta__note" data-os-note hidden>Gaming Hub s’installe sur un PC Windows : téléchargez l’installeur puis lancez-le depuis votre PC.</p>
       </div>
     </div>
 
-    <a class="hero__scroll" href="#pourquoi" aria-label="Faire défiler vers la suite"><span></span></a>
-  </section>
+    <p class="scroll-hint" aria-hidden="true">Défilez pour explorer<i></i></p>
 
-  <!-- 2. Le problème -->
-  <section class="section section--split" id="pourquoi" data-hue="200" aria-labelledby="pourquoi-title">
-    <div class="copy reveal">
-      <p class="eyebrow">Pourquoi Gaming Hub</p>
-      <h2 class="title" id="pourquoi-title">Vos jeux sont éparpillés.</h2>
-      <p class="lead">Steam, Epic Games, Xbox, Ubisoft Connect, EA App, Rockstar… Autant de launchers, d’icônes et de comptes à ouvrir avant de jouer.</p>
-      <p class="lead">Gaming Hub les réunit dans une seule interface plein écran, pensée pour le canapé comme pour le bureau.</p>
-    </div>
-    <div class="converge" data-converge aria-hidden="true">
-      <svg class="converge__lines" viewBox="0 0 100 100" preserveAspectRatio="none">
-        <line x1="50" y1="50" x2="16" y2="19"/><line x1="50" y1="50" x2="84" y2="17"/><line x1="50" y1="50" x2="8" y2="52"/>
-        <line x1="50" y1="50" x2="90" y2="52"/><line x1="50" y1="50" x2="20" y2="85"/><line x1="50" y1="50" x2="80" y2="85"/>
-      </svg>
-      <span class="chip-float" style="--x:-34;--y:-34">Steam</span>
-      <span class="chip-float" style="--x:34;--y:-36">Epic Games</span>
-      <span class="chip-float" style="--x:-42;--y:2">Xbox</span>
-      <span class="chip-float" style="--x:40;--y:2">Ubisoft Connect</span>
-      <span class="chip-float" style="--x:-30;--y:38">EA App</span>
-      <span class="chip-float" style="--x:30;--y:38">Rockstar</span>
-      <span class="converge__mark"><img src="assets/brand/icon.svg" alt="" width="112" height="112" loading="lazy"></span>
+    <div class="hero__controls" data-hero-controls>
+      <div class="dots" role="group" aria-label="Choisir une scène">
+        <button type="button" class="dot-btn is-active" aria-current="true" data-goto="0"><span class="dot-btn__num">01</span><span class="dot-btn__label" lang="en">One place</span><span class="dot-btn__bar"><i></i></span></button>
+        <button type="button" class="dot-btn" data-goto="1"><span class="dot-btn__num">02</span><span class="dot-btn__label" lang="en">Launcher</span><span class="dot-btn__bar"><i></i></span></button>
+        <button type="button" class="dot-btn" data-goto="2"><span class="dot-btn__num">03</span><span class="dot-btn__label" lang="en">Together</span><span class="dot-btn__bar"><i></i></span></button>
+        <button type="button" class="dot-btn" data-goto="3"><span class="dot-btn__num">04</span><span class="dot-btn__label" lang="en">Control</span><span class="dot-btn__bar"><i></i></span></button>
+      </div>
+      <div class="hero__arrows">
+        <button type="button" class="round-btn" data-prev aria-label="Scène précédente"><svg class="ico" aria-hidden="true"><use href="#i-left"/></svg></button>
+        <button type="button" class="round-btn" data-toggle aria-label="Mettre en pause le défilement"><svg class="ico" aria-hidden="true"><use href="#i-pause"/></svg></button>
+        <button type="button" class="round-btn" data-next aria-label="Scène suivante"><svg class="ico" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+      </div>
     </div>
   </section>
+  </div>
 
-  <!-- 3. Pour qui -->
-  <section class="section" id="pour-qui" data-hue="262" aria-labelledby="pourqui-title">
-    <div class="section__head reveal">
-      <p class="eyebrow">Pour qui</p>
-      <h2 class="title" id="pourqui-title">Pensé pour votre façon de jouer.</h2>
+  <!-- ============================================================ -->
+  <!-- 01 · Vos jeux sont éparpillés : convergence au défilement     -->
+  <!-- ============================================================ -->
+  <section class="scatter" id="pourquoi" data-chapter="01" data-name="Le constat" data-tone="blue" aria-labelledby="pourquoi-title">
+    <div class="scatter__sticky" data-scatter>
+      <div class="scatter__copy">
+        <p class="hud">01 — Pourquoi Gaming Hub</p>
+        <h2 class="display" id="pourquoi-title">Vos jeux sont <em>éparpillés.</em></h2>
+        <p class="lead">Steam, Epic Games, Xbox, Ubisoft Connect, EA App, Rockstar… Autant de launchers, d’icônes et de comptes à ouvrir avant de jouer.</p>
+        <p class="lead scatter__answer">Gaming Hub les réunit dans une seule interface plein écran, pensée pour le canapé comme pour le bureau.</p>
+      </div>
+      <div class="scatter__field" aria-hidden="true">
+        <span class="win" style="--x:-29;--y:-29;--r:-8;--b:#1b2838"><img src="assets/logos/steam.svg" alt="" width="24" height="24">Steam</span>
+        <span class="win win--extra" style="--x:0;--y:-41;--r:4;--b:#2d3a10"><img src="assets/logos/nvidia.svg" alt="" width="24" height="24">NVIDIA App</span>
+        <span class="win" style="--x:29;--y:-29;--r:7;--b:#222"><img src="assets/logos/epicgames.svg" alt="" width="24" height="24">Epic Games</span>
+        <span class="win" style="--x:41;--y:0;--r:-5;--b:#0b2a4a"><img src="assets/logos/ubisoft.svg" alt="" width="24" height="24">Ubisoft Connect</span>
+        <span class="win" style="--x:29;--y:29;--r:6;--b:#3b2a08"><img src="assets/logos/rockstargames.svg" alt="" width="24" height="24">Rockstar</span>
+        <span class="win win--extra" style="--x:0;--y:41;--r:-4;--b:#3a0d0d"><img src="assets/logos/amd.svg" alt="" width="24" height="24">AMD Software</span>
+        <span class="win" style="--x:-29;--y:29;--r:-6;--b:#3a0a14"><img src="assets/logos/ea.svg" alt="" width="24" height="24">EA App</span>
+        <span class="win" style="--x:-41;--y:0;--r:5;--b:#0d3311"><img src="assets/logos/xbox.svg" alt="" width="24" height="24">Xbox</span>
+        <span class="scatter__hub"><img src="assets/brand/icon.svg" alt="" width="140" height="140" loading="lazy"></span>
+        <svg class="scatter__ring" viewBox="0 0 200 200"><circle cx="100" cy="100" r="96"/></svg>
+      </div>
     </div>
-    <ul class="cards">
-      <li class="card reveal" style="--h:200">
-        <span class="card__icon"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg></span>
-        <h3>Vous jouez sur plusieurs plateformes</h3>
-        <p>Fini de jongler entre les launchers. Tous vos jeux sont au même endroit, et chacun se lance en un clic.</p>
-      </li>
-      <li class="card reveal" style="--h:262">
-        <span class="card__icon"><svg class="ico" aria-hidden="true"><use href="#i-tv"/></svg></span>
-        <h3>Votre PC est branché à la TV</h3>
-        <p>Le Hub se pilote entièrement à la manette, overlay compris. Un clavier virtuel apparaît quand il faut écrire.</p>
-      </li>
-      <li class="card reveal" style="--h:168">
-        <span class="card__icon"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg></span>
-        <h3>Vous aimez suivre vos performances</h3>
-        <p>FPS mesurés pendant vos parties, temps de jeu, succès et statistiques, jeu par jeu.</p>
-      </li>
-      <li class="card reveal" style="--h:290">
-        <span class="card__icon"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg></span>
-        <h3>Vous jouez entre amis</h3>
-        <p>Amis, messages privés et présence en ligne, directement dans le Hub, même en pleine partie.</p>
-      </li>
-    </ul>
   </section>
 
-  <!-- 4. Fonctionnalités -->
-  <div id="fonctionnalites" class="features">
+  <!-- ============================================================ -->
+  <!-- 02 · Pour qui : composition éditoriale                         -->
+  <!-- ============================================================ -->
+  <section class="profiles" id="pour-qui" data-chapter="02" data-name="Pour qui" data-tone="violet" aria-labelledby="pourqui-title">
+    <div class="profiles__head reveal">
+      <p class="hud">02 — Pour qui</p>
+      <h2 class="display display--md" id="pourqui-title">Pensé pour votre façon de jouer.</h2>
+    </div>
+    <ol class="profiles__list">
+      <li class="profile reveal" style="--tone:var(--blue)">
+        <span class="profile__num">A</span>
+        <h3 class="profile__title">Vous jouez sur plusieurs plateformes</h3>
+        <p class="profile__text">Fini de jongler entre les launchers. Tous vos jeux sont au même endroit, et chacun se lance en un clic.</p>
+        <span class="profile__icon"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg></span>
+      </li>
+      <li class="profile reveal" style="--tone:var(--violet)">
+        <span class="profile__num">B</span>
+        <h3 class="profile__title">Votre PC est branché à la TV</h3>
+        <p class="profile__text">Le Hub se pilote entièrement à la manette (Xbox, DualSense, DualShock 4), overlay compris. Un clavier virtuel apparaît quand il faut écrire.</p>
+        <span class="profile__icon"><svg class="ico" aria-hidden="true"><use href="#i-tv"/></svg></span>
+      </li>
+      <li class="profile reveal" style="--tone:var(--teal)">
+        <span class="profile__num">C</span>
+        <h3 class="profile__title">Vous aimez suivre vos performances</h3>
+        <p class="profile__text">FPS mesurés pendant vos parties, temps de jeu, succès et statistiques, jeu par jeu.</p>
+        <span class="profile__icon"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg></span>
+      </li>
+      <li class="profile reveal" style="--tone:var(--magenta)">
+        <span class="profile__num">D</span>
+        <h3 class="profile__title">Vous jouez entre amis</h3>
+        <p class="profile__text">Amis, groupes, messages privés et présence en ligne, directement dans le Hub, même en pleine partie.</p>
+        <span class="profile__icon"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg></span>
+      </li>
+    </ol>
+  </section>
 
-    <!-- Bibliothèque -->
-    <section class="section section--split" id="bibliotheque" data-hue="200" aria-labelledby="f-lib">
-      <div class="copy reveal">
-        <p class="eyebrow"><span class="num">01</span>Bibliothèque</p>
-        <h2 class="title" id="f-lib">Tous vos jeux, réunis.</h2>
-        <p class="lead">Gaming Hub repère les jeux installés sur ce PC et les range au même endroit, avec leurs visuels et leurs infos.</p>
-        <ul class="points">
-          <li>Steam, Epic Games, Xbox, Ubisoft Connect, EA App, Rockstar</li>
-          <li>Les jeux repérés par NVIDIA App ou AMD Software</li>
-          <li>Un jeu manquant ? Ajoutez son .exe à la main</li>
-          <li>Lancement en un clic, quelle que soit la plateforme</li>
+  <div id="fonctionnalites">
+
+    <!-- ============================================================ -->
+    <!-- 03 · Bibliothèque : grande démo filtrable                     -->
+    <!-- ============================================================ -->
+    <section class="library" id="bibliotheque" data-chapter="03" data-name="Bibliothèque" data-tone="blue" aria-labelledby="f-lib">
+      <div class="library__head reveal">
+        <p class="hud">03 — Bibliothèque</p>
+        <h2 class="display" id="f-lib">Tous vos jeux, <em>réunis.</em></h2>
+        <p class="lead">Gaming Hub repère les jeux installés sur ce PC et les range au même endroit, avec leurs visuels et leurs infos. Essayez les filtres.</p>
+      </div>
+
+      <!-- Capture prévue : assets/screens/bibliotheque.webp (voir assets/screens/LISEZMOI.md) -->
+      <figure class="libdemo reveal" data-library>
+        <div class="libdemo__bar">
+          <img src="assets/brand/symbol.svg" alt="" width="20" height="20">
+          <span class="libdemo__count" aria-live="polite"><b data-lib-count>16</b> <span data-lib-label>jeux dans la bibliothèque</span></span>
+          <span class="libdemo__add" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg>Ajouter un jeu</span>
+        </div>
+        <div class="libdemo__filters" role="group" aria-label="Filtrer les jeux par plateforme">
+          <button type="button" aria-pressed="true" data-filter="all">Tous</button>
+          <button type="button" aria-pressed="false" data-filter="steam">Steam</button>
+          <button type="button" aria-pressed="false" data-filter="epic">Epic Games</button>
+          <button type="button" aria-pressed="false" data-filter="xbox">Xbox</button>
+          <button type="button" aria-pressed="false" data-filter="ubisoft">Ubisoft Connect</button>
+          <button type="button" aria-pressed="false" data-filter="ea">EA App</button>
+          <button type="button" aria-pressed="false" data-filter="rockstar">Rockstar</button>
+        </div>
+        <ul class="libdemo__grid" aria-hidden="true">
+          <li data-p="steam"><img src="assets/games/counter-strike-2.jpg" alt="" loading="lazy" width="300" height="450"><span>Steam</span></li>
+          <li data-p="epic"><img src="assets/games/cyberpunk-2077.jpg" alt="" loading="lazy" width="300" height="450"><span>Epic Games</span></li>
+          <li data-p="ea"><img src="assets/games/battlefield-6.jpg" alt="" loading="lazy" width="300" height="450"><span>EA App</span></li>
+          <li data-p="xbox"><img src="assets/games/forza-horizon-5.jpg" alt="" loading="lazy" width="300" height="450"><span>Xbox</span></li>
+          <li data-p="steam"><img src="assets/games/path-of-exile-2.jpg" alt="" loading="lazy" width="300" height="450"><span>Steam</span></li>
+          <li data-p="ubisoft"><img src="assets/games/assassins-creed-shadows.jpg" alt="" loading="lazy" width="300" height="450"><span>Ubisoft Connect</span></li>
+          <li data-p="rockstar"><img src="assets/games/gta-v.jpg" alt="" loading="lazy" width="300" height="450"><span>Rockstar</span></li>
+          <li data-p="epic"><img src="assets/games/marvel-rivals.jpg" alt="" loading="lazy" width="300" height="450"><span>Epic Games</span></li>
+          <li data-p="steam"><img src="assets/games/baldurs-gate-3.jpg" alt="" loading="lazy" width="300" height="450"><span>Steam</span></li>
+          <li data-p="xbox"><img src="assets/games/clair-obscur.jpg" alt="" loading="lazy" width="300" height="450"><span>Xbox</span></li>
+          <li data-p="ea"><img src="assets/games/apex-legends.jpg" alt="" loading="lazy" width="300" height="450"><span>EA App</span></li>
+          <li data-p="ubisoft"><img src="assets/games/rainbow-six-siege.jpg" alt="" loading="lazy" width="300" height="450"><span>Ubisoft Connect</span></li>
+          <li data-p="steam"><img src="assets/games/helldivers-2.jpg" alt="" loading="lazy" width="300" height="450"><span>Steam</span></li>
+          <li data-p="rockstar"><img src="assets/games/red-dead-redemption-2.jpg" alt="" loading="lazy" width="300" height="450"><span>Rockstar</span></li>
+          <li data-p="epic"><img src="assets/games/rocket-league.jpg" alt="" loading="lazy" width="300" height="450"><span>Epic Games</span></li>
+          <li data-p="xbox"><img src="assets/games/indiana-jones.jpg" alt="" loading="lazy" width="300" height="450"><span>Xbox</span></li>
         </ul>
+        <figcaption>Démonstration illustrative. Jaquettes © leurs éditeurs.</figcaption>
+      </figure>
+
+      <ul class="library__points">
+        <li class="reveal"><b>6</b><span>launchers reconnus : Steam, Epic Games, Xbox / Microsoft Store, Ubisoft Connect, EA App, Rockstar</span></li>
+        <li class="reveal"><b>+</b><span>les jeux repérés par NVIDIA App ou AMD Software (Riot, jeux autonomes…)</span></li>
+        <li class="reveal"><b>.exe</b><span>un jeu manquant ? Ajoutez-le à la main</span></li>
+        <li class="reveal"><b>1</b><span>clic pour lancer, quelle que soit la plateforme</span></li>
+      </ul>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 04 · Accueil : scène cinéma, l'ambiance suit le jeu            -->
+    <!-- ============================================================ -->
+    <section class="homecine" id="accueil-hub" data-chapter="04" data-name="Accueil" data-tone="violet" aria-labelledby="f-home" data-home style="--home-h:262">
+      <!-- Capture prévue : assets/screens/accueil.webp -->
+      <div class="homecine__bg" aria-hidden="true">
+        <div class="homecine__art" data-home-bg style="background-image:url('assets/games/battlefield-6-hero.jpg')"></div>
       </div>
-      <div class="visual reveal">
-        <!-- Capture prévue : assets/screens/bibliotheque.webp (voir assets/screens/LISEZMOI.md) -->
-        <figure class="window">
-          <div class="window__bar" aria-hidden="true"><i></i><i></i><i></i><span>Bibliothèque</span></div>
-          <div class="mock-lib" aria-hidden="true">
-            <div class="mock-lib__head"><span><strong>42</strong> jeux détectés sur ce PC</span><span class="mock-btn"><svg class="ico"><use href="#i-plus"/></svg>Ajouter un jeu</span></div>
-            <div class="mock-chips"><span class="is-active">Tous</span><span>Steam</span><span>Epic Games</span><span>Xbox</span><span>Ubisoft Connect</span><span>EA App</span><span>Rockstar</span></div>
-            <div class="mock-grid">
-              <img src="assets/covers/neon-drift.svg" alt="" loading="lazy" width="300" height="400">
-              <img src="assets/covers/skyforge.svg" alt="" loading="lazy" width="300" height="400">
-              <img src="assets/covers/iron-hollow.svg" alt="" loading="lazy" width="300" height="400">
-              <img src="assets/covers/meadowline.svg" alt="" loading="lazy" width="300" height="400">
-              <img src="assets/covers/star-courier.svg" alt="" loading="lazy" width="300" height="400">
-              <img src="assets/covers/terra-loom.svg" alt="" loading="lazy" width="300" height="400">
-              <img src="assets/covers/deep-tide.svg" alt="" loading="lazy" width="300" height="400">
-              <img src="assets/covers/apex-circuit.svg" alt="" loading="lazy" width="300" height="400">
-              <img src="assets/covers/lantern-woods.svg" alt="" loading="lazy" width="300" height="400">
-              <img src="assets/covers/grid-strikers.svg" alt="" loading="lazy" width="300" height="400">
-            </div>
-          </div>
-          <figcaption>Aperçu illustratif, jeux fictifs.</figcaption>
-        </figure>
+      <div class="homecine__inner">
+        <div class="homecine__copy reveal">
+          <p class="hud">04 — Accueil</p>
+          <h2 class="display" id="f-home">Votre point <em>de départ.</em></h2>
+          <p class="lead">Vos derniers jeux en tête, leur univers en plein écran. Sélectionnez un jeu ci-dessous : toute la scène change d’ambiance.</p>
+          <ul class="ticks">
+            <li>Jeux récents, favoris et catégories</li>
+            <li>Fond et couleurs du jeu sélectionné</li>
+            <li>Infos du jeu juste en dessous</li>
+          </ul>
+        </div>
+        <div class="homecine__now reveal" aria-live="polite">
+          <span class="hud" data-home-genre>FPS · Multijoueur</span>
+          <strong data-home-title>Battlefield 6</strong>
+          <span class="homecine__tabs" aria-hidden="true"><span class="is-on">Vue d’ensemble</span><span>Actualités</span><span>Mises à jour</span><span>Activité</span><span>Performances</span></span>
+        </div>
+        <div class="homecine__rail reveal" role="group" aria-label="Jeux récents">
+          <button type="button" class="is-active" aria-pressed="true" data-game="Battlefield 6" data-genre="FPS · Multijoueur" data-cover="battlefield-6" data-h="330"><img src="assets/games/battlefield-6.jpg" alt="Battlefield 6" loading="lazy" width="300" height="450"></button>
+          <button type="button" aria-pressed="false" data-game="Clair Obscur: Expedition 33" data-genre="RPG" data-cover="clair-obscur" data-h="40"><img src="assets/games/clair-obscur.jpg" alt="Clair Obscur: Expedition 33" loading="lazy" width="300" height="450"></button>
+          <button type="button" aria-pressed="false" data-game="Cyberpunk 2077" data-genre="Action-RPG" data-cover="cyberpunk-2077" data-h="55"><img src="assets/games/cyberpunk-2077.jpg" alt="Cyberpunk 2077" loading="lazy" width="300" height="450"></button>
+          <button type="button" aria-pressed="false" data-game="Forza Horizon 5" data-genre="Course" data-cover="forza-horizon-5" data-h="200"><img src="assets/games/forza-horizon-5.jpg" alt="Forza Horizon 5" loading="lazy" width="300" height="450"></button>
+          <button type="button" aria-pressed="false" data-game="Marvel Rivals" data-genre="Hero shooter" data-cover="marvel-rivals" data-h="265"><img src="assets/games/marvel-rivals.jpg" alt="Marvel Rivals" loading="lazy" width="300" height="450"></button>
+          <button type="button" aria-pressed="false" data-game="Hollow Knight: Silksong" data-genre="Metroidvania" data-cover="hollow-knight-silksong" data-h="0"><img src="assets/games/hollow-knight-silksong.jpg" alt="Hollow Knight: Silksong" loading="lazy" width="300" height="450"></button>
+        </div>
+        <p class="homecine__note">Aperçu illustratif. Visuels © leurs éditeurs.</p>
       </div>
     </section>
 
-    <!-- Accueil -->
-    <section class="section section--split section--flip" id="accueil-hub" data-hue="262" aria-labelledby="f-home">
-      <div class="copy reveal">
-        <p class="eyebrow"><span class="num">02</span>Accueil</p>
-        <h2 class="title" id="f-home">Votre point de départ.</h2>
-        <p class="lead">Vos derniers jeux en tête, leur univers en plein écran. Sélectionnez un jeu pour essayer.</p>
-        <ul class="points">
-          <li>Jeux récents, favoris et catégories</li>
-          <li>Fond et couleurs du jeu sélectionné</li>
-          <li>Infos du jeu juste en dessous</li>
-        </ul>
-      </div>
-      <div class="visual reveal">
-        <!-- Capture prévue : assets/screens/accueil.webp -->
-        <figure class="window">
-          <div class="window__bar" aria-hidden="true"><i></i><i></i><i></i><span>Accueil</span></div>
-          <div class="mock-home" data-home style="--home-h:262">
-            <div class="mock-home__bg" data-home-bg style="background-image:url('assets/covers/star-courier.svg')"></div>
-            <div class="mock-home__rail" role="group" aria-label="Jeux fictifs de démonstration">
-              <button type="button" class="is-active" aria-pressed="true" data-game="Star Courier" data-genre="Exploration spatiale" data-cover="star-courier" data-h="262"><img src="assets/covers/star-courier.svg" alt="Star Courier" loading="lazy" width="300" height="400"></button>
-              <button type="button" aria-pressed="false" data-game="Neon Drift" data-genre="Course" data-cover="neon-drift" data-h="320"><img src="assets/covers/neon-drift.svg" alt="Neon Drift" loading="lazy" width="300" height="400"></button>
-              <button type="button" aria-pressed="false" data-game="Skyforge" data-genre="Aventure" data-cover="skyforge" data-h="210"><img src="assets/covers/skyforge.svg" alt="Skyforge" loading="lazy" width="300" height="400"></button>
-              <button type="button" aria-pressed="false" data-game="Ember Rift" data-genre="Action" data-cover="ember-rift" data-h="18"><img src="assets/covers/ember-rift.svg" alt="Ember Rift" loading="lazy" width="300" height="400"></button>
-              <button type="button" aria-pressed="false" data-game="Meadowline" data-genre="Simulation" data-cover="meadowline" data-h="40"><img src="assets/covers/meadowline.svg" alt="Meadowline" loading="lazy" width="300" height="400"></button>
-            </div>
-            <div class="mock-home__info" aria-live="polite">
-              <strong data-home-title>Star Courier</strong>
-              <span data-home-genre>Exploration spatiale</span>
-            </div>
-            <div class="mock-home__tabs" aria-hidden="true"><span class="is-active">Vue d’ensemble</span><span>Actualités</span><span>Mises à jour</span><span>Activité</span><span>Performances</span></div>
-          </div>
-          <figcaption>Aperçu illustratif : choisissez un jeu fictif pour changer l’ambiance.</figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <!-- Expérience -->
-    <section class="section section--split" id="experience" data-hue="168" aria-labelledby="f-exp">
-      <div class="copy reveal">
-        <p class="eyebrow"><span class="num">03</span>Votre expérience</p>
-        <h2 class="title" id="f-exp">Jouez en sachant tout.</h2>
+    <!-- ============================================================ -->
+    <!-- 05 · Performances : télémétrie                                 -->
+    <!-- ============================================================ -->
+    <section class="telemetry" id="experience" data-chapter="05" data-name="Performances" data-tone="teal" aria-labelledby="f-exp">
+      <div class="telemetry__head reveal">
+        <p class="hud">05 — Votre expérience</p>
+        <h2 class="display" id="f-exp">Jouez en <em>sachant tout.</em></h2>
         <p class="lead">Performances, statistiques et nouvelles de vos jeux, sans ouvrir d’autre application.</p>
-        <ul class="points">
-          <li>FPS mesurés pendant vos parties, charge et température du PC selon votre matériel</li>
-          <li>Un rapport après chaque session</li>
-          <li>Temps de jeu, sessions et succès, réunis pour chaque jeu</li>
-          <li>Actualités et notes de mise à jour sous chaque jeu</li>
-        </ul>
       </div>
-      <div class="visual reveal">
-        <!-- Capture prévue : assets/screens/experience.webp -->
-        <figure class="window">
-          <div class="window__bar" aria-hidden="true"><i></i><i></i><i></i><span>Performances</span></div>
-          <div class="mock-exp" aria-hidden="true">
-            <div class="mock-exp__gauges">
-              <span class="gauge" style="--v:.72"><b>118</b><small>FPS</small></span>
-              <span class="gauge" style="--v:.86"><b>86 %</b><small>GPU</small></span>
-              <span class="gauge" style="--v:.48"><b>48 %</b><small>CPU</small></span>
-            </div>
-            <div class="mock-exp__stats">
-              <span><b>38 h</b><small>de jeu</small></span>
-              <span><b>64</b><small>succès</small></span>
-              <span><b>27</b><small>sessions</small></span>
-            </div>
-            <div class="mock-exp__news">
-              <span><svg class="ico"><use href="#i-spark"/></svg>Actualités</span>
-              <span><svg class="ico"><use href="#i-refresh"/></svg>Mises à jour</span>
-              <span><svg class="ico"><use href="#i-chart"/></svg>Activité</span>
-            </div>
-          </div>
-          <figcaption>Aperçu illustratif, chiffres fictifs.</figcaption>
-        </figure>
-      </div>
+
+      <!-- Capture prévue : assets/screens/experience.webp -->
+      <figure class="tele" data-tele>
+        <div class="tele__chart">
+          <div class="tele__legend" aria-hidden="true"><span class="hud">Session · Cyberpunk 2077</span><span class="tele__key"><i class="k-a"></i>FPS moyens</span><span class="tele__key"><i class="k-b"></i>1 % low</span></div>
+          <svg viewBox="0 0 800 260" preserveAspectRatio="none" role="img" aria-label="Exemple de courbe : FPS moyens et 1 % low au fil d’une session">
+            <g class="tele__grid"><line x1="0" x2="800" y1="40" y2="40"/><line x1="0" x2="800" y1="110" y2="110"/><line x1="0" x2="800" y1="180" y2="180"/><line x1="0" x2="800" y1="250" y2="250"/></g>
+            <path class="tele__area" d="M0 82 C40 70 70 90 110 76 S180 60 220 72 S300 98 340 80 S420 58 460 66 S540 92 580 74 S660 60 700 70 S770 78 800 68 L800 260 L0 260Z"/>
+            <path class="tele__line tele__line--a" pathLength="1" d="M0 82 C40 70 70 90 110 76 S180 60 220 72 S300 98 340 80 S420 58 460 66 S540 92 580 74 S660 60 700 70 S770 78 800 68"/>
+            <path class="tele__line tele__line--b" pathLength="1" d="M0 128 C40 118 70 140 110 124 S180 110 220 122 S300 170 340 132 S420 108 460 116 S540 140 580 124 S660 112 700 120 S770 128 800 118"/>
+            <circle class="tele__spike" cx="304" cy="150" r="6"/>
+          </svg>
+          <span class="tele__spike-label hud" aria-hidden="true">Saccade repérée</span>
+        </div>
+        <div class="tele__nums">
+          <p><b data-count="112">112</b><small>FPS moyens</small></p>
+          <p><b data-count="88">88</b><small>1 % low</small></p>
+          <p><b data-count="1">1</b><small>saccade</small></p>
+          <p class="tele__rate"><span>Fluide</span><small>Note de la session</small></p>
+        </div>
+        <div class="tele__hw" aria-hidden="true">
+          <span><small>Processeur</small><i style="--v:.46"></i><b>46 %</b><em>62 °C</em></span>
+          <span><small>Carte graphique</small><i style="--v:.88"></i><b>88 %</b><em>71 °C</em></span>
+          <span><small>Mémoire vive</small><i style="--v:.58"></i><b>58 %</b></span>
+          <span><small>Mémoire vidéo</small><i style="--v:.64"></i><b>64 %</b></span>
+        </div>
+        <figcaption>Aperçu illustratif, chiffres fictifs. La mesure dépend de votre matériel (AMD, NVIDIA).</figcaption>
+      </figure>
+
+      <ul class="telemetry__points">
+        <li class="reveal">FPS mesurés pendant vos parties, charge et température du PC selon votre matériel</li>
+        <li class="reveal">Un rapport après chaque session</li>
+        <li class="reveal">Temps de jeu, sessions et succès, réunis pour chaque jeu</li>
+        <li class="reveal">Actualités et notes de mise à jour sous chaque jeu</li>
+      </ul>
     </section>
 
-    <!-- Overlay -->
-    <section class="section section--split section--flip" id="overlay" data-hue="290" aria-labelledby="f-ovl">
-      <div class="copy reveal">
-        <p class="eyebrow"><span class="num">04</span>Overlay</p>
-        <h2 class="title" id="f-ovl">Le Hub, sans quitter la partie.</h2>
-        <p class="lead">Le Quick Menu s’ouvre par-dessus votre jeu d’une pression sur le bouton central de la manette, et se pilote entièrement à la manette.</p>
-        <ul class="points">
-          <li>Revenir au jeu, ouvrir ses infos ou forcer sa fermeture</li>
-          <li>Amis en ligne, messages et demandes d’amis</li>
-          <li>Musique, volume, téléchargements et alimentation</li>
-          <li>Replays instantanés : un raccourci enregistre les derniers instants de jeu dans votre galerie de clips</li>
-        </ul>
+    <!-- ============================================================ -->
+    <!-- 06 · Quick Menu : démonstration                                -->
+    <!-- ============================================================ -->
+    <section class="overlay" id="overlay" data-chapter="06" data-name="Quick Menu" data-tone="teal" aria-labelledby="f-ovl">
+      <div class="overlay__copy reveal">
+        <p class="hud">06 — Overlay</p>
+        <h2 class="display display--md" id="f-ovl">Le Hub, sans quitter la partie.</h2>
+        <p class="lead">Le Quick Menu s’ouvre par-dessus votre jeu d’une pression sur la touche PS ou Xbox de la manette, et se pilote entièrement à la manette.</p>
+        <p class="overlay__try">Parcourez ses sections :</p>
       </div>
-      <div class="visual reveal">
-        <!-- Capture prévue : assets/screens/overlay.webp -->
-        <figure class="window">
-          <div class="window__bar" aria-hidden="true"><i></i><i></i><i></i><span>En jeu</span></div>
-          <div class="mock-ovl" aria-hidden="true">
-            <div class="mock-ovl__game" style="background-image:url('assets/covers/iron-hollow.svg')"></div>
-            <span class="mock-ovl__toast"><svg class="ico"><use href="#i-film"/></svg>Clip enregistré</span>
-            <div class="mock-ovl__panel">
-              <div class="mock-ovl__bar">
-                <span class="is-active"><svg class="ico"><use href="#i-pad"/></svg></span>
-                <span><svg class="ico"><use href="#i-user"/></svg></span>
-                <span><svg class="ico"><use href="#i-users"/></svg></span>
-                <span><svg class="ico"><use href="#i-music"/></svg></span>
-                <span><svg class="ico"><use href="#i-download"/></svg></span>
-                <span><svg class="ico"><use href="#i-sliders"/></svg></span>
-                <span><svg class="ico"><use href="#i-power"/></svg></span>
-              </div>
-              <div class="mock-ovl__card"><strong>Jeu</strong><span>Revenir au jeu, ouvrir ses infos ou forcer sa fermeture.</span></div>
-            </div>
+
+      <!-- Capture prévue : assets/screens/overlay.webp -->
+      <figure class="qmdemo reveal" data-qm>
+        <div class="qmdemo__game" aria-hidden="true" style="background-image:url('assets/games/elden-ring-nightreign-hero.jpg')"></div>
+        <div class="qmdemo__scrim" aria-hidden="true"></div>
+        <span class="qmdemo__toast" aria-hidden="true"><svg class="ico"><use href="#i-film"/></svg>Clip enregistré dans votre galerie</span>
+        <div class="qmdemo__panel">
+          <div class="qmdemo__sheet" aria-live="polite">
+            <p class="qmdemo__desc" data-qm-desc>Revenir au jeu, ouvrir ses infos ou forcer sa fermeture.</p>
           </div>
-          <figcaption>Aperçu illustratif, jeu fictif.</figcaption>
-        </figure>
-      </div>
+          <div class="qmdemo__dock">
+            <div class="qmdemo__top"><b data-qm-title>Jeu</b><time aria-hidden="true">21:42</time></div>
+            <div class="qmdemo__nav" role="tablist" aria-label="Sections du Quick Menu">
+              <button type="button" role="tab" aria-selected="true" data-qm-tab="Jeu" data-desc="Revenir au jeu, ouvrir ses infos ou forcer sa fermeture." aria-label="Jeu"><svg class="ico" aria-hidden="true"><use href="#i-pad"/></svg></button>
+              <button type="button" role="tab" aria-selected="false" tabindex="-1" data-qm-tab="Profil et notifications" data-desc="Votre profil, votre connexion et vos notifications : demandes d’ami, invitations." aria-label="Profil et notifications"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg></button>
+              <button type="button" role="tab" aria-selected="false" tabindex="-1" data-qm-tab="Amis" data-desc="Amis en ligne, messages et demandes d’amis." aria-label="Amis"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg></button>
+              <button type="button" role="tab" aria-selected="false" tabindex="-1" data-qm-tab="Musique" data-desc="Le morceau en cours : lecture, pause et volume." aria-label="Musique"><svg class="ico" aria-hidden="true"><use href="#i-music"/></svg></button>
+              <button type="button" role="tab" aria-selected="false" tabindex="-1" data-qm-tab="Téléchargements" data-desc="Les téléchargements et mises à jour en cours." aria-label="Téléchargements"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg></button>
+              <button type="button" role="tab" aria-selected="false" tabindex="-1" data-qm-tab="Paramètres rapides" data-desc="Volume général, son du jeu, mode performances, Hub en plein écran ou en fenêtre." aria-label="Paramètres rapides"><svg class="ico" aria-hidden="true"><use href="#i-sliders"/></svg></button>
+              <button type="button" role="tab" aria-selected="false" tabindex="-1" data-qm-tab="Alimentation" data-desc="Fermer le jeu, redémarrer ou quitter Gaming Hub." aria-label="Alimentation"><svg class="ico" aria-hidden="true"><use href="#i-power"/></svg></button>
+            </div>
+            <div class="qmdemo__hints" aria-hidden="true"><span><i class="btnglyph btnglyph--round">A</i>Valider</span><span><i class="btnglyph btnglyph--round">B</i>Retour</span><span><i class="btnglyph">LB</i><i class="btnglyph">RB</i>Sections</span></div>
+          </div>
+        </div>
+        <figcaption>Aperçu illustratif. Visuel © son éditeur.</figcaption>
+      </figure>
+
+      <ul class="overlay__points">
+        <li class="reveal"><svg class="ico" aria-hidden="true"><use href="#i-pad"/></svg>Revenir au jeu, ouvrir ses infos ou forcer sa fermeture</li>
+        <li class="reveal"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg>Amis en ligne, messages et demandes d’amis</li>
+        <li class="reveal"><svg class="ico" aria-hidden="true"><use href="#i-music"/></svg>Musique, volume, téléchargements et alimentation</li>
+        <li class="reveal"><svg class="ico" aria-hidden="true"><use href="#i-film"/></svg>Instant Replay : un raccourci enregistre les derniers instants de jeu dans votre galerie de clips</li>
+      </ul>
     </section>
 
-    <!-- Personnalisation -->
-    <section class="section section--split" id="personnalisation" data-hue="320" aria-labelledby="f-cus">
-      <div class="copy reveal">
-        <p class="eyebrow"><span class="num">05</span>Personnalisation</p>
-        <h2 class="title" id="f-cus">À votre image.</h2>
-        <p class="lead">Thèmes, fonds, sons, animations : chaque détail se règle dans les Paramètres.</p>
-        <ul class="points">
-          <li>Thèmes et couleur d’accent, appliqués tout de suite</li>
-          <li>Fonds d’écran, et une ambiance qui suit le jeu sélectionné</li>
-          <li>Sons d’interface, musique et animations</li>
-          <li>Presets prêts à l’emploi</li>
-        </ul>
-      </div>
-      <div class="visual reveal">
+    <!-- ============================================================ -->
+    <!-- 07 · Personnalisation : la section se repeint                  -->
+    <!-- ============================================================ -->
+    <section class="custom" id="personnalisation" data-chapter="07" data-name="Personnalisation" data-tone="violet" aria-labelledby="f-cus" data-theme-demo data-theme="dark">
+      <div class="custom__inner">
+        <div class="custom__copy reveal">
+          <p class="hud">07 — Personnalisation</p>
+          <h2 class="display" id="f-cus">À votre <em>image.</em></h2>
+          <p class="lead">Thèmes, fonds, sons, animations : chaque détail se règle dans les Paramètres. Choisissez un thème, la section entière l’adopte.</p>
+          <div class="themes" role="radiogroup" aria-label="Thème de l’aperçu">
+            <button type="button" role="radio" aria-checked="true" data-set-theme="dark"><i style="--a:#05070c;--b:#5b9cff"></i>Dark Gaming</button>
+            <button type="button" role="radio" aria-checked="false" tabindex="-1" data-set-theme="midnight"><i style="--a:#0b1230;--b:#7aa2ff"></i>Midnight Blue</button>
+            <button type="button" role="radio" aria-checked="false" tabindex="-1" data-set-theme="cyberpunk"><i style="--a:#14051f;--b:#ff3d9a"></i>Cyberpunk</button>
+            <button type="button" role="radio" aria-checked="false" tabindex="-1" data-set-theme="amoled"><i style="--a:#000;--b:#fff"></i>AMOLED Black</button>
+            <button type="button" role="radio" aria-checked="false" tabindex="-1" data-set-theme="light"><i style="--a:#eaedf3;--b:#10141e"></i>Light Mode</button>
+          </div>
+        </div>
+
         <!-- Capture prévue : assets/screens/personnalisation.webp -->
-        <figure class="window">
-          <div class="window__bar" aria-hidden="true"><i></i><i></i><i></i><span>Paramètres › Apparence</span></div>
-          <div class="mock-cus" data-theme-demo data-theme="dark">
-            <div class="mock-cus__preview" aria-hidden="true">
-              <span class="mock-cus__tile"></span><span class="mock-cus__tile is-big"></span><span class="mock-cus__tile"></span><span class="mock-cus__tile"></span>
-              <span class="mock-cus__line"></span><span class="mock-cus__line is-short"></span>
+        <figure class="custom__preview reveal" aria-hidden="true">
+          <div class="cpv">
+            <div class="cpv__side"><span class="is-on">Apparence</span><span>Fonds d’écran</span><span>Dynamic Game Atmosphere</span><span>Audio et sons</span><span>Animations</span><span>Presets</span></div>
+            <div class="cpv__main">
+              <span class="cpv__label">Couleur d’accent</span>
+              <span class="cpv__accents"><i></i><i></i><i></i><i></i><i></i></span>
+              <span class="cpv__label">Aperçu</span>
+              <span class="cpv__tiles"><i class="is-big" style="background-image:url('assets/games/marvel-rivals.jpg')"></i><i style="background-image:url('assets/games/hollow-knight-silksong.jpg')"></i><i style="background-image:url('assets/games/forza-horizon-5.jpg')"></i></span>
+              <span class="cpv__toggle"><span>Animations de l’interface</span><i></i></span>
+              <span class="cpv__toggle"><span>Sons de navigation</span><i></i></span>
             </div>
-            <div class="mock-cus__themes" role="radiogroup" aria-label="Thème de l’aperçu">
-              <button type="button" role="radio" aria-checked="true" data-set-theme="dark"><i style="--a:#05070c;--b:#9cc4ff"></i>Sombre</button>
-              <button type="button" role="radio" aria-checked="false" tabindex="-1" data-set-theme="midnight"><i style="--a:#0b1230;--b:#7aa2ff"></i>Midnight</button>
-              <button type="button" role="radio" aria-checked="false" tabindex="-1" data-set-theme="amoled"><i style="--a:#000;--b:#fff"></i>AMOLED</button>
-              <button type="button" role="radio" aria-checked="false" tabindex="-1" data-set-theme="light"><i style="--a:#eaedf3;--b:#10141e"></i>Clair</button>
-            </div>
-            <div class="mock-cus__areas" aria-hidden="true"><span>Fonds d’écran</span><span>Dynamic Game Atmosphere</span><span>Sons et musique</span><span>Animations</span><span>Manette</span><span>Presets</span></div>
           </div>
-          <figcaption>Aperçu illustratif : essayez un thème.</figcaption>
         </figure>
       </div>
+      <ul class="custom__tags" aria-label="Ce qui se personnalise">
+        <li>Thèmes et couleur d’accent</li><li>Fonds d’écran</li><li>Ambiance qui suit le jeu</li><li>Sons d’interface</li><li>Musique</li><li>Animations</li><li>Manette</li><li>Presets prêts à l’emploi</li>
+      </ul>
     </section>
 
-    <!-- Mises à jour -->
-    <section class="section section--split section--flip" id="mises-a-jour" data-hue="222" aria-labelledby="f-upd">
-      <div class="copy reveal">
-        <p class="eyebrow"><span class="num">06</span>Mises à jour</p>
-        <h2 class="title" id="f-upd">Toujours à jour, tout seul.</h2>
+    <!-- ============================================================ -->
+    <!-- 08 · Mises à jour : journal + fenêtre                          -->
+    <!-- ============================================================ -->
+    <section class="updates" id="mises-a-jour" data-chapter="08" data-name="Mises à jour" data-tone="blue" aria-labelledby="f-upd">
+      <div class="updates__copy reveal">
+        <p class="hud">08 — Mises à jour</p>
+        <h2 class="display display--md" id="f-upd">Toujours à jour, tout seul.</h2>
         <p class="lead">Inutile de retélécharger quoi que ce soit. À chaque nouvelle version, le Hub vous la propose et s’installe en un clic.</p>
-        <ul class="points">
+        <ul class="ticks">
           <li>Vos jeux, réglages et clips sont conservés</li>
           <li>Les nouveautés sont affichées avant d’installer</li>
           <li>Chaque mise à jour est vérifiée par signature</li>
         </ul>
       </div>
-      <div class="visual reveal">
-        <figure class="window window--compact">
-          <div class="mock-upd" aria-hidden="true">
-            <span class="mock-upd__icon"><img src="assets/brand/icon.svg" alt="" width="56" height="56" loading="lazy"></span>
-            <strong>Mise à jour disponible</strong>
-            <span class="mock-upd__ver">Gaming Hub <span data-release-version>nouvelle version</span></span>
-            <span class="mock-upd__notes">Nouvelle fonctionnalité · Amélioration · Correction</span>
-            <span class="mock-upd__actions"><span class="mock-btn mock-btn--ghost">Plus tard</span><span class="mock-btn mock-btn--light">Mettre à jour maintenant</span></span>
-          </div>
-          <figcaption>Aperçu illustratif de la fenêtre de mise à jour.</figcaption>
-        </figure>
+
+      <div class="updates__stage reveal" aria-hidden="true">
+        <ol class="log">
+          <li><span>v0.2.22</span>Profils de joueur</li>
+          <li><span>v0.2.24</span>Filtres de bibliothèque</li>
+          <li><span>v0.2.25</span>E-mails de compte</li>
+          <li><span>v0.2.26</span>Amis en ligne dans le Quick Menu</li>
+          <li><span>v0.2.27</span>FPS mesurés automatiquement</li>
+          <li><span>v0.2.28</span>Guide de bienvenue</li>
+          <li><span>v0.2.33</span>Groupes de discussion</li>
+        </ol>
+        <div class="updwin" data-upd>
+          <span class="updwin__icon"><img src="assets/brand/icon.svg" alt="" width="56" height="56" loading="lazy"></span>
+          <strong>Mise à jour disponible</strong>
+          <span class="updwin__ver">Gaming Hub <span data-release-version>nouvelle version</span></span>
+          <span class="updwin__notes"><span><i class="n-new"></i>Nouvelle fonctionnalité</span><span><i class="n-imp"></i>Amélioration</span><span><i class="n-fix"></i>Correction</span></span>
+          <span class="updwin__bar"><i></i></span>
+          <span class="updwin__actions"><span class="mock-btn mock-btn--ghost">Plus tard</span><span class="mock-btn mock-btn--light">Mettre à jour maintenant</span></span>
+        </div>
       </div>
     </section>
   </div>
 
-  <!-- 5. Espace social -->
-  <section class="social" id="social" data-hue="268" aria-labelledby="social-title">
-    <div class="constellation" aria-hidden="true">
-      <svg class="constellation__links" viewBox="0 0 100 100" preserveAspectRatio="none">
-        <line x1="12" y1="20" x2="30" y2="84"/><line x1="84" y1="18" x2="10" y2="66"/><line x1="10" y1="66" x2="70" y2="86"/>
-        <line x1="88" y1="62" x2="12" y2="20"/><line x1="30" y1="84" x2="84" y2="18"/><line x1="70" y1="86" x2="88" y2="62"/>
-        <line x1="50" y1="8" x2="12" y2="20"/><line x1="50" y1="8" x2="84" y2="18"/>
-      </svg>
-      <span class="orb" style="left:12%;top:20%;--s:1.1;--i:0;--av:200"><b>K</b><i class="dot dot--on"></i></span>
-      <span class="orb" style="left:84%;top:18%;--s:.9;--i:1;--av:320"><b>L</b><i class="dot dot--away"></i></span>
-      <span class="orb" style="left:10%;top:66%;--s:.85;--i:2;--av:25"><b>A</b></span>
-      <span class="orb" style="left:88%;top:62%;--s:1.15;--i:3;--av:150"><b>M</b><i class="dot dot--on"></i></span>
-      <span class="orb" style="left:30%;top:84%;--s:.75;--i:4;--av:45"><b>S</b><i class="dot dot--away"></i></span>
-      <span class="orb" style="left:70%;top:86%;--s:.8;--i:5;--av:265"><b>N</b></span>
-      <span class="orb" style="left:50%;top:8%;--s:.6;--i:6;--av:200"><b>K</b><i class="dot dot--on"></i></span>
-      <span class="bubble" style="left:22%;top:36%;--i:0">GG !</span>
-      <span class="bubble bubble--tint" style="left:76%;top:34%;--i:1">On lance une partie ?</span>
-      <span class="bubble" style="left:80%;top:78%;--i:2">J’arrive dans 5 min</span>
-      <span class="bubble bubble--tint" style="left:18%;top:80%;--i:3">Bien joué hier soir</span>
+  <!-- ============================================================ -->
+  <!-- 09 · Social                                                    -->
+  <!-- ============================================================ -->
+  <section class="social" id="social" data-chapter="09" data-name="Social" data-tone="magenta" aria-labelledby="social-title">
+    <div class="social__head reveal">
+      <p class="hud">09 — Espace social</p>
+      <h2 class="display" id="social-title">Le gaming, c’est aussi <em>le partage.</em></h2>
+      <p class="lead">Retrouvez vos amis, échangez, partagez vos expériences et restez connectés à votre communauté directement depuis Gaming Hub.</p>
     </div>
 
-    <div class="social__inner">
-      <div class="section__head section__head--center reveal">
-        <p class="eyebrow">Espace social</p>
-        <h2 class="title title--hero" id="social-title">Le gaming, c’est aussi le partage.</h2>
-        <p class="lead">Retrouvez vos amis, échangez, partagez vos expériences et restez connectés à votre communauté directement depuis Gaming Hub.</p>
+    <div class="social__stage">
+      <div class="room" aria-hidden="true" data-room>
+        <div class="room__head"><span class="gav"><i style="--av:320"></i><i style="--av:200"></i><i style="--av:150"></i><i style="--av:30"></i></span><b>Squad du jeudi</b><small>Groupe · 4 membres</small></div>
+        <div class="room__feed" data-room-feed>
+          <p class="msg"><i class="av" style="--av:200">K</i><span><b>Kaito</b>Qui est chaud pour une partie ce soir ?</span></p>
+          <p class="msg msg--me"><span>Moi, je finis mon run et j’arrive</span></p>
+          <p class="msg"><i class="av" style="--av:150">M</i><span><b>Mehdi</b><span class="msg__img" style="background-image:url('assets/games/helldivers-2-hero.jpg')"></span></span></p>
+          <p class="msg"><i class="av" style="--av:320">L</i><span><b>Léa</b>Bien joué hier soir</span></p>
+          <p class="msg"><i class="av" style="--av:30">S</i><span><b>Sam</b>J’arrive dans 5 min</span></p>
+        </div>
+        <p class="chat__typing"><i></i><i></i><i></i>Kaito écrit…</p>
       </div>
-      <ul class="social__grid">
-        <li class="tile reveal" style="--h:255">
-          <span class="card__icon"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg></span>
-          <h3>Votre profil</h3>
-          <p>Avatar, pseudo et identifiant unique. Bannière, couleur, jeux et succès en vitrine. Vous choisissez qui voit quoi.</p>
-        </li>
-        <li class="tile reveal" style="--h:205">
-          <span class="card__icon"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg></span>
-          <h3>Vos amis</h3>
-          <p>Cherchez un joueur par pseudo ou par identifiant, envoyez une demande, gérez votre liste.</p>
-        </li>
-        <li class="tile reveal" style="--h:290">
-          <span class="card__icon"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg></span>
-          <h3>Messages</h3>
-          <p>Des conversations privées entre amis, avec leur historique et l’indicateur « écrit… » en direct.</p>
-        </li>
-        <li class="tile reveal" style="--h:160">
-          <span class="card__icon"><i class="dot dot--on dot--inline"></i></span>
-          <h3>Présence en ligne</h3>
-          <p>En ligne, Absent, Occupé ou Invisible. Vos amis voient à quoi vous jouez, selon vos réglages.</p>
-        </li>
-        <li class="tile reveal" style="--h:330">
-          <span class="card__icon"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg></span>
-          <h3>Notifications</h3>
-          <p>Demandes, messages, amis en ligne ou en jeu : rien ne vous échappe, même en pleine partie.</p>
-        </li>
+
+      <ul class="social__features">
+        <li class="sf reveal"><span class="sf__ico"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg></span><h3>Votre profil</h3><p>Avatar, pseudo et identifiant unique. Bannière, couleur, jeux et succès en vitrine. Vous choisissez qui voit quoi.</p></li>
+        <li class="sf reveal"><span class="sf__ico"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg></span><h3>Vos amis</h3><p>Cherchez un joueur par pseudo ou par identifiant, envoyez une demande, gérez votre liste.</p></li>
+        <li class="sf reveal"><span class="sf__ico"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg></span><h3>Messages</h3><p>Des conversations privées entre amis, avec leur historique et l’indicateur « écrit… » en direct.</p></li>
+        <li class="sf reveal"><span class="sf__ico"><svg class="ico" aria-hidden="true"><use href="#i-image"/></svg></span><h3>Groupes</h3><p>Réunissez vos amis dans un groupe, avec ses rôles, ses messages en temps réel et ses images.</p></li>
+        <li class="sf reveal"><span class="sf__ico"><i class="dot dot--on"></i></span><h3>Présence en ligne</h3><p>En ligne, Absent, Occupé ou Invisible. Vos amis voient à quoi vous jouez, selon vos réglages.</p></li>
+        <li class="sf reveal"><span class="sf__ico"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg></span><h3>Notifications</h3><p>Demandes, messages, amis en ligne ou en jeu : rien ne vous échappe, même en pleine partie.</p></li>
       </ul>
-      <p class="social__note reveal">L’espace Social demande un compte Gaming Hub gratuit. La bibliothèque, elle, fonctionne sans compte.</p>
     </div>
+    <p class="social__note reveal">L’espace Social demande un compte Gaming Hub gratuit. La bibliothèque, elle, fonctionne sans compte.</p>
   </section>
 
-  <!-- 6. Comment ça marche -->
-  <section class="section" id="comment" data-hue="200" aria-labelledby="comment-title">
-    <div class="section__head reveal">
-      <p class="eyebrow">Comment ça marche</p>
-      <h2 class="title" id="comment-title">Prêt en trois étapes.</h2>
+  <!-- ============================================================ -->
+  <!-- 10 · Trois étapes                                              -->
+  <!-- ============================================================ -->
+  <section class="steps" id="comment" data-chapter="10" data-name="Installation" data-tone="blue" aria-labelledby="comment-title">
+    <div class="steps__head reveal">
+      <p class="hud">10 — Comment ça marche</p>
+      <h2 class="display display--md" id="comment-title">Prêt en trois étapes.</h2>
     </div>
-    <ol class="steps">
+    <ol class="steps__track" data-steps>
       <li class="step reveal">
         <span class="step__num" aria-hidden="true">1</span>
+        <div class="step__visual" aria-hidden="true"><span class="file"><svg class="ico"><use href="#i-download"/></svg>GamingHub-Setup.exe</span></div>
         <h3>Téléchargez</h3>
         <p>Récupérez <b>GamingHub-Setup.exe</b>, l’installeur pour Windows 10 et 11.</p>
       </li>
       <li class="step reveal">
         <span class="step__num" aria-hidden="true">2</span>
+        <div class="step__visual" aria-hidden="true"><span class="install"><img src="assets/brand/symbol.svg" alt="" width="22" height="22"><span class="install__bar"><i></i></span></span></div>
         <h3>Installez et connectez-vous</h3>
-        <p>Lancez l’installeur. Le compte est facultatif : il ouvre l’espace Social.</p>
+        <p>Lancez l’installeur. Le compte est facultatif : il ouvre l’espace Social.</p>
       </li>
       <li class="step reveal">
         <span class="step__num" aria-hidden="true">3</span>
+        <div class="step__visual" aria-hidden="true"><span class="pop"><img src="assets/games/counter-strike-2.jpg" alt="" width="300" height="450" loading="lazy"><img src="assets/games/baldurs-gate-3.jpg" alt="" width="300" height="450" loading="lazy"><img src="assets/games/rocket-league.jpg" alt="" width="300" height="450" loading="lazy"><img src="assets/games/apex-legends.jpg" alt="" width="300" height="450" loading="lazy"></span></div>
         <h3>Vos jeux apparaissent automatiquement</h3>
         <p>Le Hub retrouve les jeux installés sur votre PC. Il ne reste qu’à choisir.</p>
       </li>
     </ol>
+    <p class="steps__smart reveal">Windows SmartScreen affiche un avertissement ? <a href="#smartscreen">Voici quoi faire</a>.</p>
   </section>
 
-  <!-- 7. Le projet -->
-  <section class="section section--split" id="projet" data-hue="262" aria-labelledby="projet-title">
-    <div class="copy reveal">
-      <p class="eyebrow">Le projet</p>
-      <h2 class="title" id="projet-title">Un projet indépendant, fait avec passion.</h2>
-      <p class="lead">Gaming Hub est né d’une envie simple : retrouver tous ses jeux PC au même endroit, dans une interface aussi agréable sur la TV du salon que sur l’écran du bureau.</p>
-      <p class="lead">Il évolue à chaque version, avec plus de confort, plus de partage et plus de jeux reconnus.</p>
+  <!-- ============================================================ -->
+  <!-- 11 · Le projet                                                 -->
+  <!-- ============================================================ -->
+  <section class="project" id="projet" data-chapter="11" data-name="Le projet" data-tone="violet" aria-labelledby="projet-title">
+    <p class="hud reveal">11 — Le projet</p>
+    <h2 class="project__title reveal" id="projet-title">Un projet <em>indépendant,</em><br>fait avec passion.</h2>
+    <div class="project__body">
+      <div class="project__story reveal">
+        <p class="project__lede">Gaming Hub est né d’une envie simple : retrouver tous ses jeux PC au même endroit, dans une interface aussi agréable sur la TV du salon que sur l’écran du bureau.</p>
+        <p>Il évolue à chaque version, avec plus de confort, plus de partage et plus de jeux reconnus. Pas d’éditeur derrière, pas d’actionnaire à satisfaire : seulement l’envie de faire l’outil qu’on aurait aimé avoir.</p>
+        <a class="link-arrow" href="https://github.com/toftofpxs/LuncherJeuxPc">Suivre le projet sur GitHub <svg class="ico" aria-hidden="true"><use href="#i-chevron"/></svg></a>
+      </div>
+      <ul class="project__values">
+        <li class="reveal"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg><div><h3>Vos données restent chez vous</h3><p>Bibliothèque, réglages et clips sont enregistrés sur votre PC, dans une base locale. Seul l’espace Social, facultatif, passe par un compte en ligne.</p></div></li>
+        <li class="reveal"><svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg><div><h3>Gratuit, sans publicité</h3><p>Pas de publicité ni de pisteur, dans le Hub comme sur ce site.</p></div></li>
+        <li class="reveal"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg><div><h3>Toujours en mouvement</h3><p>Les nouveautés arrivent par petites touches, directement dans le Hub.</p></div></li>
+      </ul>
     </div>
-    <ul class="values">
-      <li class="value reveal">
-        <span class="card__icon"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg></span>
-        <div><h3>Vos données restent chez vous</h3><p>Bibliothèque, réglages et clips sont enregistrés sur votre PC, dans une base locale. Seul l’espace Social, facultatif, passe par un compte en ligne.</p></div>
-      </li>
-      <li class="value reveal">
-        <span class="card__icon"><svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg></span>
-        <div><h3>Gratuit, sans publicité</h3><p>Pas de publicité ni de pisteur, dans le Hub comme sur ce site.</p></div>
-      </li>
-      <li class="value reveal">
-        <span class="card__icon"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg></span>
-        <div><h3>Toujours en mouvement</h3><p>Les nouveautés arrivent par petites touches, directement dans le Hub.</p></div>
-      </li>
-    </ul>
   </section>
 
-  <!-- 8. FAQ -->
-  <section class="section" id="faq" data-hue="222" aria-labelledby="faq-title">
-    <div class="section__head reveal">
-      <p class="eyebrow">Questions fréquentes</p>
-      <h2 class="title" id="faq-title">Bon à savoir.</h2>
+  <!-- ============================================================ -->
+  <!-- 12 · FAQ                                                       -->
+  <!-- ============================================================ -->
+  <section class="faq" id="faq" data-chapter="12" data-name="FAQ" data-tone="blue" aria-labelledby="faq-title">
+    <div class="faq__aside reveal">
+      <p class="hud">12 — Questions fréquentes</p>
+      <h2 class="display display--md" id="faq-title">Bon à savoir.</h2>
+      <p class="faq__more">Une autre question ? <a href="https://github.com/toftofpxs/LuncherJeuxPc">Le projet sur GitHub</a></p>
     </div>
-    <div class="faq">
+    <div class="faq__list" data-faq>
       <details>
-        <summary>Gaming Hub est-il gratuit ?</summary>
-        <p>Oui. Le Hub se télécharge et s’utilise gratuitement, sans publicité.</p>
+        <summary><span class="faq__n">01</span>Gaming Hub est-il gratuit ?<i aria-hidden="true"></i></summary>
+        <div class="faq__a"><p>Oui. Le Hub se télécharge et s’utilise gratuitement, sans publicité.</p></div>
       </details>
       <details>
-        <summary>Quelles plateformes sont détectées ?</summary>
-        <p>Steam, Epic Games, Xbox (et Microsoft Store), Ubisoft Connect, EA App et Rockstar, ainsi que les jeux repérés par NVIDIA App ou AMD Software. Un jeu installé ailleurs ? Ajoutez son .exe depuis le Hub.</p>
+        <summary><span class="faq__n">02</span>Quelles plateformes sont détectées ?<i aria-hidden="true"></i></summary>
+        <div class="faq__a"><p>Steam, Epic Games, Xbox (et Microsoft Store), Ubisoft Connect, EA App et Rockstar, ainsi que les jeux repérés par NVIDIA App ou AMD Software. Un jeu installé ailleurs ? Ajoutez son .exe depuis le Hub.</p></div>
       </details>
       <details>
-        <summary>Faut-il créer un compte ?</summary>
-        <p>Non, pas pour vos jeux : la bibliothèque, le lancement, les performances et la personnalisation fonctionnent sans compte. Un compte Gaming Hub gratuit sert uniquement à l’espace Social (profil, amis, messages).</p>
+        <summary><span class="faq__n">03</span>Faut-il créer un compte ?<i aria-hidden="true"></i></summary>
+        <div class="faq__a"><p>Non, pas pour vos jeux : la bibliothèque, le lancement, les performances et la personnalisation fonctionnent sans compte. Un compte Gaming Hub gratuit sert uniquement à l’espace Social (profil, amis, messages).</p></div>
       </details>
       <details>
-        <summary>Mes jeux sont-ils modifiés ?</summary>
-        <p>Non. Le Hub lit ce qui est installé et lance chaque jeu par sa plateforme d’origine. Vos jeux restent où ils sont, dans leurs launchers. Seuls les outils de mods proposés pour quelques jeux touchent à des fichiers, et uniquement quand vous le demandez.</p>
+        <summary><span class="faq__n">04</span>Mes jeux sont-ils modifiés ?<i aria-hidden="true"></i></summary>
+        <div class="faq__a"><p>Non. Le Hub lit ce qui est installé et lance chaque jeu par sa plateforme d’origine. Vos jeux restent où ils sont, dans leurs launchers. Seuls les outils de mods proposés pour quelques jeux touchent à des fichiers, et uniquement quand vous le demandez.</p></div>
       </details>
       <details id="smartscreen">
-        <summary>Windows affiche « Windows a protégé votre ordinateur ». Que faire ?</summary>
-        <p>C’est l’avertissement SmartScreen : l’installeur n’est pas encore signé par un éditeur reconnu. Cliquez sur <b>Informations complémentaires</b>, puis sur <b>Exécuter quand même</b>. Le Hub vérifie ensuite lui-même la signature de chacune de ses mises à jour.</p>
+        <summary><span class="faq__n">05</span>Windows affiche « Windows a protégé votre ordinateur ». Que faire ?<i aria-hidden="true"></i></summary>
+        <div class="faq__a"><p>C’est l’avertissement SmartScreen : l’installeur n’est pas encore signé par un éditeur reconnu. Cliquez sur <b>Informations complémentaires</b>, puis sur <b>Exécuter quand même</b>. Le Hub vérifie ensuite lui-même la signature de chacune de ses mises à jour.</p></div>
       </details>
       <details>
-        <summary>Comment désinstaller Gaming Hub ?</summary>
-        <p>Dans le Hub, ouvrez Paramètres › Système › Désinstaller. Vous pouvez aussi passer par Windows : Paramètres › Applications › Applications installées › Gaming Hub. Vos jeux ne sont pas touchés.</p>
+        <summary><span class="faq__n">06</span>Comment désinstaller Gaming Hub ?<i aria-hidden="true"></i></summary>
+        <div class="faq__a"><p>Dans le Hub, ouvrez Paramètres › Système › Désinstaller. Vous pouvez aussi passer par Windows : Paramètres › Applications › Applications installées › Gaming Hub. Vos jeux ne sont pas touchés.</p></div>
       </details>
       <details>
-        <summary>Quelle configuration faut-il ?</summary>
-        <p>Un PC sous Windows 10 ou 11, 64 bits. Une connexion Internet sert aux visuels des jeux, aux actualités, aux mises à jour et à l’espace Social. La manette est facultative : le Hub se pilote aussi au clavier et à la souris. La mesure des FPS et des températures dépend de votre matériel.</p>
+        <summary><span class="faq__n">07</span>Quelle configuration faut-il ?<i aria-hidden="true"></i></summary>
+        <div class="faq__a"><p>Un PC sous Windows 10 ou 11, 64 bits. Une connexion Internet sert aux visuels des jeux, aux actualités, aux mises à jour et à l’espace Social. La manette est facultative : le Hub se pilote aussi au clavier et à la souris. La mesure des FPS et des températures dépend de votre matériel.</p></div>
       </details>
     </div>
   </section>
 
-  <!-- 9. CTA final -->
-  <section class="finale" id="telecharger" data-hue="222" aria-labelledby="finale-title">
-    <div class="finale__bg" aria-hidden="true"></div>
+  <!-- ============================================================ -->
+  <!-- 13 · Finale                                                    -->
+  <!-- ============================================================ -->
+  <section class="finale" id="telecharger" data-chapter="13" data-name="Télécharger" data-tone="blue" aria-labelledby="finale-title" data-finale>
+    <div class="finale__bg" aria-hidden="true">
+      <div class="finale__orbit">
+        <img src="assets/games/black-myth-wukong.jpg" alt="" width="300" height="450" loading="lazy" style="--i:0">
+        <img src="assets/games/clair-obscur.jpg" alt="" width="300" height="450" loading="lazy" style="--i:1">
+        <img src="assets/games/path-of-exile-2.jpg" alt="" width="300" height="450" loading="lazy" style="--i:2">
+        <img src="assets/games/monster-hunter-wilds.jpg" alt="" width="300" height="450" loading="lazy" style="--i:3">
+        <img src="assets/games/red-dead-redemption-2.jpg" alt="" width="300" height="450" loading="lazy" style="--i:4">
+        <img src="assets/games/assassins-creed-shadows.jpg" alt="" width="300" height="450" loading="lazy" style="--i:5">
+        <img src="assets/games/helldivers-2.jpg" alt="" width="300" height="450" loading="lazy" style="--i:6">
+        <img src="assets/games/marvel-rivals.jpg" alt="" width="300" height="450" loading="lazy" style="--i:7">
+      </div>
+      <svg class="finale__ring" viewBox="0 0 512 512"><circle cx="256" cy="256" r="150" stroke-dasharray="760 182" transform="rotate(-60 256 256)"/><circle class="finale__sat" cx="390" cy="146" r="18"/></svg>
+    </div>
     <div class="finale__content reveal">
-      <span class="mark" aria-hidden="true"></span>
-      <h2 class="words words--finale" id="finale-title">
-        <span style="--i:0">Votre</span> <span style="--i:1">univers</span> <span style="--i:2">gaming</span> <span style="--i:3">est</span> <span style="--i:4">prêt.</span>
-      </h2>
+      <p class="hud">13 — Il ne manque que vous</p>
+      <h2 class="finale__title" id="finale-title">Votre univers gaming <em>est prêt.</em></h2>
       <p class="lead">Retrouvez tous vos jeux au même endroit et profitez pleinement de votre expérience Gaming Hub.</p>
       <div class="cta cta--center" data-cta>
         <div class="cta__buttons">
-          <a class="btn btn--primary btn--large" href="https://github.com/toftofpxs/LuncherJeuxPc/releases/latest/download/GamingHub-Setup.exe" data-download>
+          <a class="btn btn--primary btn--xl" href="https://github.com/toftofpxs/LuncherJeuxPc/releases/latest/download/GamingHub-Setup.exe" data-download data-magnet>
+            <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>
             Télécharger Gaming Hub
-            <svg class="ico" aria-hidden="true"><use href="#i-chevron"/></svg>
           </a>
           <span class="btn btn--primary btn--large btn--static" data-mobile-only hidden>Disponible sur PC Windows</span>
           <button class="btn btn--ghost btn--large" type="button" data-copy-link data-mobile-only hidden>
@@ -575,15 +761,14 @@
           <span class="sep" aria-hidden="true">·</span>
           <span>Windows 10 / 11 · 64 bits</span>
         </p>
-        <p class="cta__note" data-os-note hidden>Gaming Hub s’installe sur un PC Windows : téléchargez l’installeur puis lancez-le depuis votre PC.</p>
-        <p class="smartscreen">L’installeur n’est pas encore signé. Si Windows affiche un avertissement : <b>Informations complémentaires</b> › <b>Exécuter quand même</b>.</p>
+        <p class="cta__note" data-os-note hidden>Gaming Hub s’installe sur un PC Windows : téléchargez l’installeur puis lancez-le depuis votre PC.</p>
+        <p class="smartscreen">L’installeur n’est pas encore signé. Si Windows affiche un avertissement : <b>Informations complémentaires</b> › <b>Exécuter quand même</b>.</p>
         <p class="cta__more"><a href="https://github.com/toftofpxs/LuncherJeuxPc/releases/latest">Toutes les versions</a></p>
       </div>
     </div>
   </section>
 </main>
 
-<!-- 10. Pied de page -->
 <footer class="footer">
   <div class="footer__top">
     <img class="footer__lockup" src="assets/brand/lockup.svg" alt="Gaming Hub" width="186" height="48" loading="lazy">
@@ -594,7 +779,7 @@
     </nav>
   </div>
   <p class="footer__meta">Gaming Hub <span data-release-version>· dernière version</span> · Windows 10 / 11 · 64 bits</p>
-  <p class="footer__legal">Gaming Hub n’est affilié à aucune des plateformes citées. Les marques citées appartiennent à leurs propriétaires. Les jeux montrés sur ce site sont fictifs.</p>
+  <p class="footer__legal">Gaming Hub n’est affilié à aucune des plateformes citées. Les marques et logos cités appartiennent à leurs propriétaires. Les jaquettes et visuels de jeux appartiennent à leurs éditeurs et servent uniquement à illustrer l’interface.</p>
 </footer>
 
 </body>

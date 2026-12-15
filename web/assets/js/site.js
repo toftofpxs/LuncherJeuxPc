@@ -17,6 +17,9 @@
   const $ = (selector, scope = document) => scope.querySelector(selector)
   const $$ = (selector, scope = document) => Array.from(scope.querySelectorAll(selector))
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)')
+  const clamp = (v, min, max) => Math.min(max, Math.max(min, v))
+  const hasIO = 'IntersectionObserver' in window
 
   /* ---------- Système : Windows, mobile ---------- */
 
@@ -61,7 +64,7 @@
         field.remove()
       }
       if (!label) return
-      label.textContent = ok ? 'Lien copié : ouvrez-le sur votre PC' : 'Copie impossible'
+      label.textContent = ok ? 'Lien copié : ouvrez-le sur votre PC' : 'Copie impossible'
       window.setTimeout(() => (label.textContent = initial), 3200)
     })
   })
@@ -133,102 +136,65 @@
   }
   loadRelease()
 
-  /* ---------- En-tête : verre dépoli au défilement ---------- */
+  /* ---------- Apparitions au défilement (avec décalage entre voisins) ---------- */
 
-  const topbar = $('[data-topbar]')
-  const onScrollHeader = () => topbar && topbar.classList.toggle('is-solid', window.scrollY > 24)
-  onScrollHeader()
-  window.addEventListener('scroll', onScrollHeader, { passive: true })
+  $$('.reveal').forEach((el) => {
+    const siblings = el.parentElement ? Array.from(el.parentElement.children).filter((c) => c.classList.contains('reveal')) : []
+    const index = siblings.indexOf(el)
+    if (index > 0) el.style.setProperty('--stagger', String(Math.min(index, 6)))
+  })
 
-  /* ---------- Mur de jaquettes fictives ---------- */
+  const inviewTargets = $$('.reveal, .tele, .room, .steps__track')
+  const onEnter = new Map()
+  const whenInView = (el, fn) => onEnter.set(el, fn)
 
-  const COVERS = [
-    'neon-drift', 'iron-hollow', 'skyforge', 'meadowline', 'terra-loom', 'star-courier', 'deep-tide', 'apex-circuit',
-    'ember-rift', 'polar-signal', 'pixel-pilgrims', 'velvet-heist', 'cloudline-tycoon', 'dust-runners', 'lantern-woods', 'grid-strikers',
-  ]
-  const wall = $('[data-wall]')
-  if (wall) {
-    const plane = document.createElement('div')
-    plane.className = 'wall__plane'
-    const columns = window.innerWidth < 640 ? 7 : 10
-    const perColumn = 6
-    for (let c = 0; c < columns; c++) {
-      const column = document.createElement('div')
-      column.className = 'wall__column'
-      column.style.setProperty('--c', String(c))
-      const list = []
-      for (let r = 0; r < perColumn; r++) list.push(COVERS[(c * 5 + r * 3) % COVERS.length])
-      // Liste doublée : la colonne boucle sans couture (translation de -50 %).
-      for (const id of [...list, ...list]) {
-        const img = document.createElement('img')
-        img.src = `assets/covers/${id}.svg`
-        img.alt = ''
-        img.width = 300
-        img.height = 400
-        img.decoding = 'async'
-        column.appendChild(img)
-      }
-      plane.appendChild(column)
-    }
-    wall.appendChild(plane)
-
-    // Légère parallaxe tant que le hero est visible.
-    let ticking = false
-    const hero = wall.closest('.hero')
-    const parallax = () => {
-      ticking = false
-      if (reduceMotion.matches || !hero) {
-        wall.style.transform = ''
-        return
-      }
-      const y = window.scrollY
-      if (y > hero.offsetHeight) return
-      wall.style.transform = `translate3d(0, ${(y * 0.22).toFixed(1)}px, 0)`
-    }
-    window.addEventListener(
-      'scroll',
-      () => {
-        if (!ticking) {
-          ticking = true
-          window.requestAnimationFrame(parallax)
-        }
-      },
-      { passive: true },
-    )
-  }
-
-  /* ---------- Apparitions au défilement ---------- */
-
-  const revealTargets = $$('.reveal, [data-converge]')
-  if (!('IntersectionObserver' in window) || reduceMotion.matches) {
-    revealTargets.forEach((el) => el.classList.add('is-in'))
+  if (!hasIO) {
+    inviewTargets.forEach((el) => el.classList.add('is-in'))
   } else {
     const revealer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (!entry.isIntersecting) continue
           entry.target.classList.add('is-in')
+          const fn = onEnter.get(entry.target)
+          if (fn) fn()
           revealer.unobserve(entry.target)
         }
       },
-      { rootMargin: '0px 0px -8% 0px', threshold: 0.12 },
+      { rootMargin: '0px 0px -10% 0px', threshold: 0.15 },
     )
-    revealTargets.forEach((el) => revealer.observe(el))
+    inviewTargets.forEach((el) => revealer.observe(el))
   }
 
-  /* ---------- Teinte de l'ambiance selon la section ---------- */
+  /* ---------- En-tête, progression, chapitre, couleur de section ---------- */
 
-  const ambient = $('.ambient')
+  const topbar = $('[data-topbar]')
+  const progress = $('[data-progress]')
+  const progressBar = progress ? progress.parentElement : null
+  const chapter = $('.chapter')
+  const chapterNum = $('[data-chapter-num]')
+  const chapterName = $('[data-chapter-name]')
   const navLinks = $$('.topnav a')
-  if (ambient && 'IntersectionObserver' in window) {
-    const hued = $$('[data-hue]')
+  const TONES = { blue: '#4f8dff', violet: '#8b6bff', teal: '#2de2c8', magenta: '#ff4fa3' }
+
+  if (hasIO) {
+    const chapters = $$('[data-chapter]')
     const watcher = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (!entry.isIntersecting) continue
-          ambient.style.setProperty('--hue', entry.target.dataset.hue)
+          const el = entry.target
+          const tone = TONES[el.dataset.tone] || TONES.blue
+          if (progressBar) progressBar.style.setProperty('--tone-c', tone)
+          if (chapter) {
+            chapter.style.setProperty('--tone-c', tone)
+            chapter.classList.toggle('is-on', el.dataset.chapter !== '00')
+          }
+          if (chapterNum) chapterNum.textContent = el.dataset.chapter
+          if (chapterName) chapterName.textContent = el.dataset.name
+          if (topbar) topbar.style.setProperty('--tone-c', tone)
           // Lien de navigation de la section en cours.
-          const section = entry.target.closest('#fonctionnalites') ? 'fonctionnalites' : entry.target.id
+          const section = el.closest('#fonctionnalites') ? 'fonctionnalites' : el.id
           navLinks.forEach((link) =>
             link.getAttribute('href') === `#${section}` ? link.setAttribute('aria-current', 'true') : link.removeAttribute('aria-current'),
           )
@@ -236,33 +202,553 @@
       },
       { rootMargin: '-45% 0px -45% 0px' },
     )
-    hued.forEach((el) => watcher.observe(el))
+    chapters.forEach((el) => watcher.observe(el))
   }
 
-  /* ---------- Démonstration : accueil ---------- */
+  /* ---------- Défilement : une seule boucle rAF ---------- */
+
+  const scatter = $('.scatter')
+  const scatterSticky = $('[data-scatter]')
+  const scatterField = $('.scatter__field')
+  const homeArt = $('.homecine')
+  const stickyMode = window.matchMedia('(min-width: 901px)')
+
+  let scrollTicking = false
+  const onScroll = () => {
+    scrollTicking = false
+    const y = window.scrollY
+    const vh = window.innerHeight
+    const max = document.documentElement.scrollHeight - vh
+
+    if (topbar) topbar.classList.toggle('is-solid', y > 24)
+    if (progress) progress.style.setProperty('--p', max > 0 ? (y / max).toFixed(4) : '0')
+
+    // Convergence des launchers vers le Hub.
+    if (scatter && scatterSticky && !reduceMotion.matches) {
+      let p
+      if (stickyMode.matches) {
+        const rect = scatter.getBoundingClientRect()
+        p = clamp(-rect.top / Math.max(1, rect.height - vh), 0, 1)
+        // Un peu de marge à la fin : l'état réuni reste affiché.
+        p = clamp(p * 1.25, 0, 1)
+      } else {
+        const rect = (scatterField || scatter).getBoundingClientRect()
+        p = clamp((vh * 0.7 - rect.top) / (vh * 0.7), 0, 1)
+      }
+      scatter.style.setProperty('--p', p.toFixed(3))
+      scatter.classList.toggle('is-joined', p > 0.85)
+    }
+
+    // Parallaxe légère du fond de l'accueil.
+    if (homeArt && !reduceMotion.matches) {
+      const rect = homeArt.getBoundingClientRect()
+      if (rect.bottom > 0 && rect.top < vh) homeArt.style.setProperty('--sy', (rect.top * -0.12).toFixed(1))
+    }
+  }
+  const requestScroll = () => {
+    if (scrollTicking) return
+    scrollTicking = true
+    window.requestAnimationFrame(onScroll)
+  }
+  window.addEventListener('scroll', requestScroll, { passive: true })
+  window.addEventListener('resize', requestScroll, { passive: true })
+  onScroll()
+  if (scatter && reduceMotion.matches) {
+    scatter.style.setProperty('--p', '1')
+    scatter.classList.add('is-joined')
+  }
+
+  /* ---------- Parallaxe à la souris (hero, finale) ---------- */
+
+  const pointerParallax = (el) => {
+    if (!el || !finePointer.matches) return
+    let frame = 0
+    let nx = 0
+    let ny = 0
+    el.addEventListener('pointermove', (event) => {
+      if (reduceMotion.matches) return
+      const rect = el.getBoundingClientRect()
+      nx = ((event.clientX - rect.left) / rect.width) * 2 - 1
+      ny = ((event.clientY - rect.top) / rect.height) * 2 - 1
+      if (frame) return
+      frame = window.requestAnimationFrame(() => {
+        frame = 0
+        el.style.setProperty('--mx', nx.toFixed(3))
+        el.style.setProperty('--my', ny.toFixed(3))
+      })
+    })
+    el.addEventListener('pointerleave', () => {
+      el.style.setProperty('--mx', '0')
+      el.style.setProperty('--my', '0')
+    })
+  }
+
+  /* ---------- Boutons aimantés ---------- */
+
+  if (finePointer.matches) {
+    $$('[data-magnet]').forEach((button) => {
+      button.addEventListener('pointermove', (event) => {
+        if (reduceMotion.matches) return
+        const rect = button.getBoundingClientRect()
+        const dx = (event.clientX - rect.left - rect.width / 2) / rect.width
+        const dy = (event.clientY - rect.top - rect.height / 2) / rect.height
+        button.style.translate = `${(dx * 10).toFixed(1)}px ${(dy * 8).toFixed(1)}px`
+      })
+      button.addEventListener('pointerleave', () => (button.style.translate = ''))
+    })
+  }
+
+  /* ================================================================== */
+  /* HERO : carrousel de scènes                                          */
+  /* ================================================================== */
+
+  const hero = $('.hero')
+  const stage = $('[data-hero]')
+  const scenes = $$('[data-scene]')
+  const captions = $$('.caption')
+  const dots = $$('[data-goto]')
+  const toggle = $('[data-toggle]')
+  const SLIDE_MS = 7000
+
+  // État de l'orbite (scène 1), déclaré ici : goTo() y touche.
+  const orbit = $('[data-orbit]')
+  const orbitItems = orbit ? $$('[data-orbit-item]', orbit) : []
+  let orbitActive = true
+  let orbitRunning = false
+  let orbitT = 0
+  let orbitSpeed = 1
+  let orbitTarget = 1
+  let lastTime = 0
+
+  let current = 0
+  let stopped = reduceMotion.matches // pause volontaire (bouton ou préférence système)
+  let heroVisible = true
+
+  if (hero && stage && scenes.length) {
+    hero.style.setProperty('--dur', `${SLIDE_MS}ms`)
+    scenes.forEach((scene) => (scene.hidden = false))
+    captions.forEach((caption) => (caption.hidden = false))
+
+    const setToggle = () => {
+      if (!toggle) return
+      toggle.setAttribute('aria-label', stopped ? 'Reprendre le défilement' : 'Mettre en pause le défilement')
+      const use = $('use', toggle)
+      if (use) use.setAttribute('href', stopped ? '#i-play' : '#i-pause')
+      hero.classList.toggle('is-stopped', stopped)
+    }
+
+    const goTo = (next) => {
+      next = (next + scenes.length) % scenes.length
+      if (next === current) return
+      const previous = scenes[current]
+      previous.classList.remove('is-active')
+      previous.classList.add('is-leaving')
+      previous.setAttribute('aria-hidden', 'true')
+      window.setTimeout(() => previous.classList.remove('is-leaving'), 1300)
+
+      scenes[next].classList.add('is-active')
+      scenes[next].removeAttribute('aria-hidden')
+      captions.forEach((caption, i) => caption.classList.toggle('is-active', i === next))
+      dots.forEach((dot, i) => {
+        dot.classList.toggle('is-active', i === next)
+        dot.classList.toggle('is-done', i < next)
+        if (i === next) dot.setAttribute('aria-current', 'true')
+        else dot.removeAttribute('aria-current')
+        // Relance l'animation de la barre.
+        const bar = $('.dot-btn__bar i', dot)
+        if (bar && i === next) {
+          bar.style.animation = 'none'
+          void bar.offsetWidth
+          bar.style.animation = ''
+        }
+      })
+      current = next
+      orbitActive = current === 0
+      if (orbitActive) startOrbit()
+    }
+
+    scenes.forEach((scene, i) => {
+      if (i !== 0) scene.setAttribute('aria-hidden', 'true')
+    })
+
+    /* --- Mode « défilement » (grand écran) : le scroll fait avancer les scènes --- */
+
+    const track = $('[data-hero-track]')
+    const wideQuery = window.matchMedia('(min-width: 901px)')
+    const isScrolly = () => Boolean(track) && wideQuery.matches && !reduceMotion.matches
+    let scrolly = false
+
+    const trackRange = () => {
+      const rect = track.getBoundingClientRect()
+      return { top: rect.top + window.scrollY, range: Math.max(1, rect.height - window.innerHeight), rect }
+    }
+
+    const syncFromScroll = () => {
+      if (!scrolly) return
+      const { range, rect } = trackRange()
+      const t = clamp(-rect.top / range, 0, 1)
+      const f = t * scenes.length
+      const index = Math.min(scenes.length - 1, Math.floor(f))
+      goTo(index)
+      const local = clamp(f - index, 0, 1)
+      dots.forEach((dot, i) => dot.style.setProperty('--local', i === index ? local.toFixed(3) : '0'))
+      hero.classList.toggle('is-scrolled', t > 0.02)
+    }
+
+    const applyMode = () => {
+      scrolly = isScrolly()
+      root.classList.toggle('is-scrolly', scrolly)
+      if (scrolly) syncFromScroll()
+    }
+
+    let heroTicking = false
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (!scrolly || heroTicking) return
+        heroTicking = true
+        window.requestAnimationFrame(() => {
+          heroTicking = false
+          syncFromScroll()
+        })
+      },
+      { passive: true },
+    )
+    window.addEventListener('resize', applyMode, { passive: true })
+    if (wideQuery.addEventListener) wideQuery.addEventListener('change', applyMode)
+    applyMode()
+
+    // Navigation manuelle : en mode défilement, on fait défiler jusqu'à la scène.
+    const navigate = (index, instant) => {
+      if (!scrolly) return goTo(index)
+      index = clamp(index, 0, scenes.length - 1)
+      const { top, range } = trackRange()
+      window.scrollTo({ top: top + ((index + 0.12) / scenes.length) * range, behavior: instant ? 'auto' : 'smooth' })
+    }
+
+    // Fin de la barre de progression : scène suivante (lecture automatique hors mode défilement).
+    dots.forEach((dot) => {
+      const bar = $('.dot-btn__bar i', dot)
+      if (bar) bar.addEventListener('animationend', () => !scrolly && dot.classList.contains('is-active') && !stopped && goTo(current + 1))
+      dot.addEventListener('click', () => navigate(Number(dot.dataset.goto)))
+    })
+
+    const prev = $('[data-prev]')
+    const next = $('[data-next]')
+    if (prev) prev.addEventListener('click', () => navigate(current - 1))
+    if (next) next.addEventListener('click', () => navigate(current + 1))
+    if (toggle)
+      toggle.addEventListener('click', () => {
+        stopped = !stopped
+        setToggle()
+      })
+    setToggle()
+
+    // Pause au survol de la scène et quand le focus est dans le hero.
+    const pause = () => hero.classList.add('is-paused')
+    const resume = () => {
+      if (!hero.contains(document.activeElement) || document.activeElement === document.body) hero.classList.remove('is-paused')
+    }
+    stage.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && pause())
+    stage.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && resume())
+    const controls = $('[data-hero-controls]')
+    if (controls) {
+      controls.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && pause())
+      controls.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && resume())
+    }
+    hero.addEventListener('focusin', pause)
+    hero.addEventListener('focusout', (event) => {
+      if (!hero.contains(event.relatedTarget)) hero.classList.remove('is-paused')
+    })
+
+    // Flèches du clavier quand le focus est sur les contrôles.
+    hero.addEventListener('keydown', (event) => {
+      if (!event.target.closest('[data-hero-controls]')) return
+      if (event.key === 'ArrowRight') navigate(current + 1)
+      else if (event.key === 'ArrowLeft') navigate(current - 1)
+      else return
+      event.preventDefault()
+    })
+
+    // Balayage tactile sur la scène.
+    let startX = 0
+    let startY = 0
+    stage.addEventListener(
+      'touchstart',
+      (event) => {
+        startX = event.touches[0].clientX
+        startY = event.touches[0].clientY
+      },
+      { passive: true },
+    )
+    stage.addEventListener(
+      'touchend',
+      (event) => {
+        const dx = event.changedTouches[0].clientX - startX
+        const dy = event.changedTouches[0].clientY - startY
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) navigate(current + (dx < 0 ? 1 : -1))
+      },
+      { passive: true },
+    )
+
+    // Hors écran ou onglet caché : tout s'arrête.
+    if (hasIO) {
+      new IntersectionObserver(
+        ([entry]) => {
+          heroVisible = entry.isIntersecting
+          hero.classList.toggle('is-offscreen', !heroVisible)
+          if (!heroVisible) hero.classList.add('is-paused')
+          else if (!hero.matches(':hover')) hero.classList.remove('is-paused')
+          if (heroVisible) startOrbit()
+        },
+        { threshold: 0.05 },
+      ).observe(hero)
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) hero.classList.add('is-paused')
+      else if (heroVisible) {
+        hero.classList.remove('is-paused')
+        startOrbit()
+      }
+    })
+
+    pointerParallax(hero)
+
+    // Lien direct vers une scène : ?scene=2
+    const asked = Number(new URLSearchParams(location.search).get("scene"))
+    if (asked > 0 && asked <= scenes.length) navigate(asked - 1, true)
+  }
+
+  /* ---------- Scène 1 : orbite des jaquettes ---------- */
+
+  const placeOrbit = () => {
+    if (!orbit) return
+    const w = orbit.clientWidth
+    const h = orbit.clientHeight
+    const s = Math.min(w, h)
+    for (const item of orbitItems) {
+      const r = Number(item.dataset.r) || 1
+      const dir = r < 1 ? -1.35 : 1
+      const a = Number(item.dataset.a) + orbitT * dir
+      const sin = Math.sin(a)
+      const x = Math.cos(a) * s * 0.455 * r
+      const y = sin * s * 0.168 * r
+      const depth = (sin + 1) / 2 // 0 derrière, 1 devant
+      const scale = r < 1 ? 0.85 + depth * 0.25 : 0.7 + depth * 0.45
+      item.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`
+      item.style.zIndex = String(sin > 0 ? 60 + Math.round(depth * 30) : 10 + Math.round(depth * 30))
+      item.style.opacity = (0.35 + depth * 0.65).toFixed(2)
+    }
+  }
+
+  const orbitFrame = (time) => {
+    if (!orbitActive || !heroVisible || document.hidden || reduceMotion.matches) {
+      orbitRunning = false
+      return
+    }
+    const dt = lastTime ? Math.min(64, time - lastTime) : 16
+    lastTime = time
+    orbitSpeed += (orbitTarget - orbitSpeed) * 0.05
+    orbitT += dt * 0.00011 * orbitSpeed
+    placeOrbit()
+    window.requestAnimationFrame(orbitFrame)
+  }
+
+  function startOrbit() {
+    if (orbitRunning || !orbit || reduceMotion.matches) return
+    orbitRunning = true
+    lastTime = 0
+    window.requestAnimationFrame(orbitFrame)
+  }
+
+  if (orbit) {
+    placeOrbit()
+    startOrbit()
+    window.addEventListener('resize', placeOrbit, { passive: true })
+    if (stage) {
+      stage.addEventListener('pointerenter', () => (orbitTarget = 0.25))
+      stage.addEventListener('pointerleave', () => (orbitTarget = 1))
+    }
+  }
+
+  pointerParallax($('[data-finale]'))
+
+  /* ================================================================== */
+  /* Bibliothèque : filtres (animation FLIP)                             */
+  /* ================================================================== */
+
+  const library = $('[data-library]')
+  if (library) {
+    const buttons = $$('[data-filter]', library)
+    const items = $$('.libdemo__grid li', library)
+    const count = $('[data-lib-count]', library)
+    const label = $('[data-lib-label]', library)
+    buttons.forEach((button) =>
+      button.addEventListener('click', () => {
+        const filter = button.dataset.filter
+        buttons.forEach((other) => other.setAttribute('aria-pressed', String(other === button)))
+        const first = new Map(items.map((item) => [item, item.getBoundingClientRect()]))
+        let visible = 0
+        items.forEach((item) => {
+          const show = filter === 'all' || item.dataset.p === filter
+          item.hidden = !show
+          if (show) visible++
+        })
+        if (count) count.textContent = String(visible)
+        if (label) label.textContent = filter === 'all' ? 'jeux dans la bibliothèque' : `jeu${visible > 1 ? 'x' : ''} · ${button.textContent.trim()}`
+        if (reduceMotion.matches || !items[0].animate) return
+        items.forEach((item) => {
+          if (item.hidden) return
+          const before = first.get(item)
+          const after = item.getBoundingClientRect()
+          if (!before || before.width === 0) {
+            item.animate([{ opacity: 0, transform: 'scale(.85)' }, { opacity: 1, transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.16,1,.3,1)' })
+            return
+          }
+          const dx = before.left - after.left
+          const dy = before.top - after.top
+          if (!dx && !dy) return
+          item.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.16,1,.3,1)' })
+        })
+      }),
+    )
+  }
+
+  /* ================================================================== */
+  /* Accueil : l'ambiance suit le jeu sélectionné                        */
+  /* ================================================================== */
 
   const home = $('[data-home]')
   if (home) {
-    const bg = $('[data-home-bg]', home)
+    const bgWrap = $('.homecine__bg', home)
     const title = $('[data-home-title]', home)
     const genre = $('[data-home-genre]', home)
     const tiles = $$('button[data-game]', home)
     tiles.forEach((tile) =>
       tile.addEventListener('click', () => {
+        if (tile.classList.contains('is-active')) return
         tiles.forEach((other) => {
           const active = other === tile
           other.classList.toggle('is-active', active)
           other.setAttribute('aria-pressed', String(active))
         })
-        if (bg) bg.style.backgroundImage = `url('assets/covers/${tile.dataset.cover}.svg')`
         home.style.setProperty('--home-h', tile.dataset.h)
-        if (title) title.textContent = tile.dataset.game
+        // Fondu enchaîné entre l'ancien et le nouveau fond.
+        const old = $('[data-home-bg]', home)
+        if (bgWrap && old) {
+          const fresh = old.cloneNode(false)
+          fresh.style.backgroundImage = `url('assets/games/${tile.dataset.cover}-hero.jpg')`
+          fresh.classList.add('is-out')
+          bgWrap.insertBefore(fresh, old.nextSibling)
+          void fresh.offsetWidth
+          fresh.classList.remove('is-out')
+          old.removeAttribute('data-home-bg')
+          old.classList.add('is-out')
+          window.setTimeout(() => old.remove(), 950)
+        }
+        if (title) {
+          title.textContent = tile.dataset.game
+          title.classList.remove('is-swap')
+          void title.offsetWidth
+          title.classList.add('is-swap')
+        }
         if (genre) genre.textContent = tile.dataset.genre
       }),
     )
   }
 
-  /* ---------- Démonstration : thèmes (groupe radio au clavier) ---------- */
+  /* ================================================================== */
+  /* Télémétrie : compteurs                                              */
+  /* ================================================================== */
+
+  const tele = $('[data-tele]')
+  if (tele) {
+    const counters = $$('[data-count]', tele)
+    const run = () => {
+      if (reduceMotion.matches) return
+      counters.forEach((el) => {
+        const target = Number(el.dataset.count)
+        const start = performance.now()
+        const duration = 1600
+        const step = (now) => {
+          const t = clamp((now - start) / duration, 0, 1)
+          const eased = 1 - Math.pow(1 - t, 3)
+          el.textContent = String(Math.round(target * eased))
+          if (t < 1) window.requestAnimationFrame(step)
+        }
+        el.textContent = '0'
+        window.requestAnimationFrame(step)
+      })
+    }
+    whenInView(tele, run)
+  }
+
+  /* ================================================================== */
+  /* Quick Menu : onglets (clavier + défilement auto tant qu'on n'y touche pas) */
+  /* ================================================================== */
+
+  const qm = $('[data-qm]')
+  if (qm) {
+    const tabs = $$('[data-qm-tab]', qm)
+    const title = $('[data-qm-title]', qm)
+    const desc = $('[data-qm-desc]', qm)
+    let qmIndex = 0
+    let auto = 0
+    let touched = false
+
+    const select = (index, focus) => {
+      qmIndex = (index + tabs.length) % tabs.length
+      tabs.forEach((tab, i) => {
+        const on = i === qmIndex
+        tab.setAttribute('aria-selected', String(on))
+        tab.tabIndex = on ? 0 : -1
+      })
+      const tab = tabs[qmIndex]
+      if (title) title.textContent = tab.dataset.qmTab
+      if (desc) {
+        desc.textContent = tab.dataset.desc
+        desc.classList.remove('is-swap')
+        void desc.offsetWidth
+        desc.classList.add('is-swap')
+      }
+      if (focus) tab.focus()
+    }
+
+    const stopAuto = () => {
+      touched = true
+      window.clearInterval(auto)
+    }
+
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => {
+        stopAuto()
+        select(i, false)
+      })
+      tab.addEventListener('keydown', (event) => {
+        const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key]
+        if (event.key === 'Home') select(0, true)
+        else if (event.key === 'End') select(tabs.length - 1, true)
+        else if (step) select(qmIndex + step, true)
+        else return
+        stopAuto()
+        event.preventDefault()
+      })
+    })
+
+    if (hasIO && !reduceMotion.matches) {
+      new IntersectionObserver(
+        ([entry]) => {
+          window.clearInterval(auto)
+          if (entry.isIntersecting && !touched) auto = window.setInterval(() => select(qmIndex + 1, false), 3200)
+        },
+        { threshold: 0.5 },
+      ).observe(qm)
+    }
+  }
+
+  /* ================================================================== */
+  /* Personnalisation : thèmes (groupe radio au clavier)                 */
+  /* ================================================================== */
 
   const themeDemo = $('[data-theme-demo]')
   if (themeDemo) {
@@ -285,5 +771,47 @@
         select(radios[(index + step + radios.length) % radios.length], true)
       })
     })
+  }
+
+  /* ================================================================== */
+  /* FAQ : accordéon animé                                               */
+  /* ================================================================== */
+
+  const faq = $('[data-faq]')
+  if (faq) {
+    const items = $$('details', faq)
+    const animate = (details, open) => {
+      const body = $('.faq__a', details)
+      if (!body || reduceMotion.matches || !body.animate) {
+        details.open = open
+        return
+      }
+      if (open) {
+        details.open = true
+        const height = body.scrollHeight
+        body.animate([{ height: '0px', opacity: 0 }, { height: `${height}px`, opacity: 1 }], { duration: 450, easing: 'cubic-bezier(.16,1,.3,1)' })
+      } else {
+        const height = body.scrollHeight
+        const anim = body.animate([{ height: `${height}px`, opacity: 1 }, { height: '0px', opacity: 0 }], { duration: 300, easing: 'cubic-bezier(.65,0,.35,1)' })
+        anim.onfinish = () => (details.open = false)
+      }
+    }
+    items.forEach((details) => {
+      const summary = $('summary', details)
+      if (!summary) return
+      summary.addEventListener('click', (event) => {
+        event.preventDefault()
+        const opening = !details.open
+        if (opening) items.forEach((other) => other !== details && other.open && animate(other, false))
+        animate(details, opening)
+      })
+    })
+    // Lien direct vers une question (ex. #smartscreen).
+    const openFromHash = () => {
+      const target = location.hash ? document.getElementById(location.hash.slice(1)) : null
+      if (target && target.tagName === 'DETAILS' && faq.contains(target) && !target.open) animate(target, true)
+    }
+    window.addEventListener('hashchange', openFromHash)
+    openFromHash()
   }
 })()
