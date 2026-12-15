@@ -655,7 +655,8 @@ export function FriendsPage({ section, onSectionChange, onNotice, onOpenProfile,
     </p>
   ) : (
     <>
-      <MyCard me={friends.me} onNotice={onNotice} />
+      {/* En messagerie, la carte de profil laisse la place au fil : la saisie reste visible sans défiler. */}
+      {section !== 'messages' && <MyCard me={friends.me} onNotice={onNotice} />}
       {friends.error && <p className="settings__note is-error">{friends.error}</p>}
       {section === 'friends' && (
         <>

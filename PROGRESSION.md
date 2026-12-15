@@ -979,3 +979,9 @@ Première étape de la messagerie de groupe (9 phases prévues). Les messages pr
 
 **Vérifié** : `tsc`, `oxlint`, build Vite, `npm run test:db` (44 nouveaux tests : ouverture et unicité, non-ami, messages texte / GIF / sticker / réponse / réaction / recherche, accusé de lecture, tiers sans accès, saisie, anciennes versions dans les deux sens, actions de groupe refusées, épinglage et sourdine, messages fermés, image refusée, ancien ami, blocage, compte supprimé ; reprise des anciens messages sur une base séparée : conversations, identifiants, non lus, accusé, anciennes fonctions). Non vérifié en conditions réelles : l'affichage dans l'application (à tester après la mise à jour).
 
+### Version 0.2.40 – Messagerie : zone de saisie visible dès l’ouverture (15/12/2026)
+
+- Onglet **Messages** : la carte de profil (statut, « Voir mon profil »…) n’y est plus affichée ; la liste et la conversation prennent sa place, la zone de saisie est visible sans défiler. La carte reste sur les autres onglets.
+
+**Vérifié** : `tsc`, `oxlint`, build Vite. Non vérifié en conditions réelles : le rendu à l’écran (à tester après la mise à jour).
+

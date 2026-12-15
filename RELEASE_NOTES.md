@@ -20,3 +20,4 @@ Nouvelle fonctionnalité : chaque message peut maintenant avoir sa suite.
 Amélioration : rangez vos discussions comme vous l’entendez.
 Amélioration : des discussions plus sûres et plus rapides.
 Nouvelle fonctionnalité : vos conversations privées passent à la vitesse supérieure.
+Amélioration : vos messages sont à portée de main dès l’ouverture.
