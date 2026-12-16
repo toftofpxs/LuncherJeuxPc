@@ -1668,7 +1668,7 @@ main > section,
   font-weight: 600;
   font-size: clamp(0.74rem, 0.95vw, 0.88rem);
   white-space: nowrap;
-  color: var(--muted);
+  color: var(--fg);
   transform:
     translate(-50%, -50%)
     translate(calc(var(--x) * var(--q) * 1cqw), calc(var(--y) * var(--q) * 1cqh))
@@ -1677,25 +1677,24 @@ main > section,
   opacity: calc(var(--q) * 1.6 - 0.1);
 }
 
-/* Tuile du logo : teinte discrète de la marque, logo officiel en blanc. */
+/* Tuile du logo : couleur officielle de la marque, vive, logo officiel en blanc. */
 .win img {
   box-sizing: content-box;
   width: clamp(1.9rem, 3vw, 2.6rem);
   height: clamp(1.9rem, 3vw, 2.6rem);
   padding: clamp(1rem, 1.6vw, 1.35rem);
-  border: 1px solid var(--line-2);
+  border: 1px solid color-mix(in srgb, var(--b) 55%, #fff);
   border-radius: 28%;
   background:
-    linear-gradient(160deg, color-mix(in srgb, var(--b) 85%, #fff 6%), color-mix(in srgb, var(--b) 60%, #000));
-  box-shadow: 0 30px 50px -20px rgba(0, 0, 0, 0.9);
+    linear-gradient(160deg, color-mix(in srgb, var(--b) 82%, #fff), var(--b) 55%, color-mix(in srgb, var(--b) 78%, #000));
+  box-shadow:
+    0 0 34px -6px color-mix(in srgb, var(--b) 70%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 30px 50px -20px rgba(0, 0, 0, 0.9);
 }
 
 .win--extra {
-  color: var(--dim);
-}
-
-.win--extra img {
-  border-style: dashed;
+  color: var(--muted);
 }
 
 .scatter__hub {
