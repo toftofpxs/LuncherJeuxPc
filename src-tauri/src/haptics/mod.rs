@@ -48,10 +48,22 @@ fn set_motors(strong: u16, weak: u16) -> RumbleReport {
     RumbleReport {
         // Les 4 emplacements XInput : une manette absente renvoie une erreur
         // (ERROR_DEVICE_NOT_CONNECTED), on ne garde que les autres.
-        xinput: (0..4).filter(|index| unsafe { XInputSetState(*index, &vibration) } == 0).collect(),
+        // La manette virtuelle du Hub (remapping) est exclue : elle renvoie ses
+        // vibrations à la manette physique, qui vibrerait deux fois.
+        xinput: (0..4)
+            .filter(|index| !crate::controller::is_virtual_slot(*index))
+            .filter(|index| unsafe { XInputSetState(*index, &vibration) } == 0)
+            .collect(),
         // Moteurs de la DualSense sur 8 bits.
         dualsense: dualsense::set_motors((strong >> 8) as u8, (weak >> 8) as u8),
     }
+}
+
+/// Moteurs (0–255) des DualSense seules : vibrations d'un jeu renvoyées par
+/// la manette virtuelle du remapping. Renvoie combien les ont reçues.
+#[cfg(windows)]
+pub fn dualsense_motors(strong: u8, weak: u8) -> usize {
+    dualsense::set_motors(strong, weak)
 }
 
 #[cfg(not(windows))]

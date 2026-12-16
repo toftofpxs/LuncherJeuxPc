@@ -57,7 +57,7 @@ fn init(conn: Connection) -> AppResult<Connection> {
 }
 
 /// Version du schéma, stockée dans `PRAGMA user_version`.
-const SCHEMA_VERSION: i64 = 15;
+const SCHEMA_VERSION: i64 = 16;
 
 fn migrate(conn: &Connection) -> AppResult<()> {
     let version: i64 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
@@ -288,6 +288,24 @@ fn migrate(conn: &Connection) -> AppResult<()> {
                 observed_at INTEGER NOT NULL,
                 PRIMARY KEY (month, game_id)
             );",
+        )?;
+    }
+    if version < 16 {
+        // Centre de configuration des manettes : profils (réglages en JSON),
+        // un seul profil par jeu.
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS controller_profiles (
+                id         TEXT PRIMARY KEY,
+                name       TEXT NOT NULL,
+                game_id    TEXT,
+                family     TEXT NOT NULL DEFAULT 'any',
+                favorite   INTEGER NOT NULL DEFAULT 0,
+                settings   TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS controller_profiles_by_game
+                ON controller_profiles (game_id) WHERE game_id IS NOT NULL;",
         )?;
     }
     conn.execute_batch(&format!("PRAGMA user_version = {SCHEMA_VERSION}"))?;

@@ -9,9 +9,11 @@
 //! - `haptics`  : retour haptique de la manette dans l'interface (XInput)
 //! - `perf`     : Game Performance Analyzer (collecte, analyse, recommandations)
 //! - `quickmenu`: Quick Menu (touche PS / Xbox, raccourci), par-dessus les jeux
+//! - `controller`: centre de configuration des manettes (profils, remapping)
 //! - `commands` : API exposée à l'interface React
 
 mod commands;
+mod controller;
 mod customization;
 mod db;
 mod error;
@@ -97,6 +99,8 @@ pub fn run() {
             hub_update::spawn(app.handle().clone());
             // Quick Menu : raccourci, manettes, fenêtre préparée.
             quickmenu::init(app.handle());
+            // Manettes : profils et remapping (inactif tant qu'il n'est pas activé).
+            controller::init(app.handle());
             // Ouverture de session Windows : d'abord la petite question.
             let ask = startup::launched_at_login()
                 && startup::should_ask(&app.state::<AppState>().db.lock().unwrap());
@@ -227,6 +231,18 @@ pub fn run() {
             quickmenu::quick_menu_set_power,
             quickmenu::quick_menu_devices,
             quickmenu::quick_menu_downloads,
+            controller::controller_status,
+            controller::controller_live,
+            controller::controller_set_preview,
+            controller::controller_pin_device,
+            controller::controller_get_config,
+            controller::controller_set_config,
+            controller::controller_list_profiles,
+            controller::controller_save_profile,
+            controller::controller_delete_profile,
+            controller::controller_duplicate_profile,
+            controller::controller_export_profile,
+            controller::controller_import_profile,
         ])
         .run(tauri::generate_context!())
         .expect("erreur au démarrage de Gaming Hub");

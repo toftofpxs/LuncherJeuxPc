@@ -74,6 +74,15 @@ pub fn devices() -> Vec<Device> {
     with_devices(|devices| devices.values().cloned().collect())
 }
 
+/// Manettes lues avec leur chemin (identifiant stable tant qu'elles restent
+/// branchées), dans un ordre constant.
+pub fn devices_by_path() -> Vec<(String, Device)> {
+    let mut list =
+        with_devices(|devices| devices.iter().map(|(path, device)| (path.clone(), device.clone())).collect::<Vec<_>>());
+    list.sort_by(|a, b| a.0.cmp(&b.0));
+    list
+}
+
 /* ---------------------------------------------------------------- */
 /* Décodage des rapports (fonctions pures, testées)                   */
 /* ---------------------------------------------------------------- */
@@ -119,27 +128,43 @@ fn buttons(b0: u8, b1: u8, b2: u8) -> u16 {
 }
 
 fn axis(value: u8) -> f32 {
-    (f32::from(value) - 128.0) / 127.0
+    ((f32::from(value) - 128.0) / 127.0).clamp(-1.0, 1.0)
 }
 
 /// Décode un rapport d'entrée ; `None` si son format n'est pas reconnu.
 pub fn parse_report(model: Model, bluetooth: bool, data: &[u8]) -> Option<(PadState, Option<Battery>)> {
-    // (début des sticks, position des trois octets de boutons, octet d'état de la batterie)
-    let (sticks, buttons_at, status_at) = match (model, bluetooth, *data.first()?) {
-        (Model::DualSense, false, 0x01) => (1, 8, Some(53)),
-        (Model::DualSense, true, 0x31) => (2, 9, Some(54)),
-        (Model::DualSense, true, 0x01) => (1, 5, None),
-        (Model::DualShock4, _, 0x01) => (1, 5, None),
-        (Model::DualShock4, true, 0x11) => (3, 7, None),
+    // (début des sticks, position des trois octets de boutons, position des
+    // gâchettes, octet d'état de la batterie). Rapports complets de la
+    // DualSense : gâchettes juste après les sticks ; rapports « simples » et
+    // DualShock 4 : juste après les boutons.
+    let (sticks, buttons_at, triggers_at, status_at) = match (model, bluetooth, *data.first()?) {
+        (Model::DualSense, false, 0x01) => (1, 8, 5, Some(53)),
+        (Model::DualSense, true, 0x31) => (2, 9, 6, Some(54)),
+        (Model::DualSense, true, 0x01) => (1, 5, 8, None),
+        (Model::DualShock4, _, 0x01) => (1, 5, 8, None),
+        (Model::DualShock4, true, 0x11) => (3, 7, 10, None),
         _ => return None,
     };
-    if data.len() < buttons_at + 3 {
+    if data.len() < buttons_at + 3 || data.len() < triggers_at + 2 {
         return None;
     }
+    let b2 = data[buttons_at + 2];
+    let mut extra = 0;
+    if b2 & 0x02 != 0 {
+        extra |= pad::EXTRA_TOUCHPAD;
+    }
+    if model == Model::DualSense && b2 & 0x04 != 0 {
+        extra |= pad::EXTRA_MUTE;
+    }
     let state = PadState {
-        buttons: buttons(data[buttons_at], data[buttons_at + 1], data[buttons_at + 2]),
+        buttons: buttons(data[buttons_at], data[buttons_at + 1], b2),
         lx: axis(data[sticks]),
         ly: axis(data[sticks + 1]),
+        rx: axis(data[sticks + 2]),
+        ry: axis(data[sticks + 3]),
+        lt: f32::from(data[triggers_at]) / 255.0,
+        rt: f32::from(data[triggers_at + 1]) / 255.0,
+        extra,
     };
     let battery = status_at.and_then(|at| data.get(at)).map(|status| {
         let level = status & 0x0F;
@@ -348,8 +373,15 @@ mod tests {
         data[9] = 0x02; // R1
         data[10] = 0x01; // PS
         data[53] = 0x18; // charge, niveau 8
+        data[3] = 255; // stick droit à fond à droite
+        data[4] = 128;
+        data[6] = 255; // R2 enfoncée
+        data[10] |= 0x02 | 0x04; // pavé tactile + micro
         let (state, battery) = parse_report(Model::DualSense, false, &data).unwrap();
         assert_eq!(state.buttons, pad::A | pad::RB | pad::GUIDE);
+        assert!(state.rx > 0.99 && state.ry.abs() < 0.01);
+        assert!(state.rt > 0.99 && state.lt == 0.0);
+        assert_eq!(state.extra, pad::EXTRA_TOUCHPAD | pad::EXTRA_MUTE);
         assert!(state.ly < -0.9 && state.lx.abs() < 0.01);
         assert_eq!(battery, Some(Battery { percent: 85, charging: true }));
     }
@@ -380,15 +412,19 @@ mod tests {
         usb[0] = 0x01;
         usb[5] = 0x06; // gauche
         usb[6] = 0x01; // L1
+        usb[8] = 128; // L2 à moitié
         let (state, _) = parse_report(Model::DualShock4, false, &usb).unwrap();
         assert_eq!(state.buttons, pad::LEFT | pad::LB);
+        assert!((state.lt - 0.5).abs() < 0.01);
 
         let mut bt = vec![0u8; 78];
         bt[0] = 0x11;
         bt[7] = 0x08 | 0x80; // Triangle
         bt[9] = 0x01; // PS
+        bt[11] = 255; // R2
         let (state, _) = parse_report(Model::DualShock4, true, &bt).unwrap();
         assert_eq!(state.buttons, pad::Y | pad::GUIDE);
+        assert!(state.rt > 0.99);
         assert!(parse_report(Model::DualShock4, false, &[0x05, 0, 0]).is_none());
     }
 }

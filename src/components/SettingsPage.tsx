@@ -24,8 +24,8 @@ import { ReplaySettings } from './ReplaySettings'
 import { QuickMenuConfig } from './quickmenu/QuickMenuConfig'
 import { checkUpdates, summarize, useUpdates } from '../hooks/useUpdates'
 import { AUTO_UPDATE_PLATFORMS, LAUNCHER_NAMES } from '../types/updates'
+import { ControllerCenter } from './controller/ControllerCenter'
 import {
-  ControllerSettings,
   NotificationSettings,
   PerformanceSettings,
   StorageSettings,
@@ -149,7 +149,7 @@ export function SettingsPage(props: Props) {
   const current = SETTINGS_SECTIONS.find((item) => item.id === section) ?? SETTINGS_SECTIONS[0]
 
   return (
-    <div className="page settings">
+    <div className={`page settings ${section === 'controller' ? 'settings--wide' : ''}`}>
       <nav className="settings__nav" aria-label="Catégories de paramètres">
         <h1 className="page__title">Paramètres</h1>
         <ul>
@@ -188,7 +188,9 @@ export function SettingsPage(props: Props) {
           <NotificationSettings confirm={setConfirmation} onClear={props.onClearNotifications} />
         )}
         {section === 'quickmenu' && <QuickMenuConfig onNotice={props.onNotice} />}
-        {section === 'controller' && <ControllerSettings />}
+        {section === 'controller' && (
+          <ControllerCenter games={props.games} confirm={setConfirmation} onNotice={props.onNotice} />
+        )}
         {section === 'system' && <SystemSettings confirm={setConfirmation} onNotice={props.onNotice} onReplayGuide={props.onReplayGuide} />}
         {section === 'hubupdate' && <HubUpdateSettings onNotice={props.onNotice} />}
         {section === 'privacy' && <PrivacySettings {...props} confirm={setConfirmation} />}

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { PadButton } from '../hooks/useGamepad'
 import { formatBytes, formatDuration } from '../lib/gamePresentation'
 import { rumble, type HapticResult } from '../lib/haptics'
-import { useInputState, type PadKind } from '../lib/inputState'
+import { useInputState } from '../lib/inputState'
 import { libraryService, systemService } from '../services/libraryService'
 import { updatePreferences, usePreferences } from '../settings/store'
 import type { Preferences } from '../settings/types'
@@ -563,12 +563,6 @@ export function NotificationSettings({
 /* Manette                                                             */
 /* ------------------------------------------------------------------ */
 
-const KIND_NAMES: Record<PadKind, string> = {
-  xbox: 'Manette Xbox',
-  playstation: 'Manette PlayStation',
-  generic: 'Manette générique',
-}
-
 const MAPPING: { buttons: PadButton[]; action: string }[] = [
   { buttons: ['south'], action: 'Valider, jouer au jeu sélectionné' },
   { buttons: ['east'], action: 'Retour, fermer' },
@@ -607,19 +601,7 @@ export function ControllerSettings() {
 
   return (
     <>
-      <Group title="Manette détectée">
-        {input.connected ? (
-          <SettingRow label={KIND_NAMES[input.kind]} description={input.name ?? undefined}>
-            <span className="setting__value">Connectée</span>
-          </SettingRow>
-        ) : (
-          <p className="settings__note">
-            Aucune manette détectée. Branchez-en une ou connectez-la en Bluetooth, puis appuyez sur
-            un bouton : le navigateur intégré ne la signale qu’à la première pression.
-          </p>
-        )}
-      </Group>
-      <Group title="Vibrations">
+      <Group title="Vibrations dans le Hub">
         <SettingRow
           label="Retour haptique"
           description="Petites vibrations en naviguant : déplacement, validation, retour, bord de l’écran. Manettes Xbox et DualSense (PS5), en USB ou en Bluetooth ; les autres via DS4Windows ou Steam Input."
@@ -691,7 +673,7 @@ export function ControllerSettings() {
           />
         </SettingRow>
       </Group>
-      <Group title="Commandes">
+      <Group title="Commandes du Hub">
         <ul className="mapping">
           <li className="mapping__row">
             <span className="mapping__buttons">

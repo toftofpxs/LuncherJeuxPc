@@ -14,7 +14,7 @@ export const SETTINGS_SECTIONS = [
   { id: 'storage', label: 'Stockage', hint: 'Disques, espace, taille des jeux' },
   { id: 'performance', label: 'Performances', hint: 'Processeur, mémoire, GPU en direct' },
   { id: 'notifications', label: 'Notifications', hint: 'Types d’alertes, bannières' },
-  { id: 'controller', label: 'Manette', hint: 'Boutons, vibrations, aide à l’écran' },
+  { id: 'controller', label: 'Manette', hint: 'Test, boutons, sticks, profils par jeu' },
   { id: 'system', label: 'Préférences générales', hint: 'Démarrage avec Windows, guide, version' },
   { id: 'hubupdate', label: 'Mises à jour du Hub', hint: 'Version, recherche, installation' },
   { id: 'privacy', label: 'Confidentialité', hint: 'Données locales, historique' },

@@ -1,6 +1,6 @@
 [package]
 name = "gaming-hub"
-version = "0.2.42"
+version = "0.2.43"
 description = "Gaming Hub - launcher de jeux PC"
 edition = "2021"
 
@@ -49,6 +49,9 @@ windows-sys = { version = "0.61", features = [
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ] }
+# Manette virtuelle Xbox 360 du remapping (pilote ViGEmBus), avec les
+# vibrations renvoyées par les jeux.
+vigem-client = { version = "0.1.4", features = ["unstable_xtarget_notification"] }
 # Instant Replay : capture audio WASAPI (interfaces COM).
 # Quick Menu : volumes (général, par application) et contrôles multimédias
 # de Windows (GlobalSystemMediaTransportControls : Spotify, navigateurs…).

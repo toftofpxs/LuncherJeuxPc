@@ -42,7 +42,20 @@ pub struct PadState {
     /// Stick gauche, -1…1 ; `ly` positif vers le bas (comme le web).
     pub lx: f32,
     pub ly: f32,
+    /// Stick droit, même convention.
+    pub rx: f32,
+    pub ry: f32,
+    /// Gâchettes, 0…1.
+    pub lt: f32,
+    pub rt: f32,
+    /// Boutons absents de XInput (voir `EXTRA_*`).
+    pub extra: u8,
 }
+
+/// Pavé tactile cliqué (DualSense, DualShock 4).
+pub const EXTRA_TOUCHPAD: u8 = 0x01;
+/// Bouton micro (DualSense).
+pub const EXTRA_MUTE: u8 = 0x02;
 
 /// Événement de navigation envoyé à la fenêtre du Quick Menu.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -144,12 +157,12 @@ struct StateEx {
     _reserved: [u32; 2],
 }
 
-struct XInput {
+pub struct XInput {
     ex: Option<GetStateEx>,
 }
 
 impl XInput {
-    fn load() -> Self {
+    pub fn load() -> Self {
         let name: Vec<u16> = "xinput1_4.dll\0".encode_utf16().collect();
         unsafe {
             let library = LoadLibraryW(name.as_ptr());
@@ -162,7 +175,7 @@ impl XInput {
         }
     }
 
-    fn get(&self, index: u32) -> Option<PadState> {
+    pub fn get(&self, index: u32) -> Option<PadState> {
         let mut raw: StateEx = unsafe { std::mem::zeroed() };
         let result = match self.ex {
             Some(get) => unsafe { get(index, &mut raw.state) },
@@ -171,9 +184,22 @@ impl XInput {
         if result != 0 {
             return None;
         }
-        let pad = raw.state.Gamepad;
-        let axis = |value: i16| (f32::from(value) / 32767.0).clamp(-1.0, 1.0);
-        Some(PadState { buttons: pad.wButtons, lx: axis(pad.sThumbLX), ly: -axis(pad.sThumbLY) })
+        Some(from_xinput(&raw.state.Gamepad))
+    }
+}
+
+/// État XInput brut → `PadState` (axes -1…1, vertical positif vers le bas).
+pub fn from_xinput(pad: &windows_sys::Win32::UI::Input::XboxController::XINPUT_GAMEPAD) -> PadState {
+    let axis = |value: i16| (f32::from(value) / 32767.0).clamp(-1.0, 1.0);
+    PadState {
+        buttons: pad.wButtons,
+        lx: axis(pad.sThumbLX),
+        ly: -axis(pad.sThumbLY),
+        rx: axis(pad.sThumbRX),
+        ry: -axis(pad.sThumbRY),
+        lt: f32::from(pad.bLeftTrigger) / 255.0,
+        rt: f32::from(pad.bRightTrigger) / 255.0,
+        extra: 0,
     }
 }
 
@@ -214,6 +240,12 @@ fn pad_loop() {
         }
         let mut xbox = PadState::default();
         for index in 0..4 {
+            // La manette virtuelle du Hub (remapping) recopie la manette
+            // physique : la lire ferait doublon.
+            if crate::controller::is_virtual_slot(index as u32) {
+                connected[index] = false;
+                continue;
+            }
             if !connected[index] && !rescan {
                 continue;
             }

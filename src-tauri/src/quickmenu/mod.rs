@@ -13,10 +13,10 @@
 //! sont celles du Hub (mêmes commandes, même base) : rien n'est dupliqué.
 
 mod audio;
-mod hid;
+pub(crate) mod hid;
 mod hotkey;
 mod media;
-mod pad;
+pub(crate) mod pad;
 mod power;
 mod window;
 

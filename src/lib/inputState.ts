@@ -46,6 +46,14 @@ export function setInputMode(input: InputMode) {
   set({ input })
 }
 
+/** Manette « capturée » par la page Manette (test en direct, attente d'une
+ * touche à réaffecter) : ses boutons ne pilotent plus l'interface. */
+let padCaptured = false
+export function setPadCaptured(captured: boolean) {
+  padCaptured = captured
+}
+export const isPadCaptured = () => padCaptured
+
 /** Lecture hors composant (sons de navigation). */
 export const getInputMode = (): InputMode => state.input
 

@@ -1,7 +1,7 @@
 {
   "name": "luncherjeuxpc",
   "private": true,
-  "version": "0.2.42",
+  "version": "0.2.43",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,7 +12,8 @@
     "app:dev": "tauri dev",
     "app:build": "tauri build",
     "test:db": "node supabase/tests/hub.test.mjs && node supabase/tests/auth-email.test.mjs && node supabase/tests/gif-search.test.mjs && node supabase/tests/trophies.test.mjs && node supabase/tests/wrapped.test.mjs",
-    "test:auth-email": "node supabase/tests/auth-email.test.mjs"
+    "test:auth-email": "node supabase/tests/auth-email.test.mjs",
+    "test:controller": "node --experimental-strip-types --no-warnings --test tests/controller-pad.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

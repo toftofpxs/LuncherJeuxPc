@@ -8,7 +8,6 @@
     Correction : …
   Ce commentaire n'est pas publié.
 -->
-Nouvelle fonctionnalité : chaque mois a désormais son histoire.
-Nouvelle fonctionnalité : une année de jeu, racontée comme il se doit.
-Nouvelle fonctionnalité : de quoi faire briller vos stats auprès de vos amis.
-Amélioration : remontez le temps et comparez vos périodes de jeu.
+Nouvelle fonctionnalité : votre manette, réglée exactement comme vous l’aimez.
+Nouvelle fonctionnalité : chaque jeu peut avoir ses propres réglages, retrouvés automatiquement.
+Amélioration : un vrai banc d’essai pour vérifier que votre manette est en forme.

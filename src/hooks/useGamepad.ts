@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { setInputMode, setPad } from '../lib/inputState'
+import { isPadCaptured, setInputMode, setPad } from '../lib/inputState'
 import type { Direction } from '../lib/spatialNav'
 
 /** Boutons, nommés par position (disposition « standard » du navigateur). */
@@ -82,6 +82,13 @@ export function useGamepad(actions: GamepadActions) {
               : down(15) || x > STICK_THRESHOLD
                 ? 'right'
                 : null
+      // Page Manette en test : la manette ne pilote plus l'interface. Ce qui
+      // est tenu est noté comme déjà vu : rien ne se déclenche à la sortie.
+      if (isPadCaptured()) {
+        held = direction
+        BUTTONS.forEach((button, index) => (down(index) ? pressed.add(button) : pressed.delete(button)))
+        return
+      }
       if (direction !== held) {
         held = direction
         nextRepeat = now + REPEAT_DELAY
