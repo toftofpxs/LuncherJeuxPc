@@ -252,37 +252,60 @@
   const homeArt = $('.homecine')
   const stickyMode = window.matchMedia('(min-width: 901px)')
 
+  // Le hero (plus bas) s'y branche : une seule boucle pour toute la page.
+  let heroRead = null
+  let heroWrite = null
+  let lastScatterP = ''
+  let lastSy = ''
+
   let scrollTicking = false
   const onScroll = () => {
     scrollTicking = false
+    // 1. Toutes les lectures d'abord (positions)…
     const y = window.scrollY
     const vh = window.innerHeight
     const max = document.documentElement.scrollHeight - vh
 
+    let scatterP = null
+    if (scatter && scatterSticky && !reduceMotion.matches) {
+      if (stickyMode.matches) {
+        const rect = scatter.getBoundingClientRect()
+        // Un peu de marge à la fin : l'état réuni reste affiché.
+        scatterP = clamp(clamp(-rect.top / Math.max(1, rect.height - vh), 0, 1) * 1.25, 0, 1)
+      } else {
+        const rect = (scatterField || scatter).getBoundingClientRect()
+        scatterP = clamp((vh * 0.7 - rect.top) / (vh * 0.7), 0, 1)
+      }
+    }
+
+    let sy = null
+    if (homeArt && !reduceMotion.matches) {
+      const rect = homeArt.getBoundingClientRect()
+      if (rect.bottom > 0 && rect.top < vh) sy = (rect.top * -0.12).toFixed(1)
+    }
+
+    const heroState = heroRead ? heroRead() : null
+
+    // 2. …puis toutes les écritures : le navigateur ne recalcule la mise en
+    // page qu'une fois par image, et seulement si une valeur a changé.
     if (topbar) topbar.classList.toggle('is-solid', y > 24)
     if (progress) progress.style.setProperty('--p', max > 0 ? (y / max).toFixed(4) : '0')
 
-    // Convergence des launchers vers le Hub.
-    if (scatter && scatterSticky && !reduceMotion.matches) {
-      let p
-      if (stickyMode.matches) {
-        const rect = scatter.getBoundingClientRect()
-        p = clamp(-rect.top / Math.max(1, rect.height - vh), 0, 1)
-        // Un peu de marge à la fin : l'état réuni reste affiché.
-        p = clamp(p * 1.25, 0, 1)
-      } else {
-        const rect = (scatterField || scatter).getBoundingClientRect()
-        p = clamp((vh * 0.7 - rect.top) / (vh * 0.7), 0, 1)
+    if (scatterP !== null) {
+      const p = scatterP.toFixed(3)
+      if (p !== lastScatterP) {
+        lastScatterP = p
+        scatter.style.setProperty('--p', p)
+        scatter.classList.toggle('is-joined', scatterP > 0.85)
       }
-      scatter.style.setProperty('--p', p.toFixed(3))
-      scatter.classList.toggle('is-joined', p > 0.85)
     }
 
-    // Parallaxe légère du fond de l'accueil.
-    if (homeArt && !reduceMotion.matches) {
-      const rect = homeArt.getBoundingClientRect()
-      if (rect.bottom > 0 && rect.top < vh) homeArt.style.setProperty('--sy', (rect.top * -0.12).toFixed(1))
+    if (sy !== null && sy !== lastSy) {
+      lastSy = sy
+      homeArt.style.setProperty('--sy', sy)
     }
+
+    if (heroState && heroWrite) heroWrite(heroState)
   }
   const requestScroll = () => {
     if (scrollTicking) return
@@ -299,26 +322,35 @@
 
   /* ---------- Parallaxe à la souris (hero, finale) ---------- */
 
-  const pointerParallax = (el) => {
+  // `target` : l'élément qui reçoit --mx / --my (par défaut `el`). Pour le
+  // hero, seule la scène affichée : les trois autres ne sont pas recalculées.
+  const pointerParallax = (el, target = () => el) => {
     if (!el || !finePointer.matches) return
     let frame = 0
     let nx = 0
     let ny = 0
+    let rect = null
+    el.addEventListener('pointerenter', () => (rect = null))
     el.addEventListener('pointermove', (event) => {
       if (reduceMotion.matches) return
-      const rect = el.getBoundingClientRect()
-      nx = ((event.clientX - rect.left) / rect.width) * 2 - 1
-      ny = ((event.clientY - rect.top) / rect.height) * 2 - 1
+      nx = event.clientX
+      ny = event.clientY
       if (frame) return
       frame = window.requestAnimationFrame(() => {
         frame = 0
-        el.style.setProperty('--mx', nx.toFixed(3))
-        el.style.setProperty('--my', ny.toFixed(3))
+        if (!rect) rect = el.getBoundingClientRect()
+        const t = target()
+        t.style.setProperty('--mx', (((nx - rect.left) / rect.width) * 2 - 1).toFixed(2))
+        t.style.setProperty('--my', (((ny - rect.top) / rect.height) * 2 - 1).toFixed(2))
       })
     })
+    // Rectangle mis en cache, oublié quand la page bouge.
+    window.addEventListener('scroll', () => (rect = null), { passive: true })
+    window.addEventListener('resize', () => (rect = null), { passive: true })
     el.addEventListener('pointerleave', () => {
-      el.style.setProperty('--mx', '0')
-      el.style.setProperty('--my', '0')
+      const t = target()
+      t.style.setProperty('--mx', '0')
+      t.style.setProperty('--my', '0')
     })
   }
 
@@ -422,16 +454,30 @@
       return { top: rect.top + window.scrollY, range: Math.max(1, rect.height - window.innerHeight), rect }
     }
 
-    const syncFromScroll = () => {
-      if (!scrolly) return
-      const { range, rect } = trackRange()
-      const t = clamp(-rect.top / range, 0, 1)
+    // Lecture (dans la boucle de défilement commune, avant toute écriture).
+    heroRead = () => {
+      if (!scrolly) return null
+      const rect = track.getBoundingClientRect()
+      return { t: clamp(-rect.top / Math.max(1, rect.height - window.innerHeight), 0, 1) }
+    }
+
+    let lastLocal = ''
+    heroWrite = ({ t }) => {
       const f = t * scenes.length
       const index = Math.min(scenes.length - 1, Math.floor(f))
       goTo(index)
-      const local = clamp(f - index, 0, 1)
-      dots.forEach((dot, i) => dot.style.setProperty('--local', i === index ? local.toFixed(3) : '0'))
+      const local = clamp(f - index, 0, 1).toFixed(3)
+      const key = `${index}:${local}`
+      if (key !== lastLocal) {
+        lastLocal = key
+        dots.forEach((dot, i) => dot.style.setProperty('--local', i === index ? local : '0'))
+      }
       hero.classList.toggle('is-scrolled', t > 0.02)
+    }
+
+    const syncFromScroll = () => {
+      const state = heroRead()
+      if (state) heroWrite(state)
     }
 
     const applyMode = () => {
@@ -440,19 +486,6 @@
       if (scrolly) syncFromScroll()
     }
 
-    let heroTicking = false
-    window.addEventListener(
-      'scroll',
-      () => {
-        if (!scrolly || heroTicking) return
-        heroTicking = true
-        window.requestAnimationFrame(() => {
-          heroTicking = false
-          syncFromScroll()
-        })
-      },
-      { passive: true },
-    )
     window.addEventListener('resize', applyMode, { passive: true })
     if (wideQuery.addEventListener) wideQuery.addEventListener('change', applyMode)
     applyMode()
@@ -551,7 +584,7 @@
       }
     })
 
-    pointerParallax(hero)
+    pointerParallax(hero, () => scenes[current])
 
     // Lien direct vers une scène : ?scene=2
     const asked = Number(new URLSearchParams(location.search).get("scene"))
@@ -609,7 +642,9 @@
     startOrbit()
     window.addEventListener('resize', placeOrbit, { passive: true })
     if (stage) {
-      stage.addEventListener('pointerenter', () => (orbitTarget = 0.25))
+      // Léger ralenti au survol : le hero occupe tout l'écran, un ralenti
+      // plus fort donnait l'impression que l'orbite était figée.
+      stage.addEventListener('pointerenter', () => (orbitTarget = 0.6))
       stage.addEventListener('pointerleave', () => (orbitTarget = 1))
     }
   }

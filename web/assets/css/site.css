@@ -590,6 +590,9 @@ main > section,
 .js .scene.is-active,
 .js .scene.is-leaving {
   visibility: visible;
+  /* Calque à part : pendant le cercle d'ouverture, seul le masque change,
+     le contenu de la scène n'est pas redessiné. */
+  will-change: transform;
 }
 
 .js .scene.is-active {
@@ -1707,10 +1710,23 @@ main > section,
 }
 
 .scatter__hub img {
+  display: block;
   width: 100%;
   height: auto;
   border-radius: 22%;
-  box-shadow: 0 0 calc(var(--p) * 120px) calc(var(--p) * 10px) rgba(47, 107, 255, 0.35);
+}
+
+/* Halo du Hub : ombre fixe dont seule l'opacité suit le défilement
+   (une ombre dont le flou grandit se redessine à chaque image). */
+.scatter__hub::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 22%;
+  box-shadow: 0 0 120px 10px rgba(47, 107, 255, 0.35);
+  opacity: var(--p);
+  will-change: opacity;
 }
 
 .scatter__ring {
