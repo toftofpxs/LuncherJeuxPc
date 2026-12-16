@@ -524,6 +524,9 @@ export function NotificationSettings({
         <SettingRow label="Son de trophée" description="Joué à l’obtention d’un trophée, si les effets sonores sont activés (Paramètres › Audio et sons).">
           <Toggle label="Son de trophée" checked={preferences.trophySound} onChange={(trophySound) => updatePreferences({ trophySound })} />
         </SettingRow>
+        <SettingRow label="Gaming Wrapped" description="Prévient au début de chaque mois (et de chaque année) quand votre bilan de jeu est prêt.">
+          <Toggle label="Gaming Wrapped" checked={preferences.notifyWrapped} onChange={(notifyWrapped) => updatePreferences({ notifyWrapped })} />
+        </SettingRow>
       </Group>
       <Group title="Affichage">
         <SettingRow

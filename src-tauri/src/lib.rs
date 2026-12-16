@@ -35,6 +35,7 @@ mod system;
 mod tracker;
 mod hub_update;
 mod updates;
+mod wrapped;
 
 use std::collections::HashMap;
 use std::sync::atomic::AtomicBool;
@@ -118,6 +119,8 @@ pub fn run() {
             commands::get_game_news,
             commands::get_game_sessions,
             commands::get_recent_sessions,
+            wrapped::wrapped_history,
+            wrapped::list_screenshots,
             commands::open_external,
             commands::open_install_folder,
             commands::get_setting,

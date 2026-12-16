@@ -31,7 +31,8 @@ service.
    `20261231000000_direct_conversations.sql` (messages privés dans le modèle commun :
    images, GIF, stickers, réactions, réponses ; anciens messages repris), puis
    `20270101000000_trophies.sql` (trophées, niveaux et XP, défis hebdomadaires,
-   récompenses cosmétiques, classements).
+   récompenses cosmétiques, classements), puis
+   `20270102000000_wrapped.sql` (Gaming Wrapped : bilans mensuels par compte et par PC).
    Depuis la CLI liée au projet : `supabase db push --remote` (historique des
    migrations tenu à jour).
 3. **Authentication › Sign In / Providers › Email** : laisser « Email »
@@ -274,3 +275,25 @@ plan et après une action) évalue tout sur le serveur.
   seul), plafonné par l'accès au profil ; blocage respecté ; classement
   général sur inscription volontaire.
 - Tests : `node supabase/tests/trophies.test.mjs` (inclus dans `npm run test:db`).
+
+## Gaming Wrapped
+
+Migration `20270102000000_wrapped.sql`. Le temps de jeu n'est connu que du PC
+(sessions chronométrées par le Hub, relevés du temps fourni par Steam ou
+AMD Software) : chaque PC calcule ses **agrégats mensuels** en heure locale et
+les dépose sur le compte, un par PC (identifiant aléatoire) et par mois.
+
+- **Additifs** : minutes par jeu, par jour, par heure et par jour de semaine,
+  sessions, lancements, record de session. Le launcher additionne les PC d'un
+  compte et construit le bilan annuel à partir des douze mois ; le temps
+  rapporté par la plateforme (identique d'un PC à l'autre) n'est compté qu'une
+  fois.
+- **Rien n'est perdu** : un mois déjà déposé n'est jamais remplacé par une
+  version plus pauvre (historique local effacé, Hub réinstallé).
+- **Fonctions** : `save_wrapped(device_id, reports)` (36 mois par appel, 8 PC
+  et 600 bilans par compte, mois futurs refusés, minutes bornées à la durée
+  d'un mois, 96 Ko par bilan), `my_wrapped()`, `clear_wrapped(device_id)`.
+- **Confidentialité** : bilans lisibles et effaçables par leur seul
+  propriétaire ; aucune session individuelle n'est envoyée ; la sauvegarde en
+  ligne peut être coupée depuis la page (section Données).
+- Tests : `node supabase/tests/wrapped.test.mjs` (inclus dans `npm run test:db`).

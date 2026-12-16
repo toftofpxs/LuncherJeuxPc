@@ -57,7 +57,7 @@ fn init(conn: Connection) -> AppResult<Connection> {
 }
 
 /// Version du schéma, stockée dans `PRAGMA user_version`.
-const SCHEMA_VERSION: i64 = 14;
+const SCHEMA_VERSION: i64 = 15;
 
 fn migrate(conn: &Connection) -> AppResult<()> {
     let version: i64 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
@@ -275,6 +275,20 @@ fn migrate(conn: &Connection) -> AppResult<()> {
         // Date de la dernière recherche de métadonnées : les visuels changent
         // (nouvelle saison, refonte) et sont revérifiés périodiquement.
         let _ = conn.execute("ALTER TABLE games ADD COLUMN metadata_at INTEGER", []);
+    }
+    if version < 15 {
+        // Gaming Wrapped : premier relevé du mois (heure locale) du temps de
+        // jeu fourni par les plateformes et AMD Software, pour estimer le
+        // temps joué hors du Hub pendant le mois.
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS playtime_marks (
+                month       TEXT NOT NULL,
+                game_id     TEXT NOT NULL,
+                minutes     INTEGER NOT NULL,
+                observed_at INTEGER NOT NULL,
+                PRIMARY KEY (month, game_id)
+            );",
+        )?;
     }
     conn.execute_batch(&format!("PRAGMA user_version = {SCHEMA_VERSION}"))?;
     Ok(())
@@ -728,9 +742,61 @@ pub fn set_hidden(conn: &Connection, id: &str, hidden: bool) -> AppResult<()> {
     Ok(())
 }
 
+/// Gaming Wrapped : toutes les sessions mesurées, des plus anciennes aux plus récentes.
+pub fn all_sessions(conn: &Connection) -> AppResult<Vec<GameSession>> {
+    let mut stmt = conn.prepare("SELECT game_id, started_at, duration_seconds FROM sessions ORDER BY started_at")?;
+    let sessions = stmt
+        .query_map([], |row| {
+            Ok(GameSession { game_id: row.get(0)?, started_at: row.get(1)?, duration_seconds: row.get(2)? })
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(sessions)
+}
+
+/// Fiche minimale de chaque jeu connu, installé ou non (titre et visuels
+/// des jeux joués puis désinstallés).
+pub fn wrapped_games(conn: &Connection) -> AppResult<Vec<(String, String, String, Option<String>, Option<String>, Option<String>, bool, String, i64)>> {
+    let mut stmt = conn.prepare(
+        "SELECT id, title, platform, cover_url, header_url, steam_appid, installed = 1 AND hidden = 0, genres, added_at FROM games",
+    )?;
+    let rows = stmt
+        .query_map([], |row| {
+            Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?, row.get(6)?, row.get(7)?, row.get(8)?))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(rows)
+}
+
+/// Premier relevé du mois `month` (« AAAA-MM », heure locale du PC) : temps
+/// de jeu rapporté par la plateforme ou AMD Software, sans le temps
+/// chronométré par le Hub. Un relevé existant n'est jamais remplacé.
+pub fn mark_playtime(conn: &Connection, month: &str) -> AppResult<()> {
+    conn.execute(
+        "INSERT OR IGNORE INTO playtime_marks (month, game_id, minutes, observed_at)
+         SELECT ?1, id, MAX(playtime_minutes, amd_minutes), ?2 FROM games WHERE installed = 1",
+        params![month, now()],
+    )?;
+    Ok(())
+}
+
+/// Relevés mensuels (mois, jeu, minutes, date du relevé) ; et la valeur
+/// actuelle de chaque jeu sous le mois « now ».
+pub fn playtime_marks(conn: &Connection) -> AppResult<Vec<(String, String, i64, i64)>> {
+    let mut stmt = conn.prepare(
+        "SELECT month, game_id, minutes, observed_at FROM playtime_marks
+         UNION ALL
+         SELECT 'now', id, MAX(playtime_minutes, amd_minutes), ?1 FROM games WHERE installed = 1",
+    )?;
+    let rows = stmt
+        .query_map(params![now()], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(rows)
+}
+
 /// Efface l'historique des sessions lancées depuis le Hub.
 pub fn clear_sessions(conn: &Connection) -> AppResult<()> {
     conn.execute("DELETE FROM sessions", [])?;
+    conn.execute("DELETE FROM playtime_marks", [])?;
     Ok(())
 }
 

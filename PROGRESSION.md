@@ -1002,3 +1002,20 @@ Première étape de la messagerie de groupe (9 phases prévues). Les messages pr
   - profil d'un joueur : section « Trophées Hub », niveau et badge à côté du pseudo, cadre et effet autour de l'avatar ; comparaison : onglet « Trophées Hub » ; profil local : accès aux trophées.
 
 **Vérifié** : `tsc`, `oxlint`, build Vite, `npm run test:db` (nouveau `trophies.test.mjs` : niveaux, droits, déblocages, doublons, limites des messages, sessions plausibles, découvertes, trophées secrets, rareté, tirage et réussite des défis, historique, achats et équipement, confidentialité, blocage, classements, ajout d'un trophée par simple ligne). Non vérifié en conditions réelles : l'affichage et les annonces dans l'application, et la migration sur le projet Supabase (à exécuter puis tester après la mise à jour).
+
+
+### Version 0.2.42 – Phase 12 : Gaming Wrapped, bilans mensuels et annuels (16/12/2026)
+
+- **Données réelles uniquement** :
+  - sessions chronométrées par le Hub (lancées depuis le Hub, Steam ou un raccourci), lues en entier (`wrapped_history`) et découpées heure par heure en heure locale : une session à cheval sur minuit ou sur deux mois est comptée là où elle a été jouée ;
+  - temps joué Hub fermé : premier relevé de chaque mois du temps fourni par Steam ou AMD Software (table locale `playtime_marks`, schéma 15) ; l'écart entre deux relevés, moins le temps mesuré par le Hub sur la même fenêtre, est ajouté au total et au classement des jeux, sans détail horaire ;
+  - succès datés par la plateforme, trophées Gaming Hub obtenus, jeux ajoutés à la bibliothèque (hors import initial), clips et captures d'écran (Steam, Xbox Game Bar, dossier des clips : `list_screenshots`) ;
+  - aucune statistique de performance ou de progression inventée : la « progression » d'un jeu est le nombre de succès débloqués, quand la plateforme les date.
+- **Migration `20270102000000_wrapped.sql`** : agrégats mensuels additifs par compte et par PC ; fusion des PC dans le launcher (temps des plateformes compté une fois) ; un mois en ligne n'est jamais remplacé par une version plus pauvre ; sauvegarde en ligne désactivable et effaçable.
+- **Page Gaming Wrapped** (icône dans la barre du haut, LB/RB) : Mon Wrapped (bilan à la une, mois en cours, année, prochain Wrapped), Historique (mensuels et annuels), Évolution (temps par mois, vue tableau, années), Comparer (deux mois ou années, écarts), Données (couverture et confidentialité). Premier Wrapped : jauge des 30 minutes nécessaires.
+- **Présentation plein écran** : intro, temps total (comparaison, équivalence), mois par mois (année), jeu n°1, Top 5, univers (genres et plateformes, année), habitudes (profil, heure et jour favoris), records (session la plus longue, meilleure journée, série de jours, records personnels battus, succès, trophées, nouveaux jeux), moments forts (clip en lecture, captures, sélection manuelle), conclusion. Couleurs tirées des visuels des jeux, chiffres animés, transitions, navigation ← → / LB RB / A / B, quitter à tout moment.
+- **Partage** : cartes Temps de jeu, Jeu n°1, Top 5 et Récap complet en carré, 9:16 et paysage (canvas pleine définition, logo Gaming Hub discret) ; télécharger, copier l'image, copier le texte, envoyer à un ami en message privé.
+- **Annonce** au début de chaque mois (et en janvier pour l'année) : notification « Ton Gaming Wrapped est prêt », pastille sur l'icône ; réglage Notifications › Trophées › Gaming Wrapped.
+- **Couverture affichée** : part mesurée par le Hub, part rapportée par les plateformes, plateformes au temps inconnu Hub fermé, PC réunis.
+
+**Vérifié** : `tsc`, `oxlint`, build Vite, `cargo test` (relevés mensuels), `npm run test:db` (nouveau `wrapped.test.mjs` : dépôt, remplacement, bornes, PC, confidentialité, effacement), calculs testés sur un historique fabriqué (découpage à minuit et entre deux mois, temps hors du Hub, fusion de deux PC, records, découvertes). Non vérifié en conditions réelles : le rendu de la présentation et des images dans l'application, et la migration sur le projet Supabase (à exécuter).

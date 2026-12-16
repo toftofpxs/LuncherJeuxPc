@@ -11,6 +11,7 @@ const CATEGORY_LABEL: Record<string, string> = {
   accepted: 'Nouvel ami',
   group: 'Groupe',
   trophy: 'Trophées',
+  wrapped: 'Gaming Wrapped',
 }
 
 /**

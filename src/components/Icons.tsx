@@ -32,6 +32,15 @@ export const MoreIcon = () => (
   </svg>
 )
 
+/** Gaming Wrapped : bilan (lecture) et étincelle. */
+export const WrappedIcon = () => (
+  <svg {...base}>
+    <path d="M14 3.5H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3V10" />
+    <path d="M9.5 9.2v6.6l5.2-3.3-5.2-3.3Z" />
+    <path d="M19 1.8v4.4M16.8 4h4.4" />
+  </svg>
+)
+
 export const TrophyIcon = () => (
   <svg {...base}>
     <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z" />

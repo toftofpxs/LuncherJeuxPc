@@ -85,6 +85,8 @@ export type Preferences = {
   notifyTrophies: boolean
   /** Son joué au déblocage d’un trophée. */
   trophySound: boolean
+  /** Gaming Wrapped : annonce du bilan du mois (et de l’année) écoulé. */
+  notifyWrapped: boolean
   /** Jeu en cours partagé avec les amis. */
   shareActivity: boolean
   /** Bannière à l'arrivée d'une notification. */
@@ -256,6 +258,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   notifyGroups: true,
   notifyTrophies: true,
   trophySound: true,
+  notifyWrapped: true,
   shareActivity: true,
   perfAuto: true,
   fpsAccessPrompt: true,

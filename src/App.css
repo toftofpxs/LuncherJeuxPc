@@ -3377,6 +3377,18 @@
   display: none;
 }
 
+.social-toast--wrapped {
+  border-left-color: #b98bff;
+}
+
+.social-toast--wrapped .social-toast__avatar {
+  background: linear-gradient(135deg, #3474f0, #b98bff 55%, #ff8fb1);
+}
+
+.social-toast--wrapped .social-toast__avatar > span {
+  display: none;
+}
+
 .social-toast--trophy .social-toast__avatar::after {
   content: '🏆';
   font-size: 1.2rem;

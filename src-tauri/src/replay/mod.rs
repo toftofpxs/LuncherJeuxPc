@@ -288,6 +288,11 @@ fn replay() -> Option<&'static Replay> {
     REPLAY.get()
 }
 
+/// Dossier des clips (captures d'écran rangées avec les vidéos : Gaming Wrapped).
+pub(crate) fn clips_folder() -> Option<PathBuf> {
+    replay().map(Replay::folder)
+}
+
 fn epoch_now() -> f64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0)
 }

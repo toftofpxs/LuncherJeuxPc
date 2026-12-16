@@ -44,6 +44,7 @@ import {
   SettingsIcon,
   StarIcon,
   TrophyIcon,
+  WrappedIcon,
   UsersIcon,
 } from './components/Icons'
 import { FriendsPage } from './components/friends/FriendsPage'
@@ -53,6 +54,11 @@ import { TrophiesPage } from './components/trophies/TrophiesPage'
 import { TrophyToast } from './components/trophies/TrophyToast'
 import { trophyActions } from './hooks/useTrophies'
 import { TROPHY_SECTIONS, type TrophySection } from './types/trophies'
+import { WrappedPage } from './components/wrapped/WrappedPage'
+import { storyPad } from './components/wrapped/storyPad'
+import { useWrapped } from './hooks/useWrapped'
+import { HUB_SECTIONS, type HubSection } from './services/trophyService'
+import { WRAPPED_SECTIONS, type WrappedSection } from './types/wrapped'
 import { FRIENDS_SECTIONS, PROFILE_SECTIONS, type FriendsSection, type ProfileSection } from './types/friends'
 import { useFriends } from './hooks/useFriends'
 import { chatActions, unreadTotal, useChat } from './hooks/useChat'
@@ -355,6 +361,11 @@ function App() {
   // Trophées : section affichée et trophée à montrer (notification).
   const [trophiesSection, setTrophiesSection] = useState<TrophySection>('overview')
   const [trophyFocus, setTrophyFocus] = useState<string | null>(null)
+  // Gaming Wrapped : section affichée et bilan à ouvrir (notification).
+  const [wrappedSection, setWrappedSection] = useState<WrappedSection>('overview')
+  const [wrappedFocus, setWrappedFocus] = useState<string | null>(null)
+  const clearWrappedFocus = useCallback(() => setWrappedFocus(null), [])
+  const wrapped = useWrapped()
   const openPlayerProfile = useCallback((id: string) => {
     setPlayerProfile({ id, section: 'overview' })
     setView('friends')
@@ -400,10 +411,18 @@ function App() {
   useEffect(() => startSocialEvents(), [])
   // Trophée Explorateur : chaque section ouverte est déclarée (une fois par section et par lancement).
   useEffect(() => {
-    if (friends.userId) trophyActions.discover(view)
+    if (friends.userId && (HUB_SECTIONS as readonly string[]).includes(view)) trophyActions.discover(view as HubSection)
   }, [view, friends.userId])
   /** Ouvre la page Amis sur « messages/<id> », « groups/<id> », « requests » ou « friends ». */
   const openSocialTarget = useCallback((target: string | null) => {
+    // « wrapped », « wrapped/<AAAA-MM> », « wrapped/<AAAA> » (Gaming Wrapped).
+    if (target === 'wrapped' || target?.startsWith('wrapped/')) {
+      const period = target.slice('wrapped/'.length)
+      setWrappedSection('overview')
+      setWrappedFocus(/^\d{4}(-\d{2})?$/.test(period) ? period : null)
+      setView('wrapped')
+      return
+    }
     // « trophies », « trophies/challenges », « trophies/<id> » (trophées).
     if (target === 'trophies' || target?.startsWith('trophies/')) {
       const rest = target.slice('trophies/'.length)
@@ -832,6 +851,11 @@ function App() {
         const next = TROPHY_SECTIONS[index + offset]
         if (next) setTrophiesSection(next.id)
         focusIn('.trophies__nav')
+      } else if (view === 'wrapped') {
+        const index = WRAPPED_SECTIONS.findIndex((item) => item.id === wrappedSection)
+        const next = WRAPPED_SECTIONS[index + offset]
+        if (next) setWrappedSection(next.id)
+        focusIn('.wrapped__nav')
       } else if (view === 'friends' && playerProfile && !playerProfile.compare) {
         const index = PROFILE_SECTIONS.findIndex((item) => item.id === playerProfile.section)
         const next = PROFILE_SECTIONS[index + offset]
@@ -868,7 +892,7 @@ function App() {
         switchCategory(offset)
       }
     },
-    [view, inCenter, storeSection, perfSection, modsTool, friendsSection, playerProfile, trophiesSection, switchSettingsSection, switchCenterTab, switchCategory],
+    [view, inCenter, storeSection, perfSection, modsTool, friendsSection, playerProfile, trophiesSection, wrappedSection, switchSettingsSection, switchCenterTab, switchCategory],
   )
 
   // La sélection change (←/→, LB/RB, molette) : si le focus était dans la
@@ -1055,6 +1079,8 @@ function App() {
         return
       }
     }
+    // Présentation Gaming Wrapped ouverte : elle passe avant tout.
+    if (storyPad.handle?.(button)) return
     switch (button) {
       case 'south': {
         const active = document.activeElement
@@ -1124,6 +1150,7 @@ function App() {
     onDirection: (direction) => {
       if (onboarding) return onboardingControls.current?.direction(direction)
       if (intro !== 'done') return skipIntro()
+      if (storyPad.handle?.(direction)) return
       const result = navigate(direction)
       // Bord atteint : une seule secousse tant qu'on pousse dans la même
       // direction (pas une par répétition du stick).
@@ -1236,6 +1263,12 @@ function App() {
               { buttons: ['south'], label: 'Ouvrir' },
               { buttons: ['north'], label: 'Wishlist' },
               { buttons: ['east'], label: storeGameId ? 'Fermer la fiche' : 'Retour' },
+            ]
+        : view === 'wrapped'
+          ? [
+              { buttons: ['lb', 'rb'], label: 'Sections' },
+              { buttons: ['south'], label: 'Choisir' },
+              { buttons: ['east'], label: 'Retour' },
             ]
         : view === 'trophies'
           ? [
@@ -1458,6 +1491,21 @@ function App() {
             }}
           >
             <TrophyIcon />
+          </button>
+
+          <button
+            type="button"
+            className={`icon-button ${view === 'wrapped' ? 'is-current' : ''}`}
+            aria-label={wrapped.unseen.length ? 'Gaming Wrapped, nouveau bilan prêt' : 'Gaming Wrapped'}
+            title="Gaming Wrapped"
+            aria-current={view === 'wrapped' ? 'page' : undefined}
+            onClick={() => {
+              setWrappedFocus(null)
+              setView(view === 'wrapped' ? 'home' : 'wrapped')
+            }}
+          >
+            <WrappedIcon />
+            {wrapped.unseen.length > 0 && <span className="bell__badge bell__badge--dot" />}
           </button>
 
           <button
@@ -1905,6 +1953,9 @@ function App() {
           onOpenFriends={() => openSocialTarget('friends')}
           onFocusTrophy={(id) => openSocialTarget(`trophies/${id}`)}
         />
+      )}
+      {view === 'wrapped' && (
+        <WrappedPage section={wrappedSection} onSectionChange={setWrappedSection} focus={wrappedFocus} onFocusConsumed={clearWrappedFocus} onNotice={library.showNotice} />
       )}
       {intro === 'done' && !onboarding && <TrophyToast onOpen={openSocialTarget} />}
 

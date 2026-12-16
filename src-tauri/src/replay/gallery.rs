@@ -112,7 +112,7 @@ fn scan(folder: &Path) -> Vec<(PathBuf, Option<String>)> {
 /// (« Jeu_2026.05.10-00.01 » d'AMD Adrenalin, « Jeu 2026-11-14 01-49-25 »
 /// du Hub), rapproché des jeux de la bibliothèque (titre, exécutable, appid
 /// Steam).
-fn game_label(stem: &str, folder: Option<&str>, games: &[Game]) -> String {
+pub(crate) fn game_label(stem: &str, folder: Option<&str>, games: &[Game]) -> String {
     if let Some(folder) = folder {
         return folder.to_string();
     }
