@@ -8,6 +8,4 @@
     Correction : …
   Ce commentaire n'est pas publié.
 -->
-Nouvelle fonctionnalité : votre manette, réglée exactement comme vous l’aimez.
-Nouvelle fonctionnalité : chaque jeu peut avoir ses propres réglages, retrouvés automatiquement.
-Amélioration : un vrai banc d’essai pour vérifier que votre manette est en forme.
+Amélioration : les nouvelles versions du Hub s’annoncent avec une toute nouvelle fenêtre.

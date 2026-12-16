@@ -12,12 +12,15 @@ export function Modal({
   children,
   wide = false,
   className = '',
+  lead,
 }: {
   title: string
   onClose: () => void
   children: ReactNode
   wide?: boolean
   className?: string
+  /** Affiché au-dessus du titre (icône, illustration). */
+  lead?: ReactNode
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const closeRef = useRef(onClose)
@@ -62,6 +65,7 @@ export function Modal({
         aria-modal="true"
         aria-label={title}
       >
+        {lead}
         <h2 className="dialog__title">{title}</h2>
         {children}
       </div>

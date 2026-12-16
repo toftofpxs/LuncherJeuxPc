@@ -1137,7 +1137,7 @@
   max-width: none;
 }
 
-/* Fenêtre « Mise à jour disponible » au lancement. */
+/* Fenêtre d'information au lancement (mesure des FPS). */
 .update-prompt {
   width: min(38rem, 100%);
   padding: 2.2rem;
@@ -1147,11 +1147,6 @@
 .update-prompt .dialog__title {
   font-size: 1.9rem;
   line-height: 1.2;
-}
-
-.update-prompt__version {
-  margin: 0.4rem 0 1.2rem;
-  font-size: 1.05rem;
 }
 
 .update-prompt__notes {
@@ -1183,14 +1178,138 @@
   background: var(--accent-text, #9cc4ff);
 }
 
-.update-prompt__hint,
-.update-prompt__progress p {
-  margin: 0 0 0.8rem;
-  font-size: 0.92rem;
-}
-
 .update-prompt .dialog__actions .button {
   min-width: 10rem;
+}
+
+/* Carte « Mise à jour disponible » au lancement. */
+.hub-update {
+  --hub-update-pad: 1.7rem;
+  width: min(27rem, 100%);
+  padding: var(--hub-update-pad) var(--hub-update-pad) 0;
+  overflow: hidden;
+  background-image:
+    repeating-linear-gradient(135deg, rgba(var(--ink), 0.025) 0 1px, transparent 1px 8px),
+    linear-gradient(155deg, rgba(255, 255, 255, var(--glass-sheen, 0.08)), transparent 45%);
+}
+
+.hub-update__icon {
+  display: block;
+  width: 3.6rem;
+  height: 3.6rem;
+  border-radius: 0.82rem;
+  box-shadow: 0 0.5rem 1.4rem rgba(0, 0, 0, 0.35);
+  user-select: none;
+}
+
+.hub-update .dialog__title {
+  margin-top: 1.2rem;
+  font-size: 1.55rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: rgb(var(--ink));
+}
+
+.dialog .hub-update__version {
+  margin: 0.7rem 0 0;
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: var(--accent-text, #6ea8ff);
+}
+
+.hub-update__notes {
+  display: grid;
+  gap: 0.8rem;
+  max-height: 15rem;
+  overflow: auto;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.hub-update__note {
+  --tone: var(--accent-text, #6ea8ff);
+  position: relative;
+  padding-left: 1.4rem;
+}
+
+.hub-update__note--new {
+  --tone: #4d8dff;
+}
+
+.hub-update__note--improve {
+  --tone: #9b6bff;
+}
+
+.hub-update__note--fix {
+  --tone: #2fd3b4;
+}
+
+.hub-update__note::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.48em;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 0.12rem;
+  background: var(--tone);
+}
+
+.hub-update__label {
+  display: block;
+  font-size: 1rem;
+  line-height: 1.45;
+  color: rgba(var(--ink), 0.88);
+}
+
+.hub-update__details {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: rgba(var(--ink), 0.55);
+}
+
+.hub-update__progress {
+  margin-top: 1.2rem;
+}
+
+.dialog .hub-update__progress p {
+  margin: 0 0 0.6rem;
+  font-size: 0.88rem;
+}
+
+.hub-update__actions {
+  display: flex;
+  gap: 0.7rem;
+  margin: 1.5rem calc(-1 * var(--hub-update-pad)) 0;
+  padding: 1.15rem var(--hub-update-pad) 1.4rem;
+  border-top: 1px solid rgba(var(--ink), 0.1);
+}
+
+.hub-update__actions .button {
+  justify-content: center;
+  height: 2.75rem;
+  padding: 0 1.25rem;
+}
+
+.hub-update__later {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgba(var(--ink), 0.28);
+}
+
+.hub-update__later:hover:not(:disabled),
+.hub-update__later:focus-visible {
+  background: rgba(var(--ink), 0.1);
+}
+
+.hub-update__now {
+  flex: 1;
 }
 
 /* Notes de version (Paramètres › Mises à jour du Hub). */
