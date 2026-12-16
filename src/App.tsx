@@ -49,6 +49,10 @@ import {
 import { FriendsPage } from './components/friends/FriendsPage'
 import { PlayerProfilePage } from './components/friends/PlayerProfilePage'
 import { ComparePage } from './components/friends/ComparePage'
+import { TrophiesPage } from './components/trophies/TrophiesPage'
+import { TrophyToast } from './components/trophies/TrophyToast'
+import { trophyActions } from './hooks/useTrophies'
+import { TROPHY_SECTIONS, type TrophySection } from './types/trophies'
 import { FRIENDS_SECTIONS, PROFILE_SECTIONS, type FriendsSection, type ProfileSection } from './types/friends'
 import { useFriends } from './hooks/useFriends'
 import { chatActions, unreadTotal, useChat } from './hooks/useChat'
@@ -347,7 +351,10 @@ function App() {
   // Amis : section affichée, demandes reçues (pastille et annonce).
   const [friendsSection, setFriendsSection] = useState<FriendsSection>('friends')
   // Profil de joueur ouvert dans la page Amis (Retour revient à la liste).
-  const [playerProfile, setPlayerProfile] = useState<{ id: string; section: ProfileSection; compare?: boolean } | null>(null)
+  const [playerProfile, setPlayerProfile] = useState<{ id: string; section: ProfileSection; compare?: boolean; compareTab?: 'hub' } | null>(null)
+  // Trophées : section affichée et trophée à montrer (notification).
+  const [trophiesSection, setTrophiesSection] = useState<TrophySection>('overview')
+  const [trophyFocus, setTrophyFocus] = useState<string | null>(null)
   const openPlayerProfile = useCallback((id: string) => {
     setPlayerProfile({ id, section: 'overview' })
     setView('friends')
@@ -391,8 +398,20 @@ function App() {
   const incomingRequests = useMemo(() => friends.requests.filter((request) => request.direction === 'incoming'), [friends.requests])
   // Connexions, jeux lancés, demandes reçues ou acceptées → notifications.
   useEffect(() => startSocialEvents(), [])
+  // Trophée Explorateur : chaque section ouverte est déclarée (une fois par section et par lancement).
+  useEffect(() => {
+    if (friends.userId) trophyActions.discover(view)
+  }, [view, friends.userId])
   /** Ouvre la page Amis sur « messages/<id> », « groups/<id> », « requests » ou « friends ». */
   const openSocialTarget = useCallback((target: string | null) => {
+    // « trophies », « trophies/challenges », « trophies/<id> » (trophées).
+    if (target === 'trophies' || target?.startsWith('trophies/')) {
+      const rest = target.slice('trophies/'.length)
+      setTrophyFocus(rest && rest !== 'challenges' ? rest : null)
+      setTrophiesSection(rest === 'challenges' ? 'challenges' : rest ? 'trophies' : 'overview')
+      setView('trophies')
+      return
+    }
     if (target?.startsWith('profile/')) {
       setPlayerProfile({ id: target.slice('profile/'.length), section: 'overview' })
       setView('friends')
@@ -808,6 +827,11 @@ function App() {
           setStoreSection(next.id)
         }
         focusIn('.store__nav')
+      } else if (view === 'trophies') {
+        const index = TROPHY_SECTIONS.findIndex((item) => item.id === trophiesSection)
+        const next = TROPHY_SECTIONS[index + offset]
+        if (next) setTrophiesSection(next.id)
+        focusIn('.trophies__nav')
       } else if (view === 'friends' && playerProfile && !playerProfile.compare) {
         const index = PROFILE_SECTIONS.findIndex((item) => item.id === playerProfile.section)
         const next = PROFILE_SECTIONS[index + offset]
@@ -844,7 +868,7 @@ function App() {
         switchCategory(offset)
       }
     },
-    [view, inCenter, storeSection, perfSection, modsTool, friendsSection, playerProfile, switchSettingsSection, switchCenterTab, switchCategory],
+    [view, inCenter, storeSection, perfSection, modsTool, friendsSection, playerProfile, trophiesSection, switchSettingsSection, switchCenterTab, switchCategory],
   )
 
   // La sélection change (←/→, LB/RB, molette) : si le focus était dans la
@@ -1213,6 +1237,12 @@ function App() {
               { buttons: ['north'], label: 'Wishlist' },
               { buttons: ['east'], label: storeGameId ? 'Fermer la fiche' : 'Retour' },
             ]
+        : view === 'trophies'
+          ? [
+              { buttons: ['lb', 'rb'], label: 'Sections' },
+              { buttons: ['south'], label: 'Choisir' },
+              { buttons: ['east'], label: 'Retour' },
+            ]
         : view === 'friends'
           ? [
               { buttons: ['lb', 'rb'], label: 'Sections' },
@@ -1414,6 +1444,20 @@ function App() {
           >
             <UsersIcon />
             {friendsBadge > 0 && <span className="bell__badge">{friendsBadge > 99 ? '99+' : friendsBadge}</span>}
+          </button>
+
+          <button
+            type="button"
+            className={`icon-button ${view === 'trophies' ? 'is-current' : ''}`}
+            aria-label="Trophées"
+            title="Trophées"
+            aria-current={view === 'trophies' ? 'page' : undefined}
+            onClick={() => {
+              setTrophyFocus(null)
+              setView(view === 'trophies' ? 'home' : 'trophies')
+            }}
+          >
+            <TrophyIcon />
           </button>
 
           <button
@@ -1796,7 +1840,13 @@ function App() {
       )}
       {view === 'friends' &&
         (playerProfile?.compare ? (
-          <ComparePage key={`compare-${playerProfile.id}`} playerId={playerProfile.id} games={games} onBack={() => setPlayerProfile({ ...playerProfile, compare: false })} />
+          <ComparePage
+            key={`compare-${playerProfile.id}`}
+            playerId={playerProfile.id}
+            games={games}
+            initialTab={playerProfile.compareTab}
+            onBack={() => setPlayerProfile({ ...playerProfile, compare: false, compareTab: undefined })}
+          />
         ) : playerProfile ? (
           <PlayerProfilePage
             key={playerProfile.id}
@@ -1834,9 +1884,29 @@ function App() {
           onSelectGame={goToGame}
           onEdit={() => openSettings('profile')}
           onOpenOnlineProfile={friends.userId ? () => openPlayerProfile(friends.userId!) : undefined}
+          onOpenTrophies={() => openSocialTarget('trophies')}
           onNotice={library.showNotice}
         />
       )}
+      {view === 'trophies' && (
+        <TrophiesPage
+          section={trophiesSection}
+          onSectionChange={setTrophiesSection}
+          focus={trophyFocus}
+          onOpenProfile={(id) => {
+            setPlayerProfile({ id, section: 'trophies' })
+            setView('friends')
+          }}
+          onCompare={(id) => {
+            setPlayerProfile({ id, section: 'trophies', compare: true, compareTab: 'hub' })
+            setView('friends')
+          }}
+          onNotice={library.showNotice}
+          onOpenFriends={() => openSocialTarget('friends')}
+          onFocusTrophy={(id) => openSocialTarget(`trophies/${id}`)}
+        />
+      )}
+      {intro === 'done' && !onboarding && <TrophyToast onOpen={openSocialTarget} />}
 
       {activeGame && achievementsFor === activeGame.id && (
         <AchievementsPanel game={activeGame} onClose={() => setAchievementsFor(null)} />

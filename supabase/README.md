@@ -29,7 +29,9 @@ service.
    `20261229000000_group_organization.sql` (sourdine, épinglage, archives, recherche), puis
    `20261230000000_group_hardening.sql` (index et politiques RLS optimisées), puis
    `20261231000000_direct_conversations.sql` (messages privés dans le modèle commun :
-   images, GIF, stickers, réactions, réponses ; anciens messages repris).
+   images, GIF, stickers, réactions, réponses ; anciens messages repris), puis
+   `20270101000000_trophies.sql` (trophées, niveaux et XP, défis hebdomadaires,
+   récompenses cosmétiques, classements).
    Depuis la CLI liée au projet : `supabase db push --remote` (historique des
    migrations tenu à jour).
 3. **Authentication › Sign In / Providers › Email** : laisser « Email »
@@ -238,3 +240,37 @@ messages, pagination, accusés de lecture, canal de saisie, limite de débit,
 jeu en cours, compte Steam lié, partie rejoignable, profil, confidentialité
 champ par champ, blocage, demandes et messages fermés, sessions, succès,
 jeux Steam confirmés, vitrine…).
+
+## Trophées, niveaux et défis
+
+Migration `20270101000000_trophies.sql`. Rien ne se débloque côté launcher :
+`sync_trophies` (appelée par le Hub toutes les 3 minutes, au retour au premier
+plan et après une action) évalue tout sur le serveur.
+
+- **Ajouter un trophée, un défi ou une récompense** : une ligne dans
+  `trophy_definitions`, `challenge_definitions` ou `cosmetic_items` (SQL
+  Editor). Condition = une mesure (`metric`) et un seuil. Mesures disponibles
+  (voir `trophy_metric`) : `account`, `profile_ready`, `launches`,
+  `played_games`, `play_days`, `same_game_days`, `play_minutes`,
+  `play_hours`, `longest_session`, `library`, `friends`, `groups_joined`,
+  `groups_created`, `messages`, `group_discussions`, `active_discussion`,
+  `sections`, `level`, `trophies`, `challenges`, `perfect_weeks`,
+  `cosmetics_equipped`, `hub_completion`. Retirer : `active = false` (jamais
+  supprimer une ligne déjà obtenue). Une icône inconnue du launcher s'affiche
+  avec le glyphe générique ; un objet cosmétique nouveau, avec un aperçu neutre.
+- **Données déclarées par le launcher** (seul le PC les connaît) : lancements
+  depuis le Hub, sessions mesurées, clés des jeux de la bibliothèque, sections
+  ouvertes. Elles sont bornées par le serveur (sessions terminées, 1 min–24 h,
+  sans chevauchement, dans les 90 jours et après la création du compte ; une
+  déclaration par minute ; 50 lancements par jour) et ne sont jamais montrées
+  aux autres joueurs. Elles restent déclaratives : un PC modifié peut
+  inventer des sessions plausibles ; les plafonds ci-dessus en limitent la
+  portée (trophées une seule fois, XP de jeu une fois par jour).
+- **XP** : une ligne par source dans `xp_ledger` (`trophy:<id>`,
+  `challenge:<semaine>:<id>`, `discover:<section>`, `daily:<type>:<jour>`),
+  jamais deux fois la même. Niveau = fonction de l'XP totale ; crédits =
+  XP − dépenses.
+- **Confidentialité** : « Trophées » (tout le monde, amis par défaut, moi
+  seul), plafonné par l'accès au profil ; blocage respecté ; classement
+  général sur inscription volontaire.
+- Tests : `node supabase/tests/trophies.test.mjs` (inclus dans `npm run test:db`).

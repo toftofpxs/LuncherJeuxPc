@@ -10,6 +10,7 @@ const CATEGORY_LABEL: Record<string, string> = {
   request: 'Demande d’ami',
   accepted: 'Nouvel ami',
   group: 'Groupe',
+  trophy: 'Trophées',
 }
 
 /**

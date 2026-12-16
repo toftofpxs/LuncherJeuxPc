@@ -81,6 +81,10 @@ export type Preferences = {
   notifyRequestAccepted: boolean
   /** Invitations de groupe et arrivées dans mes groupes. */
   notifyGroups: boolean
+  /** Trophée débloqué, défi réussi, niveau atteint (compte Gaming Hub). */
+  notifyTrophies: boolean
+  /** Son joué au déblocage d’un trophée. */
+  trophySound: boolean
   /** Jeu en cours partagé avec les amis. */
   shareActivity: boolean
   /** Bannière à l'arrivée d'une notification. */
@@ -250,6 +254,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   notifyFriendRequests: true,
   notifyRequestAccepted: true,
   notifyGroups: true,
+  notifyTrophies: true,
+  trophySound: true,
   shareActivity: true,
   perfAuto: true,
   fpsAccessPrompt: true,

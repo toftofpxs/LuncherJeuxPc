@@ -22,6 +22,7 @@ export type SfxEvent =
   | 'launch'
   | 'notify'
   | 'quit'
+  | 'trophy'
 
 export const SFX_LABELS: Record<SfxEvent, string> = {
   move: 'Déplacement entre les jeux',
@@ -38,6 +39,7 @@ export const SFX_LABELS: Record<SfxEvent, string> = {
   notify: 'Notification',
   edge: 'Bord atteint',
   quit: 'Fermeture du Gaming Hub',
+  trophy: 'Trophée débloqué',
 }
 
 /** Priorité : un son important n'est jamais couvert par un son mineur. */
@@ -56,6 +58,7 @@ const PRIORITY: Record<SfxEvent, number> = {
   confirm: 4,
   launch: 5,
   quit: 5,
+  trophy: 5,
 }
 
 /** Écart minimal entre deux occurrences du même son (répétition du stick). */
@@ -87,6 +90,12 @@ const MOTIFS: Record<SfxEvent, Note[]> = {
   launch: [0, 7, 12, 16, 19, 24].map((n, i) => ({ n, at: i * 0.07, dur: 1.1 - i * 0.08, gain: 0.55 })),
   notify: [{ n: 24, dur: 0.14, gain: 0.6 }, { n: 31, at: 0.12, dur: 0.35, gain: 0.5 }],
   quit: [24, 19, 12, 7].map((n, i) => ({ n, at: i * 0.11, dur: 0.6, gain: 0.5 })),
+  // Arpège ascendant puis accord tenu : marquant sans être long.
+  trophy: [
+    ...[12, 16, 19].map((n, i) => ({ n, at: i * 0.06, dur: 0.18, gain: 0.45 })),
+    ...[24, 28, 31].map((n) => ({ n, at: 0.2, dur: 1.2, gain: 0.32 })),
+    { n: 36, at: 0.32, dur: 0.9, gain: 0.18 },
+  ],
 }
 
 type Timbre = {

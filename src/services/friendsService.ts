@@ -172,6 +172,18 @@ const MESSAGES: Record<string, string> = {
   gif_not_configured: 'Les GIF ne sont pas encore disponibles.',
   gif_unreachable: 'GIPHY ne répond pas : réessayez dans un instant.',
   gif_busy: 'GIPHY est très sollicité : réessayez dans un instant.',
+  // Trophées, défis et récompenses.
+  not_enough_credits: 'Crédits insuffisants pour cette récompense.',
+  level_too_low: 'Niveau Gaming Hub insuffisant pour cette récompense.',
+  already_owned: 'Vous possédez déjà cette récompense.',
+  not_for_sale: 'Cette récompense se gagne, elle ne s’achète pas.',
+  unknown_item: 'Cette récompense n’est plus disponible.',
+  not_owned: 'Récompense pas encore débloquée.',
+  invalid_slot: 'Emplacement de récompense inconnu.',
+  invalid_section: 'Section inconnue.',
+  invalid_game: 'Jeu non reconnu.',
+  invalid_scope: 'Classement inconnu.',
+  invalid_period: 'Période de classement inconnue.',
   // Migration pas encore exécutée sur le projet Supabase.
   'Could not find the function': 'Fonction pas encore disponible : le service en ligne du Hub doit être mis à jour.',
   'Invalid login credentials': 'E-mail ou mot de passe incorrect.',

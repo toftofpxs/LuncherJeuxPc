@@ -29,7 +29,7 @@ const CONTENT: { key: keyof PrivacySettings; label: string; description: string 
   { key: 'playtime', label: 'Temps de jeu', description: 'Par jeu, par session et au total.' },
   { key: 'activity', label: 'Activité récente', description: 'Dernières parties, sessions des 30 derniers jours et dates de déblocage.' },
   { key: 'history', label: 'Historique des parties', description: 'Toutes les sessions publiées (180 jours au plus).' },
-  { key: 'achievements', label: 'Succès et trophées', description: 'Totaux, progression par jeu, succès débloqués et rareté.' },
+  { key: 'achievements', label: 'Succès des jeux', description: 'Totaux, progression par jeu, succès débloqués et rareté (vos trophées Gaming Hub ont leur propre réglage, dans Trophées › Récompenses).' },
   { key: 'stats', label: 'Statistiques', description: 'Nombre d’amis, de jeux, performances (FPS).' },
 ]
 

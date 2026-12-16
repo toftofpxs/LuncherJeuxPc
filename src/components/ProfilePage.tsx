@@ -14,7 +14,8 @@ import { STATUS_LABELS } from '../settings/types'
 import type { Game } from '../types/game'
 import { Avatar } from './Avatar'
 import { Button } from './Controls'
-import { PowerIcon, StarIcon } from './Icons'
+import { PowerIcon, StarIcon, TrophyIcon } from './Icons'
+import { useTrophies } from '../hooks/useTrophies'
 
 type Props = {
   games: Game[]
@@ -23,6 +24,8 @@ type Props = {
   onNotice: (message: string) => void
   /** Profil en ligne (compte Gaming Hub connecté), absent sinon. */
   onOpenOnlineProfile?: () => void
+  /** Trophées, niveau et récompenses du compte. */
+  onOpenTrophies?: () => void
 }
 
 function Cover({ game, className }: { game: Game; className: string }) {
@@ -36,7 +39,8 @@ function Cover({ game, className }: { game: Game; className: string }) {
 }
 
 /** Profil : identité, statistiques calculées sur la bibliothèque, activité. */
-export function ProfilePage({ games, onSelectGame, onEdit, onNotice, onOpenOnlineProfile }: Props) {
+export function ProfilePage({ games, onSelectGame, onEdit, onNotice, onOpenOnlineProfile, onOpenTrophies }: Props) {
+  const trophies = useTrophies()
   const profile = useProfile()
   const bannerSrc = toSrc(profile.bannerPath)
   const [quitting, setQuitting] = useState(false)
@@ -110,6 +114,11 @@ export function ProfilePage({ games, onSelectGame, onEdit, onNotice, onOpenOnlin
           {onOpenOnlineProfile && (
             <Button variant="primary" onClick={onOpenOnlineProfile}>
               Profil Gaming Hub
+            </Button>
+          )}
+          {onOpenOnlineProfile && onOpenTrophies && (
+            <Button onClick={onOpenTrophies}>
+              <TrophyIcon /> {trophies.profile ? `Trophées · niveau ${trophies.profile.level}` : 'Trophées'}
             </Button>
           )}
           <Button onClick={onEdit}>Modifier le profil</Button>

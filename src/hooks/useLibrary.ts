@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { libraryService } from '../services/libraryService'
+import { trophyActions } from './useTrophies'
 import { getPreferences, loadSettings } from '../settings/store'
 import { PLATFORM_LABELS, type Game } from '../types/game'
 
@@ -73,6 +74,8 @@ export function useLibrary() {
     (game: Game) =>
       run(async () => {
         await libraryService.launch(game.id)
+        // Trophées : lancement depuis le Hub (le serveur l'enregistre et évalue).
+        trophyActions.launched(game)
         // Les jeux d'Epic, Ubisoft, EA et Xbox passent par leur launcher, qui
         // peut mettre plusieurs secondes à s'ouvrir s'il était fermé.
         setNotice(

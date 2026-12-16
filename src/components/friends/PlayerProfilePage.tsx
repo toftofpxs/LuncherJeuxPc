@@ -15,6 +15,9 @@ import { PlayerAvatar } from './PlayerAvatar'
 import { ProfileEditor } from './ProfileEditor'
 import { Achievements, Activity, Empty, Library, Overview, Stats, type SectionProps } from './ProfileSections'
 import { PrivacyPanel, ShowcaseEditor } from './ProfileSettingsPanels'
+import { trophyService, type Flair } from '../../services/trophyService'
+import { PlayerTrophies } from '../trophies/PlayerTrophies'
+import { LevelBadge, PlayerBadge } from '../trophies/TrophyArt'
 import '../perf/perf.css'
 import './friends.css'
 import './player.css'
@@ -96,6 +99,19 @@ export function PlayerProfilePage({ playerId, section, onSectionChange, games, o
       alive = false
     }
   }, [isSelf])
+
+  // Niveau et objets portés (si ses trophées vous sont visibles).
+  const [flair, setFlair] = useState<Flair | null>(null)
+  useEffect(() => {
+    let alive = true
+    trophyService.flair([playerId]).then(
+      (list) => alive && setFlair(list[0] ?? null),
+      () => alive && setFlair(null),
+    )
+    return () => {
+      alive = false
+    }
+  }, [playerId, version])
 
   const local = useMemo(() => (isSelf ? localSnapshot(games, sessions) : null), [isSelf, games, sessions])
   const locals = useMemo(() => new Map(games.map((game) => [gameKey(game), game])), [games])
@@ -189,6 +205,9 @@ export function PlayerProfilePage({ playerId, section, onSectionChange, games, o
           </p>
         </section>
       )
+    // Trophées Gaming Hub : leur propre réglage, indépendant de la bibliothèque.
+    if (section === 'trophies')
+      return <PlayerTrophies playerId={page.id} name={page.username} onCompare={!isSelf && page.relation === 'friend' ? () => onCompare(page.id) : undefined} />
     if (!sectionProps)
       return (
         <Empty>
@@ -214,9 +233,19 @@ export function PlayerProfilePage({ playerId, section, onSectionChange, games, o
         <div className="player-hero__banner" style={page.bannerUrl ? { backgroundImage: `url("${page.bannerUrl}")` } : undefined} />
         <BackBar onBack={onBack} />
         <div className="player-hero__content">
-          <PlayerAvatar url={page.avatarUrl} name={page.username} status={status ?? undefined} size="large" />
+          <span className={`framed framed--large ${flair?.loadout.frame ? `frame--${flair.loadout.frame}` : ''} ${flair?.loadout.effect ? `fx--${flair.loadout.effect}` : ''}`}>
+            <PlayerAvatar url={page.avatarUrl} name={page.username} status={status ?? undefined} size="large" />
+          </span>
           <div className="player-hero__identity">
-            <h1 className="player-hero__name">{page.username}</h1>
+            <h1 className="player-hero__name">
+              {page.username}
+              {flair && (
+                <button type="button" className="player-hero__level" title="Trophées Gaming Hub" onClick={() => onSectionChange('trophies')}>
+                  <LevelBadge level={flair.level} icon={flair.loadout.icon} size="small" />
+                  <PlayerBadge id={flair.loadout.badge} />
+                </button>
+              )}
+            </h1>
             <p className="player-hero__status">
               {status ? (
                 <>
@@ -255,7 +284,7 @@ export function PlayerProfilePage({ playerId, section, onSectionChange, games, o
                         Message
                       </Button>
                     )}
-                    {page.see.library && <Button onClick={() => onCompare(page.id)}>Comparer les trophées</Button>}
+                    <Button onClick={() => onCompare(page.id)}>Comparer</Button>
                   </>
                 ) : page.relation === 'received' && page.requestId ? (
                   <>

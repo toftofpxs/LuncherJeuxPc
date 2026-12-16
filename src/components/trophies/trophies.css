@@ -1,0 +1,1514 @@
+/* ---------- Trophées Gaming Hub ----------
+   Surfaces plates de l'interface existante ; la rareté n'apparaît qu'en
+   liseré et sur la médaille elle-même (seul élément « métallique »). */
+
+.trophies,
+.trophy-toast-layer,
+.player-trophies {
+  --bronze: #c8834f;
+  --silver: #b9c4cf;
+  --gold: #e3b04b;
+  --platinum: #9fd8ea;
+}
+
+/* ---------- Médailles ---------- */
+
+.medal {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 3.4rem;
+  height: 3.4rem;
+  color: rgba(var(--ink), 0.1);
+}
+
+.medal svg {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0.15rem 0.35rem rgba(0, 0, 0, 0.35));
+}
+
+.medal__glyph {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  font-size: 1.45rem;
+  color: rgba(20, 14, 6, 0.78);
+  transform: translateY(0.04em);
+}
+
+.medal--platinum .medal__glyph {
+  color: rgba(12, 40, 52, 0.8);
+}
+
+.medal.is-locked svg {
+  filter: none;
+}
+
+.medal.is-locked .medal__body {
+  stroke: rgba(var(--ink), 0.18);
+  stroke-width: 1;
+}
+
+.medal.is-locked .medal__glyph {
+  color: rgba(var(--ink), 0.3);
+}
+
+.medal--small {
+  width: 1.7rem;
+  height: 1.7rem;
+}
+
+.medal--small .medal__glyph {
+  font-size: 0.75rem;
+}
+
+.medal--large {
+  width: 4.8rem;
+  height: 4.8rem;
+}
+
+.medal--large .medal__glyph {
+  font-size: 2rem;
+}
+
+.medal--hero {
+  width: 9rem;
+  height: 9rem;
+}
+
+.medal--hero .medal__glyph {
+  font-size: 3.8rem;
+}
+
+/* Reflet qui traverse une médaille obtenue (détail, annonce). */
+.medal.is-shining::after,
+.medal.is-struck::after {
+  content: '';
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.55) 50%, transparent 65%);
+  background-size: 250% 100%;
+  mask: radial-gradient(closest-side, #000 92%, transparent);
+  mix-blend-mode: overlay;
+  pointer-events: none;
+  animation: medal-sweep 1.4s var(--ease) 0.35s both;
+}
+
+@keyframes medal-sweep {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -40% 0;
+  }
+}
+
+.medal.is-struck {
+  animation: medal-strike 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+@keyframes medal-strike {
+  from {
+    opacity: 0;
+    transform: scale(1.8) rotate(-12deg);
+  }
+  60% {
+    opacity: 1;
+  }
+}
+
+/* ---------- Niveau ---------- */
+
+.level-badge {
+  --tier: var(--bronze, #c8834f);
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.9rem;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  /* Liseré de la couleur du palier : le fond, recouvert par un hexagone intérieur. */
+  isolation: isolate;
+  background: var(--tier);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+}
+
+.level-badge::after {
+  content: '';
+  position: absolute;
+  inset: 0.13rem;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: color-mix(in srgb, var(--tier) 18%, rgb(var(--surface)));
+}
+
+.level-badge > * {
+  position: relative;
+  z-index: 1;
+}
+
+.level-badge--silver {
+  --tier: var(--silver, #b9c4cf);
+}
+
+.level-badge--gold {
+  --tier: var(--gold, #e3b04b);
+}
+
+.level-badge--platinum {
+  --tier: var(--platinum, #9fd8ea);
+}
+
+.level-badge__value {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.level-badge__icon {
+  position: absolute;
+  top: 0.32rem;
+  font-size: 0.65rem;
+  color: var(--tier);
+}
+
+.level-badge--small {
+  width: 2rem;
+  height: 2.25rem;
+}
+
+.level-badge--small .level-badge__value {
+  font-size: 0.82rem;
+}
+
+.level-badge--small .level-badge__icon {
+  display: none;
+}
+
+.level-badge--large {
+  width: 4.4rem;
+  height: 4.9rem;
+}
+
+.level-badge--large .level-badge__value {
+  font-size: 1.7rem;
+  transform: translateY(0.12rem);
+}
+
+.level-badge--large .level-badge__icon {
+  top: 0.55rem;
+  font-size: 0.95rem;
+}
+
+/* ---------- Badge à côté du pseudo ---------- */
+
+.player-badge {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1.45em;
+  height: 1.45em;
+  border-radius: 0.4em;
+  vertical-align: 0.1em;
+  font-size: 0.62em;
+  color: #fff;
+  background: rgba(var(--ink), 0.18);
+}
+
+.player-badge svg {
+  width: 0.95em;
+  height: 0.95em;
+}
+
+.player-badge--badge_pioneer { background: #8a5a35; }
+.player-badge--badge_social { background: #3f7a62; }
+.player-badge--badge_collector { background: #5a6474; }
+.player-badge--badge_marathon { background: #a1741c; }
+.player-badge--badge_pad { background: #3a4a6c; }
+.player-badge--badge_star { background: #6b5aa8; }
+.player-badge--badge_bolt { background: #b8862a; }
+
+/* ---------- Avatar encadré et effets ---------- */
+
+.framed {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  border-radius: 50%;
+}
+
+.framed > .avatar {
+  grid-area: 1 / 1;
+}
+
+.framed::before,
+.framed::after {
+  content: '';
+  grid-area: 1 / 1;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.frame--frame_bronze::before { box-shadow: 0 0 0 0.2rem var(--bg), 0 0 0 0.38rem #b7774a; }
+.frame--frame_silver::before { box-shadow: 0 0 0 0.2rem var(--bg), 0 0 0 0.38rem #c3ccd6; }
+.frame--frame_gold::before { box-shadow: 0 0 0 0.2rem var(--bg), 0 0 0 0.42rem #e3b04b; }
+.frame--frame_platinum::before {
+  box-shadow: 0 0 0 0.2rem var(--bg), 0 0 0 0.44rem #bfe9f5, 0 0 1rem 0.3rem rgba(159, 216, 234, 0.25);
+}
+.frame--frame_circuit::before {
+  inset: -0.45rem;
+  border: 0.14rem dashed rgba(120, 200, 255, 0.75);
+}
+.frame--frame_neon::before {
+  box-shadow: 0 0 0 0.2rem var(--bg), 0 0 0 0.34rem #ff4fd8, 0 0 0.9rem 0.35rem rgba(255, 79, 216, 0.35);
+}
+
+/* Effets : anneaux lents, sans clignotement. */
+.fx--fx_halo::after,
+.fx--fx_prism::after,
+.fx--fx_ember::after {
+  inset: -0.7rem;
+  mask: radial-gradient(closest-side, transparent 80%, #000 82%, #000 96%, transparent);
+}
+
+.fx--fx_halo::after {
+  background: conic-gradient(from 0deg, transparent, rgba(255, 255, 255, 0.6), transparent 40%);
+  animation: fx-turn 6s linear infinite;
+}
+
+.fx--fx_prism::after {
+  background: conic-gradient(#ff6b8b, #ffd36b, #6bffb0, #6bc8ff, #b06bff, #ff6b8b);
+  opacity: 0.7;
+  animation: fx-turn 9s linear infinite;
+}
+
+.fx--fx_ember::after {
+  background: conic-gradient(from 90deg, #ff7a2f, transparent 30%, #ffb347 55%, transparent 80%, #ff7a2f);
+  animation: fx-turn 7s linear infinite, fx-flicker 2.4s ease-in-out infinite;
+}
+
+@keyframes fx-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes fx-flicker {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* ---------- Fonds de profil ---------- */
+
+.bg--bg_grid {
+  background-image:
+    linear-gradient(rgba(var(--ink), 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--ink), 0.05) 1px, transparent 1px);
+  background-size: 1.4rem 1.4rem;
+}
+
+.bg--bg_carbon {
+  background-color: rgba(0, 0, 0, 0.25);
+  background-image:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.025) 0 0.35rem, transparent 0.35rem 0.7rem),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.18) 0 0.35rem, transparent 0.35rem 0.7rem);
+}
+
+.bg--bg_aurora {
+  background:
+    radial-gradient(60% 80% at 15% 0%, rgba(80, 220, 170, 0.16), transparent 70%),
+    radial-gradient(50% 70% at 85% 10%, rgba(120, 110, 255, 0.16), transparent 70%);
+  background-size: 140% 140%;
+  animation: aurora 18s ease-in-out infinite alternate;
+}
+
+@keyframes aurora {
+  to {
+    background-position: 30% 20%;
+  }
+}
+
+.bg--bg_constellation {
+  background-color: rgba(0, 0, 0, 0.2);
+  background-image:
+    radial-gradient(circle at 12% 30%, rgba(255, 255, 255, 0.7) 0.06rem, transparent 0.08rem),
+    radial-gradient(circle at 70% 18%, rgba(255, 255, 255, 0.5) 0.05rem, transparent 0.07rem),
+    radial-gradient(circle at 42% 70%, rgba(255, 255, 255, 0.6) 0.05rem, transparent 0.07rem),
+    radial-gradient(circle at 88% 64%, rgba(255, 255, 255, 0.4) 0.05rem, transparent 0.07rem);
+  background-size: 9rem 6rem;
+}
+
+/* ---------- En-tête ---------- */
+
+.trophy-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+  margin-bottom: 1.8rem;
+  padding: 1.8rem 2rem;
+  border-radius: calc(1.2rem * var(--radius-scale, 1));
+  border: 1px solid rgba(var(--ink), 0.08);
+  border-top: 0.16rem solid var(--trophy-accent, rgba(var(--ink), 0.18));
+  background-color: rgba(var(--ink), 0.04);
+  animation: page-in 0.45s var(--ease) both;
+}
+
+.trophy-hero--loading {
+  min-height: 13rem;
+}
+
+.trophy-hero__identity {
+  display: flex;
+  align-items: center;
+  gap: 1.8rem;
+}
+
+.trophy-hero__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.trophy-hero__name {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0;
+  font-size: 2.2rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--trophy-accent, var(--fg));
+}
+
+.trophy-hero__name span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trophy-hero__title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(var(--ink), 0.6);
+}
+
+.trophy-hero__stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 2.6rem;
+  padding-top: 1.3rem;
+  border-top: 1px solid rgba(var(--ink), 0.08);
+}
+
+.trophy-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.trophy-stat__value {
+  font-size: 1.7rem;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.trophy-stat__value small {
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: rgba(var(--ink), 0.5);
+}
+
+.trophy-stat__label {
+  font-size: 0.85rem;
+  color: rgba(var(--ink), 0.6);
+}
+
+.rarity-counts {
+  display: flex;
+  gap: 1.1rem;
+  margin: 0 0 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.rarity-counts li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.rarity-counts__value {
+  font-size: 1.15rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- XP ---------- */
+
+.xp-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-width: 34rem;
+  margin-top: 0.5rem;
+}
+
+.xp-meter__head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.95rem;
+}
+
+.xp-meter__numbers,
+.xp-meter__foot {
+  font-variant-numeric: tabular-nums;
+  color: rgba(var(--ink), 0.6);
+}
+
+.xp-meter__foot {
+  font-size: 0.8rem;
+}
+
+.tprogress {
+  display: block;
+  width: 100%;
+  height: 0.38rem;
+  overflow: hidden;
+  border-radius: var(--pill, 99rem);
+  background: rgba(var(--ink), 0.1);
+}
+
+.tprogress__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--trophy-accent, var(--accent));
+  transform-origin: left;
+  transition: transform 1.1s var(--ease);
+}
+
+.tprogress--bronze .tprogress__fill { background: var(--bronze); }
+.tprogress--silver .tprogress__fill { background: var(--silver); }
+.tprogress--gold .tprogress__fill { background: var(--gold); }
+.tprogress--platinum .tprogress__fill { background: var(--platinum); }
+.tprogress--done .tprogress__fill { background: #43d17a; }
+
+/* ---------- Panneaux ---------- */
+
+.trophy-panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+}
+
+.trophy-panel__head .center__subtitle {
+  margin: 0;
+}
+
+.trophy-panel__aside {
+  font-size: 0.85rem;
+  color: rgba(var(--ink), 0.6);
+}
+
+.text-button {
+  padding: 0.2rem 0.4rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: none;
+  color: var(--accent-text, var(--accent));
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.text-button:hover,
+.text-button:focus-visible {
+  text-decoration: underline;
+  outline: none;
+}
+
+/* ---------- Collection ---------- */
+
+.trophy-collection {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.2rem;
+  align-items: start;
+}
+
+.trophy-collection.has-detail {
+  grid-template-columns: minmax(0, 1fr) 20rem;
+}
+
+.trophy-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+  gap: 0.7rem;
+}
+
+.trophy-card {
+  --rarity: var(--bronze);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid rgba(var(--ink), 0.08);
+  border-left: 0.2rem solid var(--rarity);
+  border-radius: calc(0.8rem * var(--radius-scale, 1));
+  background: rgba(var(--ink), 0.04);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s var(--ease);
+  animation: page-in 0.35s var(--ease) both;
+}
+
+.trophy-card--silver { --rarity: var(--silver); }
+.trophy-card--gold { --rarity: var(--gold); }
+.trophy-card--platinum { --rarity: var(--platinum); }
+
+.trophy-card.is-locked {
+  border-left-color: rgba(var(--ink), 0.14);
+}
+
+.trophy-card.is-locked .trophy-card__text strong {
+  color: rgba(var(--ink), 0.75);
+}
+
+.trophy-card:hover,
+.trophy-card:focus-visible {
+  background: rgba(var(--ink), 0.08);
+}
+
+.trophy-card:focus-visible {
+  outline: 0.16rem solid var(--select, var(--accent));
+  outline-offset: 0.15rem;
+}
+
+.trophy-card.is-selected {
+  background: rgba(var(--ink), 0.1);
+  box-shadow: inset 0 0 0 1px var(--rarity);
+}
+
+.trophy-card__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.trophy-card__text strong {
+  overflow: hidden;
+  font-size: 1rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trophy-card__description {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: rgba(var(--ink), 0.6);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.trophy-card__progress {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.15rem;
+}
+
+.trophy-card__progress small {
+  flex: none;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: rgba(var(--ink), 0.55);
+}
+
+.trophy-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.75rem;
+  color: rgba(var(--ink), 0.55);
+}
+
+.rarity-tag {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.rarity-tag--bronze { color: var(--bronze); }
+.rarity-tag--silver { color: var(--silver); }
+.rarity-tag--gold { color: var(--gold); }
+.rarity-tag--platinum { color: var(--platinum); }
+
+/* Détail */
+.trophy-detail {
+  position: sticky;
+  top: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1.8rem 1.4rem;
+  border: 1px solid rgba(var(--ink), 0.08);
+  border-radius: calc(1rem * var(--radius-scale, 1));
+  background: rgba(var(--ink), 0.05);
+  text-align: center;
+  animation: page-in 0.35s var(--ease) both;
+}
+
+.trophy-detail__name {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.trophy-detail__description {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: rgba(var(--ink), 0.7);
+}
+
+.trophy-detail__facts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  width: 100%;
+  margin: 0.6rem 0 0;
+  padding-top: 0.8rem;
+  border-top: 1px solid rgba(var(--ink), 0.08);
+}
+
+.trophy-detail__facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.85rem;
+}
+
+.trophy-detail__facts dt {
+  color: rgba(var(--ink), 0.55);
+}
+
+.trophy-detail__facts dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+/* Listes */
+.trophy-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trophy-line {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  padding: 0.5rem 0.55rem;
+  border: 0;
+  border-radius: calc(0.7rem * var(--radius-scale, 1));
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.trophy-line {
+  cursor: pointer;
+}
+
+button.trophy-line:hover,
+button.trophy-line:focus-visible {
+  background: rgba(var(--ink), 0.07);
+}
+
+.trophy-line__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.trophy-line__text small {
+  overflow: hidden;
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgba(var(--ink), 0.55);
+}
+
+.rarest {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rarest button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  padding: 1rem 0.6rem;
+  border: 0;
+  border-radius: calc(0.8rem * var(--radius-scale, 1));
+  background: rgba(var(--ink), 0.04);
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.rarest button:hover,
+.rarest button:focus-visible {
+  background: rgba(var(--ink), 0.08);
+}
+
+.rarest small {
+  font-size: 0.75rem;
+  color: rgba(var(--ink), 0.55);
+}
+
+/* ---------- Défis ---------- */
+
+.challenges {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.challenge {
+  --difficulty: #6fb3ff;
+  display: flex;
+  gap: 1rem;
+  padding: 0.95rem 1rem;
+  border-radius: calc(0.8rem * var(--radius-scale, 1));
+  background: rgba(var(--ink), 0.04);
+  animation: page-in 0.35s var(--ease) both;
+}
+
+.challenge--medium { --difficulty: #e3b04b; }
+.challenge--hard { --difficulty: #ff7a6b; }
+
+.challenge--compact {
+  padding: 0.6rem 0.7rem;
+  background: none;
+}
+
+.challenge__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 0.7rem;
+  font-size: 1.25rem;
+  color: var(--difficulty);
+  background: color-mix(in srgb, var(--difficulty) 14%, transparent);
+}
+
+.challenge--compact .challenge__icon {
+  width: 2rem;
+  height: 2rem;
+  font-size: 1rem;
+}
+
+.challenge.is-done .challenge__icon {
+  color: #43d17a;
+  background: rgba(67, 209, 122, 0.14);
+}
+
+.challenge__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.challenge__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.challenge__xp {
+  flex: none;
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--difficulty);
+}
+
+.challenge.is-done .challenge__xp {
+  color: rgba(var(--ink), 0.45);
+  text-decoration: line-through;
+}
+
+.challenge__description {
+  font-size: 0.85rem;
+  color: rgba(var(--ink), 0.6);
+}
+
+.challenge__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  color: rgba(var(--ink), 0.55);
+}
+
+.challenge__time {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-left: auto;
+}
+
+.difficulty {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--difficulty);
+}
+
+.challenge-history {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.challenge-history h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.8rem;
+  margin: 0 0 0.4rem;
+  font-size: 0.95rem;
+}
+
+.challenge-history h3 small {
+  font-weight: 500;
+  color: rgba(var(--ink), 0.5);
+}
+
+.challenge-history ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.challenge-history li {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.3rem 0.4rem;
+  font-size: 0.88rem;
+  color: rgba(var(--ink), 0.55);
+}
+
+.challenge-history li span {
+  flex: 1;
+}
+
+.challenge-history li.is-done {
+  color: var(--fg);
+}
+
+.challenge-history li.is-done svg {
+  color: #43d17a;
+}
+
+/* ---------- Historique des XP ---------- */
+
+.xp-history {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.xp-history li {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.45rem 0.2rem;
+  font-size: 0.88rem;
+}
+
+.xp-history li + li {
+  border-top: 1px solid rgba(var(--ink), 0.06);
+}
+
+.xp-history li svg {
+  flex: none;
+  color: rgba(var(--ink), 0.5);
+}
+
+.xp-history li span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xp-history small {
+  color: rgba(var(--ink), 0.5);
+}
+
+.xp-history strong {
+  min-width: 3.4rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: #7ee2a8;
+}
+
+/* ---------- Récompenses ---------- */
+
+.rewards-head {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.credits {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 1.2rem 1.4rem;
+  border-radius: calc(1rem * var(--radius-scale, 1));
+  border: 1px solid rgba(var(--ink), 0.08);
+  background: rgba(var(--ink), 0.04);
+}
+
+.credits__value {
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.credits__value small {
+  font-size: 1rem;
+  color: rgba(var(--ink), 0.5);
+}
+
+.credits__label {
+  font-size: 0.9rem;
+}
+
+.credits > small {
+  font-size: 0.78rem;
+  color: rgba(var(--ink), 0.5);
+}
+
+.cosmetics {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr));
+  gap: 0.7rem;
+}
+
+.cosmetic {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid rgba(var(--ink), 0.08);
+  border-radius: calc(0.8rem * var(--radius-scale, 1));
+  background: rgba(var(--ink), 0.04);
+  animation: page-in 0.35s var(--ease) both;
+}
+
+.cosmetic.is-equipped {
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+.cosmetic.is-locked .cosmetic-preview {
+  opacity: 0.55;
+}
+
+.cosmetic__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.cosmetic__text small {
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(var(--ink), 0.5);
+}
+
+.cosmetic__description {
+  font-size: 0.8rem;
+  color: rgba(var(--ink), 0.6);
+}
+
+.cosmetic__action {
+  flex: none;
+}
+
+.cosmetic__requirement {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 10rem;
+  font-size: 0.78rem;
+  text-align: right;
+  color: rgba(var(--ink), 0.55);
+}
+
+.cosmetic-preview {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 4.6rem;
+  height: 4.6rem;
+  border-radius: 0.8rem;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.cosmetic-preview .avatar--medium {
+  width: 2.8rem;
+  height: 2.8rem;
+}
+
+.cosmetic-preview__avatar {
+  background: rgba(var(--ink), 0.2);
+}
+
+.cosmetic-preview--badge .player-badge {
+  font-size: 1.8rem;
+}
+
+.cosmetic-preview__swatch {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.cosmetic-preview__color {
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  box-shadow: 0 0 0 0.2rem rgba(var(--ink), 0.12);
+}
+
+.cosmetic-preview__title {
+  padding: 0 0.3rem;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-align: center;
+  text-transform: uppercase;
+  color: rgba(var(--ink), 0.8);
+}
+
+.trophy-setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem 1.5rem;
+}
+
+.trophy-setting > span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.trophy-setting small {
+  font-size: 0.8rem;
+  color: rgba(var(--ink), 0.55);
+}
+
+/* ---------- Classement ---------- */
+
+.leaderboard__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.leaderboard__header,
+.leaderboard__row {
+  display: grid;
+  grid-template-columns: 2.4rem minmax(12rem, 1fr) 3.4rem 7rem 9rem 6rem 4rem 6rem;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.55rem 0.6rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.leaderboard__header {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: rgba(var(--ink), 0.5);
+}
+
+.leaderboard__row {
+  border-radius: calc(0.7rem * var(--radius-scale, 1));
+  animation: page-in 0.35s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+
+.leaderboard__row + .leaderboard__row {
+  border-top: 1px solid rgba(var(--ink), 0.06);
+}
+
+.leaderboard__row.is-me {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.leaderboard__rank {
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-align: center;
+  color: rgba(var(--ink), 0.55);
+}
+
+.is-top-1 .leaderboard__rank { color: var(--gold, #e3b04b); }
+.is-top-2 .leaderboard__rank { color: var(--silver, #b9c4cf); }
+.is-top-3 .leaderboard__rank { color: var(--bronze, #c8834f); }
+
+.leaderboard__player {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-width: 0;
+  padding: 0.2rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.leaderboard__player:hover,
+.leaderboard__player:focus-visible {
+  background: rgba(var(--ink), 0.07);
+}
+
+.leaderboard__name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.leaderboard__name strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.leaderboard__name small {
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: rgba(var(--ink), 0.5);
+}
+
+.leaderboard__xp {
+  font-weight: 700;
+}
+
+.leaderboard__trophies {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.leaderboard__trophies > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.85rem;
+}
+
+.leaderboard__trophies .medal--small {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.leaderboard__trophies .medal--small .medal__glyph {
+  font-size: 0.55rem;
+}
+
+/* ---------- Divers ---------- */
+
+.trophy-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 3rem 2rem;
+  text-align: center;
+}
+
+.player-hero__level {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: 0.8rem;
+  padding: 0.2rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: none;
+  color: inherit;
+  font-size: 1.5rem;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.player-hero__level:hover,
+.player-hero__level:focus-visible {
+  background: rgba(var(--ink), 0.12);
+}
+
+.compare-rarest {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+.compare-rarest > * + * {
+  margin-top: 0;
+}
+
+.compare-achievements .player-achievement {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.player-trophies {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+.player-trophies .trophy-hero {
+  margin-bottom: 0;
+}
+
+/* ---------- Annonce de déblocage ---------- */
+
+.trophy-toast-layer {
+  position: fixed;
+  top: 5.2rem;
+  right: 2rem;
+  z-index: 60;
+  pointer-events: none;
+}
+
+.trophy-toast {
+  --rarity: var(--gold);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  width: 25rem;
+  padding: 1rem 1.3rem 1.1rem 1rem;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-left: 0.22rem solid var(--rarity);
+  border-radius: calc(0.9rem * var(--radius-scale, 1));
+  background: rgba(14, 17, 24, 0.94);
+  box-shadow: 0 1.2rem 3rem rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(18px);
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  pointer-events: auto;
+  cursor: pointer;
+  animation: trophy-toast-in 0.55s var(--ease) both;
+}
+
+.trophy-toast--bronze { --rarity: var(--bronze); }
+.trophy-toast--silver { --rarity: var(--silver); }
+.trophy-toast--platinum {
+  --rarity: var(--platinum);
+  box-shadow: 0 1.2rem 3rem rgba(0, 0, 0, 0.5), 0 0 2.2rem rgba(159, 216, 234, 0.18);
+}
+.trophy-toast--challenge { --rarity: #6fb3ff; }
+.trophy-toast--level,
+.trophy-toast--summary { --rarity: var(--accent); }
+
+@keyframes trophy-toast-in {
+  from {
+    opacity: 0;
+    transform: translate3d(2rem, 0, 0);
+  }
+}
+
+.trophy-toast__art {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 4.8rem;
+  height: 4.8rem;
+}
+
+.trophy-toast__glyph {
+  display: grid;
+  place-items: center;
+  width: 3.6rem;
+  height: 3.6rem;
+  border-radius: 1rem;
+  font-size: 1.9rem;
+  color: var(--rarity);
+  background: color-mix(in srgb, var(--rarity) 15%, transparent);
+}
+
+.trophy-toast__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  animation: trophy-text-in 0.5s var(--ease) 0.35s both;
+}
+
+@keyframes trophy-text-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.4rem);
+  }
+}
+
+.trophy-toast__text small {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--rarity);
+}
+
+.trophy-toast__text strong {
+  overflow: hidden;
+  font-size: 1.15rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trophy-toast__xp {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.trophy-toast__xp em {
+  font-style: normal;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.trophy-toast__timer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0.14rem;
+  background: var(--rarity);
+  opacity: 0.6;
+  transform-origin: left;
+  animation: trophy-timer linear both;
+}
+
+@keyframes trophy-timer {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* ---------- Petits écrans ---------- */
+
+@media (max-width: 1100px) {
+  .trophy-collection.has-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .trophy-detail {
+    position: static;
+  }
+
+  .leaderboard__header {
+    display: none;
+  }
+
+  .leaderboard__row {
+    grid-template-columns: 2rem minmax(0, 1fr) 2.4rem 5rem;
+  }
+
+  .leaderboard__row > :nth-child(n + 5) {
+    display: none;
+  }
+
+  .rewards-head,
+  .compare-rarest {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rarity-counts {
+    margin-left: 0;
+  }
+}

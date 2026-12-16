@@ -15,7 +15,8 @@ export const PROFILE_SECTIONS = [
   { id: 'overview', label: 'Vue d’ensemble' },
   { id: 'library', label: 'Bibliothèque' },
   { id: 'activity', label: 'Activité' },
-  { id: 'achievements', label: 'Succès et trophées' },
+  { id: 'achievements', label: 'Succès des jeux' },
+  { id: 'trophies', label: 'Trophées Hub' },
   { id: 'stats', label: 'Statistiques' },
 ] as const
 

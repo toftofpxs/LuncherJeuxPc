@@ -985,3 +985,20 @@ Première étape de la messagerie de groupe (9 phases prévues). Les messages pr
 
 **Vérifié** : `tsc`, `oxlint`, build Vite. Non vérifié en conditions réelles : le rendu à l’écran (à tester après la mise à jour).
 
+
+### Version 0.2.41 – Phase 11 : trophées, niveaux, défis hebdomadaires et récompenses (16/12/2026)
+
+- **Migration `20270101000000_trophies.sql`** (à exécuter après `20261231000000_direct_conversations.sql`) :
+  - catalogues configurables : `trophy_definitions` (28 trophées bronze / argent / or / platine en 4 catégories), `challenge_definitions` (15 défis faciles / moyens / difficiles), `cosmetic_items` (35 récompenses : cadres, badges, fonds, couleurs, titres, icônes de niveau, effets). Une condition = une mesure nommée + un seuil : ajouter un trophée, un défi ou une récompense = une ligne, sans nouvelle fonction ni version du launcher ;
+  - tout est évalué par le serveur (`sync_trophies`) : amis, groupes, messages lus dans les tables existantes ; lancements (`track_game_launch`), sessions et clés des jeux (`report_play`) et sections ouvertes (`track_discovery`) déclarés par le launcher puis bornés (sessions terminées, 1 min–24 h, sans chevauchement, 90 jours, pas avant la création du compte ; une déclaration par minute ; 50 lancements par jour) ;
+  - anti-doublons et anti-abus : une ligne par trophée, `xp_ledger.source` unique (trophée, défi par semaine, découverte, activité quotidienne par jour et par type), verrou consultatif par joueur ; messages comptés 60 par jour au plus et seulement dans une conversation à plusieurs ;
+  - niveaux : 100 XP du niveau 1 au 2, puis +50 par niveau (niveau 10 : 2 700 XP, niveau 50 : 63 700 XP) ; crédits de boutique = XP gagnée − dépenses (dépenser ne fait pas perdre de niveau) ;
+  - défis : 5 par semaine (2 faciles, 2 moyens, 1 difficile, familles distinctes), même tirage pour tous, renouvelés le lundi 0 h UTC ; progression calculée en direct ; historique ;
+  - confidentialité : réglage « Trophées » (tout le monde / amis par défaut / moi seul), plafonné par l'accès au profil, blocage respecté ; classement général sur inscription volontaire ; tables illisibles directement, fonctions internes non exposées.
+- **Launcher** :
+  - nouvelle page **Trophées** (icône coupe dans la barre du haut, LB/RB) : en-tête (avatar encadré, badge, titre, niveau, barre d'XP, compteurs par rareté), Vue d'ensemble (bientôt à portée, derniers, plus rares, défis, historique des XP), Trophées (collection, silhouettes verrouillées, secrets masqués, détail avec part des joueurs), Défis (progression, temps restant, historique), Récompenses (boutique et collection, porter / retirer, confidentialité), Classement (amis ou général, semaine / mois / toujours, comparer) ;
+  - médailles, glyphes et récompenses dessinés (SVG / CSS, aucune image) ; une silhouette par rareté ;
+  - annonce animée à l'obtention (trophée, défi, niveau), son de trophée réglable, fenêtre flottante par-dessus le jeu quand le Hub est en arrière-plan, entrée dans le centre de notifications ; plusieurs d'un coup : deux annonces puis un récapitulatif. Réglages dans Notifications › Trophées ;
+  - profil d'un joueur : section « Trophées Hub », niveau et badge à côté du pseudo, cadre et effet autour de l'avatar ; comparaison : onglet « Trophées Hub » ; profil local : accès aux trophées.
+
+**Vérifié** : `tsc`, `oxlint`, build Vite, `npm run test:db` (nouveau `trophies.test.mjs` : niveaux, droits, déblocages, doublons, limites des messages, sessions plausibles, découvertes, trophées secrets, rareté, tirage et réussite des défis, historique, achats et équipement, confidentialité, blocage, classements, ajout d'un trophée par simple ligne). Non vérifié en conditions réelles : l'affichage et les annonces dans l'application, et la migration sur le projet Supabase (à exécuter puis tester après la mise à jour).

@@ -514,6 +514,17 @@ export function NotificationSettings({
             </SettingRow>
           ))}
       </Group>
+      <Group title="Trophées">
+        <SettingRow
+          label="Trophées et défis"
+          description="Animation à l’obtention d’un trophée, d’un défi ou d’un niveau (fenêtre flottante par-dessus le jeu quand le Hub est en arrière-plan). Plusieurs d’un coup : un seul récapitulatif."
+        >
+          <Toggle label="Trophées et défis" checked={preferences.notifyTrophies} onChange={(notifyTrophies) => updatePreferences({ notifyTrophies })} />
+        </SettingRow>
+        <SettingRow label="Son de trophée" description="Joué à l’obtention d’un trophée, si les effets sonores sont activés (Paramètres › Audio et sons).">
+          <Toggle label="Son de trophée" checked={preferences.trophySound} onChange={(trophySound) => updatePreferences({ trophySound })} />
+        </SettingRow>
+      </Group>
       <Group title="Affichage">
         <SettingRow
           label="Bannière à l’arrivée"

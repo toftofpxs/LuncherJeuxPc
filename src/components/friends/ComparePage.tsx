@@ -21,6 +21,9 @@ import { ago, hours, percent, rarityText } from '../../social/profileFormat'
 import type { Game, GameSession } from '../../types/game'
 import { Button, Segmented } from '../Controls'
 import { PlayerAvatar } from './PlayerAvatar'
+import { formatXp, ownersText, RARITIES, RARITY_LABEL, trophyService, type Trophy, type TrophyProfile } from '../../services/trophyService'
+import { Medal } from '../trophies/TrophyArt'
+import '../trophies/trophies.css'
 import { Cover, Empty } from './ProfileSections'
 import '../perf/perf.css'
 import './friends.css'
@@ -30,10 +33,12 @@ type Props = {
   playerId: string
   games: Game[]
   onBack: () => void
+  /** Onglet ouvert d'abord (classement des trophées : « hub »). */
+  initialTab?: Tab
 }
 
 type Side = { name: string; library: LibrarySnapshot; see: Visibility }
-type Tab = 'global' | 'achievements' | 'game'
+type Tab = 'global' | 'achievements' | 'game' | 'hub'
 
 /** Valeur d'une ligne : nombre comparable et texte affiché, ou raison de l'absence. */
 type Cell = { value: number; text: string } | { missing: string }
@@ -317,17 +322,129 @@ function GameCompare({ me, them, playerId }: { me: Side; them: Side; playerId: s
 }
 
 /* ------------------------------------------------------------------ */
+/* Trophées Gaming Hub                                                 */
+/* ------------------------------------------------------------------ */
+
+type HubSide = Extract<TrophyProfile, { visible: true }>
+
+function HubCompare({ myId, playerId, name }: { myId: string; playerId: string; name: string }) {
+  const [data, setData] = useState<{ mine: TrophyProfile | null; theirs: TrophyProfile | null; catalog: Trophy[] } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [onlyDiff, setOnlyDiff] = useState<'all' | 'diff'>('all')
+  useEffect(() => {
+    let alive = true
+    Promise.all([trophyService.profile(myId), trophyService.profile(playerId), trophyService.catalog()]).then(
+      ([mine, theirs, catalog]) => alive && setData({ mine, theirs, catalog }),
+      (failure) => alive && setError(friendlyError(failure)),
+    )
+    return () => {
+      alive = false
+    }
+  }, [myId, playerId])
+  if (error) return <Empty>{error}</Empty>
+  if (!data) return <p className="is-muted">Chargement des trophées…</p>
+  if (!data.mine?.visible) return <Empty>Vos trophées ne sont pas encore disponibles.</Empty>
+  if (!data.theirs?.visible) return <Empty>🔒 {name} ne partage pas ses trophées Gaming Hub avec vous.</Empty>
+  const a: HubSide = data.mine
+  const b: HubSide = data.theirs
+  const mineAt = new Map(a.unlocked.map((item) => [item.id, item.at]))
+  const theirAt = new Map(b.unlocked.map((item) => [item.id, item.at]))
+  const rarest = (owned: Map<string, string>) => data.catalog.filter((item) => owned.has(item.id)).sort((x, y) => x.ownersPercent - y.ownersPercent).slice(0, 3)
+  const rows = data.catalog.filter((item) => (mineAt.has(item.id) || theirAt.has(item.id)) && (onlyDiff === 'all' || mineAt.has(item.id) !== theirAt.has(item.id)))
+  const value = (n: number, text: (v: number) => string = String): Cell => ({ value: n, text: text(n) })
+  const mark = (owned: boolean) => <span className={`compare-mark ${owned ? 'is-yes' : ''}`}>{owned ? '✓' : '—'}</span>
+  return (
+    <>
+      <section className="perf-card">
+        <ul className="compare-rows">
+          <CompareRow label="Niveau Gaming Hub" mine={value(a.level)} theirs={value(b.level)} />
+          <CompareRow label="XP totale" mine={value(a.xp, formatXp)} theirs={value(b.xp, formatXp)} />
+          <CompareRow label="Trophées" mine={value(a.trophies)} theirs={value(b.trophies)} />
+          {RARITIES.slice()
+            .reverse()
+            .map((rarity) => (
+              <CompareRow key={rarity} label={`Trophées ${RARITY_LABEL[rarity].toLowerCase()}`} mine={value(a.byRarity[rarity])} theirs={value(b.byRarity[rarity])} />
+            ))}
+          <CompareRow label="Complétion" mine={value(a.completion, (v) => `${v} %`)} theirs={value(b.completion, (v) => `${v} %`)} />
+          <CompareRow label="Défis réussis" mine={value(a.challenges)} theirs={value(b.challenges)} />
+        </ul>
+      </section>
+      <section className="perf-card compare-rarest">
+        {[
+          ['Mes plus rares', rarest(mineAt)],
+          [`Les plus rares de ${name}`, rarest(theirAt)],
+        ].map(([title, list]) => (
+          <div key={title as string}>
+            <h3 className="center__subtitle">{title as string}</h3>
+            {(list as Trophy[]).length === 0 ? (
+              <p className="is-muted">Aucun trophée.</p>
+            ) : (
+              <ul className="trophy-list">
+                {(list as Trophy[]).map((trophy) => (
+                  <li key={trophy.id} className="trophy-line">
+                    <Medal rarity={trophy.rarity} icon={trophy.icon} size="small" />
+                    <span className="trophy-line__text">
+                      <strong>{trophy.name}</strong>
+                      <small>{ownersText(trophy.ownersPercent)}</small>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ))}
+      </section>
+      <section className="perf-card">
+        <div className="player-toolbar">
+          <h3 className="center__subtitle">Trophée par trophée</h3>
+          <Segmented
+            label="Filtre"
+            value={onlyDiff}
+            onChange={setOnlyDiff}
+            options={[
+              { value: 'all', label: 'Tous' },
+              { value: 'diff', label: 'Différences' },
+            ]}
+          />
+        </div>
+        {rows.length === 0 ? (
+          <p className="is-muted">Rien à comparer pour l’instant.</p>
+        ) : (
+          <ul className="compare-achievements">
+            {rows.map((trophy) => (
+              <li key={trophy.id} className={mineAt.has(trophy.id) !== theirAt.has(trophy.id) ? 'is-different' : ''}>
+                {mark(mineAt.has(trophy.id))}
+                <span className="player-achievement">
+                  <Medal rarity={trophy.rarity} icon={trophy.icon} size="small" locked={!mineAt.has(trophy.id) && !theirAt.has(trophy.id)} />
+                  <span className="perf-row__text">
+                    <strong>{trophy.name}</strong>
+                    <small>
+                      {RARITY_LABEL[trophy.rarity]} · {ownersText(trophy.ownersPercent)}
+                    </small>
+                  </span>
+                </span>
+                {mark(theirAt.has(trophy.id))}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
+  )
+}
+
+/* ------------------------------------------------------------------ */
 /* Page                                                                */
 /* ------------------------------------------------------------------ */
 
 /** Comparaison côte à côte avec un ami : bibliothèques, temps de jeu, succès. */
-export function ComparePage({ playerId, games, onBack }: Props) {
+export function ComparePage({ playerId, games, onBack, initialTab = 'global' }: Props) {
   const friends = useFriends()
   const [page, setPage] = useState<PlayerPage | null>(null)
   const [remote, setRemote] = useState<LibrarySnapshot | null>(null)
   const [sessions, setSessions] = useState<GameSession[]>([])
   const [error, setError] = useState<string | null>(null)
-  const [tab, setTab] = useState<Tab>('global')
+  const [tab, setTab] = useState<Tab>(initialTab)
 
   useEffect(() => {
     let alive = true
@@ -351,6 +468,7 @@ export function ComparePage({ playerId, games, onBack }: Props) {
 
   let body: ReactNode
   if (error) body = <Empty>{error}</Empty>
+  else if (tab === 'hub' && friends.userId) body = <HubCompare myId={friends.userId} playerId={playerId} name={page?.username ?? '…'} />
   else if (!page || !remote) body = <p className="is-muted">Chargement de la comparaison…</p>
   else if (!page.see.library) body = <Empty>🔒 {page.username} ne partage pas sa bibliothèque avec vous : rien à comparer.</Empty>
   else {
@@ -383,6 +501,7 @@ export function ComparePage({ playerId, games, onBack }: Props) {
               ['global', 'Vue globale'],
               ['achievements', 'Succès'],
               ['game', 'Par jeu'],
+              ['hub', 'Trophées Hub'],
             ] as const
           ).map(([id, label]) => (
             <button key={id} type="button" className={`tab ${tab === id ? 'is-active' : ''}`} aria-current={tab === id ? 'true' : undefined} onClick={() => setTab(id)}>

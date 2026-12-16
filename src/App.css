@@ -3364,6 +3364,24 @@
   border-left-color: rgba(255, 255, 255, 0.3);
 }
 
+/* Trophée : liseré or, pastille marquée d'une coupe plutôt que d'initiales. */
+.social-toast--trophy {
+  border-left-color: #e3b04b;
+}
+
+.social-toast--trophy .social-toast__avatar {
+  background: radial-gradient(circle at 35% 30%, #f6dc96, #b07a22 70%);
+}
+
+.social-toast--trophy .social-toast__avatar > span {
+  display: none;
+}
+
+.social-toast--trophy .social-toast__avatar::after {
+  content: '🏆';
+  font-size: 1.2rem;
+}
+
 .social-toast__avatar {
   display: grid;
   flex: none;
