@@ -4324,6 +4324,68 @@ main > section,
 }
 
 /* ================================================================== */
+/* Performances                                                        */
+/* ================================================================== */
+
+/* Section hors écran : ses animations en boucle s'arrêtent (rien ne se
+   redessine pour rien), elles reprennent dès qu'elle revient. */
+.is-idle,
+.is-idle *,
+.is-idle *::before,
+.is-idle *::after {
+  animation-play-state: paused !important;
+}
+
+/* Calques déplacés à chaque image de défilement : composités à part, le
+   flou du fond et les ombres des tuiles ne sont pas redessinés à chaque fois. */
+.homecine__art,
+.scatter .win {
+  will-change: transform;
+}
+
+/* PC modestes (classe posée par site.js) : mêmes animations, sans les
+   effets les plus chers pour la carte graphique. */
+.is-lite .grain {
+  display: none;
+}
+
+.is-lite .topbar.is-solid {
+  background: rgba(4, 6, 11, 0.96);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.is-lite .homecine__art {
+  filter: none;
+}
+
+.is-lite .homecine__art:not(.is-out) {
+  opacity: 0.45;
+}
+
+.is-lite .qmdemo.is-in .qmdemo__game {
+  filter: none;
+}
+
+.is-lite .homecine__now strong.is-swap,
+.is-lite .qmdemo__desc.is-swap {
+  animation-name: swap-in-lite;
+}
+
+@keyframes swap-in-lite {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+
+.is-lite .win img {
+  box-shadow:
+    0 0 24px -8px color-mix(in srgb, var(--b) 70%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+/* ================================================================== */
 /* Moins d'animations                                                  */
 /* ================================================================== */
 

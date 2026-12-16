@@ -37,6 +37,45 @@
     $$('[data-os-note]').forEach((el) => (el.hidden = false))
   }
 
+  /* ---------- PC modestes : mode « lite » ---------- */
+  // Les animations restent ; seuls les effets coûteux (flous, grain plein
+  // écran) sont retirés. Activé d'emblée sur une machine modeste, ou après
+  // une courte mesure si l'affichage n'arrive pas à suivre.
+
+  const setLite = () => root.classList.add('is-lite')
+  const cores = navigator.hardwareConcurrency || 8
+  const memory = navigator.deviceMemory || 8
+  if (cores <= 4 || memory <= 4) setLite()
+
+  const probeFrames = () => {
+    if (root.classList.contains('is-lite') || reduceMotion.matches || document.hidden) return
+    const gaps = []
+    let last = 0
+    const tick = (now) => {
+      if (last) gaps.push(now - last)
+      last = now
+      if (gaps.length < 90) return window.requestAnimationFrame(tick)
+      gaps.sort((a, b) => a - b)
+      // Médiane au-delà de ~22 ms : moins de 45 images par seconde.
+      if (gaps[gaps.length >> 1] > 22) setLite()
+    }
+    window.requestAnimationFrame(tick)
+  }
+  if (document.readyState === 'complete') window.setTimeout(probeFrames, 600)
+  else window.addEventListener('load', () => window.setTimeout(probeFrames, 600), { once: true })
+
+  /* ---------- Sections hors écran : animations en pause ---------- */
+
+  if ('IntersectionObserver' in window) {
+    const idler = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) entry.target.classList.toggle('is-idle', !entry.isIntersecting)
+      },
+      { rootMargin: '200px 0px' },
+    )
+    $$('main section, body > section, .hero, .footer').forEach((el) => idler.observe(el))
+  }
+
   /* ---------- Copier le lien (mobile) ---------- */
 
   $$('[data-copy-link]').forEach((button) => {
@@ -536,8 +575,12 @@
       const depth = (sin + 1) / 2 // 0 derrière, 1 devant
       const scale = r < 1 ? 0.85 + depth * 0.25 : 0.7 + depth * 0.45
       item.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`
-      item.style.zIndex = String(sin > 0 ? 60 + Math.round(depth * 30) : 10 + Math.round(depth * 30))
-      item.style.opacity = (0.35 + depth * 0.65).toFixed(2)
+      // N'écrit z-index et opacité que s'ils changent : un z-index modifié
+      // réordonne les calques, inutile de le faire 60 fois par seconde.
+      const z = sin > 0 ? 60 + Math.round(depth * 30) : 10 + Math.round(depth * 30)
+      const o = (0.35 + depth * 0.65).toFixed(2)
+      if (item._z !== z) item.style.zIndex = String((item._z = z))
+      if (item._o !== o) item.style.opacity = item._o = o
     }
   }
 
