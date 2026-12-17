@@ -6,16 +6,22 @@
  */
 import { avatarUrl, rpc } from './friendsService'
 
-export type Rarity = 'bronze' | 'silver' | 'gold' | 'platinum'
+export type Rarity = 'bronze' | 'silver' | 'gold' | 'platinum' | 'legendary'
+/** Rareté d'un objet du Gaming Hub Store. */
+export type ItemRarity = 'common' | 'rare' | 'epic' | 'legendary'
 export type TrophyCategory = 'discovery' | 'social' | 'gaming' | 'progression'
 export type Difficulty = 'easy' | 'medium' | 'hard'
-export type CosmeticKind = 'frame' | 'badge' | 'background' | 'color' | 'title' | 'icon' | 'effect'
+export type CosmeticKind = 'frame' | 'badge' | 'background' | 'color' | 'title' | 'icon' | 'effect' | 'banner' | 'avatar' | 'theme'
 export type Visibility = 'public' | 'friends' | 'private'
 export type LeaderboardScope = 'friends' | 'global'
 export type LeaderboardPeriod = 'week' | 'month' | 'all'
 
-export const RARITIES: Rarity[] = ['bronze', 'silver', 'gold', 'platinum']
-export const RARITY_LABEL: Record<Rarity, string> = { bronze: 'Bronze', silver: 'Argent', gold: 'Or', platinum: 'Platine' }
+export const RARITIES: Rarity[] = ['bronze', 'silver', 'gold', 'platinum', 'legendary']
+export const RARITY_LABEL: Record<Rarity, string> = { bronze: 'Bronze', silver: 'Argent', gold: 'Or', platinum: 'Platine', legendary: 'Légendaire' }
+export const ITEM_RARITIES: ItemRarity[] = ['common', 'rare', 'epic', 'legendary']
+export const ITEM_RARITY_LABEL: Record<ItemRarity, string> = { common: 'Commun', rare: 'Rare', epic: 'Épique', legendary: 'Légendaire' }
+/** GH Coins d'un trophée selon sa rareté (barème du serveur, `trophy_coins`). */
+export const TROPHY_COINS: Record<Rarity, number> = { bronze: 10, silver: 25, gold: 50, platinum: 100, legendary: 250 }
 export const CATEGORY_LABEL: Record<TrophyCategory, string> = {
   discovery: 'Découverte',
   social: 'Social',
@@ -31,6 +37,9 @@ export const KIND_SINGULAR: Record<CosmeticKind, string> = {
   title: 'Titre',
   icon: 'Icône de niveau',
   effect: 'Effet',
+  banner: 'Bannière',
+  avatar: 'Avatar',
+  theme: 'Thème de profil',
 }
 export const KIND_LABEL: Record<CosmeticKind, string> = {
   frame: 'Cadres',
@@ -39,7 +48,10 @@ export const KIND_LABEL: Record<CosmeticKind, string> = {
   color: 'Couleurs',
   title: 'Titres',
   icon: 'Icônes de niveau',
-  effect: 'Effets',
+  effect: 'Effets visuels',
+  banner: 'Bannières',
+  avatar: 'Avatars',
+  theme: 'Thèmes',
 }
 
 export type Trophy = {
@@ -59,7 +71,8 @@ export type Trophy = {
   ownersPercent: number
 }
 
-export type Loadout = Partial<Record<CosmeticKind, string | null>>
+/** Objets portés (un par emplacement) et trophées mis en avant (3 au plus). */
+export type Loadout = Partial<Record<CosmeticKind, string | null>> & { featured?: string[] }
 
 export type TrophyProfile =
   | { visible: false; userId: string; username: string }
@@ -79,8 +92,8 @@ export type TrophyProfile =
       challenges: number
       loadout: Loadout
       unlocked: { id: string; at: string }[]
-      /** Soi seulement. */
-      credits: number | null
+      /** GH Coins, soi seulement. */
+      coins: number | null
     }
 
 export type Challenge = {
@@ -96,9 +109,10 @@ export type Challenge = {
   completedAt: string | null
   weekStart: string
   endsAt: string
+  coins: number
 }
 
-export type PastChallenge = Omit<Challenge, 'description' | 'endsAt'>
+export type PastChallenge = Omit<Challenge, 'description' | 'endsAt' | 'coins'>
 
 export type XpEntry = { amount: number; kind: 'trophy' | 'challenge' | 'daily' | 'discovery'; reason: string; createdAt: string }
 
@@ -107,8 +121,8 @@ export type Cosmetic = {
   kind: CosmeticKind
   name: string
   description: string
-  rarity: Rarity
-  unlock: 'default' | 'level' | 'trophy' | 'shop'
+  rarity: ItemRarity
+  unlock: 'default' | 'level' | 'trophy' | 'shop' | 'event'
   levelRequired: number
   trophyRequired: string | null
   trophyName: string | null
@@ -138,13 +152,20 @@ export type Flair = { userId: string; level: number; loadout: Loadout }
 /** Résultat d'une évaluation : ce qui vient d'être obtenu. */
 export type SyncResult = {
   throttled?: boolean
-  unlocked: { id: string; name: string; description: string; rarity: Rarity; xp: number; icon: string; category: TrophyCategory }[]
-  challenges: { id: string; name: string; description: string; difficulty: Difficulty; xp: number; icon: string }[]
-  rewards: { id: string; name: string; kind: CosmeticKind; rarity: Rarity }[]
+  unlocked: { id: string; name: string; description: string; rarity: Rarity; xp: number; coins: number; icon: string; category: TrophyCategory }[]
+  challenges: { id: string; name: string; description: string; difficulty: Difficulty; xp: number; coins: number; icon: string }[]
+  rewards: { id: string; name: string; kind: CosmeticKind; rarity: ItemRarity }[]
+  /** GH Coins versés pendant ce passage. */
+  coins: CoinGain[]
+  coinsGained: number
+  coinsBalance: number | null
   xpGained: number
   levelBefore: number
   level: number
 }
+
+/** Gain de GH Coins annoncé par une évaluation. `retro` : trophée ou défi obtenu avant les GH Coins. */
+export type CoinGain = { kind: 'trophy' | 'challenge' | 'season' | 'event' | 'community' | 'special'; amount: number; reason: string; retro?: boolean }
 
 /** Sections du Hub comptées pour le trophée Explorateur (liste blanche du serveur). */
 export const HUB_SECTIONS = ['home', 'store', 'friends', 'clips', 'performance', 'mods', 'updates', 'settings', 'profile', 'trophies'] as const
@@ -165,6 +186,9 @@ export const trophyService = {
       xpGained: num(raw.xp_gained),
       levelBefore: num(raw.level_before) || 1,
       level: num(raw.level) || 1,
+      coins: ((raw.coins as CoinGain[]) ?? []).map((item) => ({ ...item, amount: num(item.amount) })),
+      coinsGained: num(raw.coins_gained),
+      coinsBalance: raw.coins_balance === null || raw.coins_balance === undefined ? null : num(raw.coins_balance),
     }
   },
 
@@ -210,11 +234,11 @@ export const trophyService = {
       trophies: num(row.trophies),
       total: num(row.total),
       completion: num(row.completion),
-      byRarity: { bronze: num(rarity.bronze), silver: num(rarity.silver), gold: num(rarity.gold), platinum: num(rarity.platinum) },
+      byRarity: { bronze: num(rarity.bronze), silver: num(rarity.silver), gold: num(rarity.gold), platinum: num(rarity.platinum), legendary: num(rarity.legendary) },
       challenges: num(row.challenges),
       loadout: (row.loadout as Loadout) ?? {},
       unlocked: (row.unlocked as { id: string; at: string }[]) ?? [],
-      credits: row.credits === null || row.credits === undefined ? null : num(row.credits),
+      coins: row.coins === null || row.coins === undefined ? null : num(row.coins),
     }
   },
 
@@ -233,6 +257,7 @@ export const trophyService = {
       completedAt: (row.completed_at as string | null) ?? null,
       weekStart: String(row.week_start),
       endsAt: String(row.ends_at),
+      coins: num(row.coins),
     }))
   },
 
@@ -269,7 +294,7 @@ export const trophyService = {
       kind: row.kind as CosmeticKind,
       name: String(row.name),
       description: String(row.description),
-      rarity: row.rarity as Rarity,
+      rarity: row.rarity as ItemRarity,
       unlock: row.unlock as Cosmetic['unlock'],
       levelRequired: num(row.level_required) || 1,
       trophyRequired: (row.trophy_required as string | null) ?? null,

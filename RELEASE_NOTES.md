@@ -8,4 +8,7 @@
     Correction : …
   Ce commentaire n'est pas publié.
 -->
-Amélioration : les nouvelles versions du Hub s’annoncent avec une toute nouvelle fenêtre.
+Nouvelle fonctionnalité : une monnaie à gagner en jouant, et une boutique pour la dépenser.
+Nouvelle fonctionnalité : personnalisez votre profil comme jamais.
+Amélioration : vos trophées rapportent désormais davantage.
+Correction : quelques petits soucis d’affichage dans la boutique.

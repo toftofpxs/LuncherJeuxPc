@@ -1,0 +1,329 @@
+/* ---------- GH Coins et objets du Gaming Hub Store ----------
+   Chargé avec les visuels (CoinArt, TrophyArt) : un objet porté s'affiche
+   de la même façon partout (boutique, profil, classements, amis). */
+
+:root {
+  --rarity-common: #9aa8ba;
+  --rarity-rare: #4f9dff;
+  --rarity-epic: #b07bff;
+  --rarity-legendary: #ffb547;
+  --ghc-gold: #f4c04e;
+}
+
+/* ---------- Pièce ---------- */
+
+.ghc {
+  display: inline-grid;
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
+  vertical-align: middle;
+}
+
+.ghc svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0.08rem 0.18rem rgba(80, 40, 0, 0.35));
+}
+
+.ghc--tiny { width: 1.05em; height: 1.05em; }
+.ghc--small { width: 1.35rem; height: 1.35rem; }
+.ghc--large { width: 3rem; height: 3rem; }
+.ghc--hero { width: 6.5rem; height: 6.5rem; }
+
+/* Retournement unique (gain) : la pièce pivote sur elle-même et retombe. */
+.ghc.is-spinning svg {
+  animation: ghc-flip 0.9s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+
+@keyframes ghc-flip {
+  from {
+    transform: perspective(10rem) rotateY(-540deg) scale(0.6);
+  }
+}
+
+/* Reflet lent sur les grandes pièces. */
+.ghc--hero .ghc__shine,
+.ghc--large .ghc__shine {
+  animation: ghc-shine 6s ease-in-out infinite;
+}
+
+@keyframes ghc-shine {
+  0%, 70%, 100% { opacity: 0.28; }
+  80% { opacity: 0.55; }
+}
+
+.coin-amount {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.coin-amount strong {
+  font-weight: 700;
+}
+
+.coin-amount__unit {
+  font-size: 0.82em;
+  font-weight: 600;
+  color: rgba(var(--ink), 0.55);
+}
+
+.coin-amount--medium { font-size: 1.05rem; }
+.coin-amount--large { font-size: 1.6rem; }
+.coin-amount.is-spent strong { color: rgba(var(--ink), 0.72); }
+
+/* ---------- Avatars illustrés ---------- */
+
+.avatar-art {
+  overflow: hidden;
+}
+
+.avatar-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- Bannières ---------- */
+
+.gh-banner {
+  background-color: #10141f;
+  background-size: cover;
+}
+
+.gh-banner--banner_dusk {
+  background: linear-gradient(115deg, #ff9a6b 0%, #d4507f 42%, #3a2a66 78%, #161430 100%);
+}
+
+.gh-banner--banner_tide {
+  background:
+    radial-gradient(120% 60% at 20% 110%, rgba(120, 240, 230, 0.55), transparent 60%),
+    radial-gradient(90% 50% at 80% 105%, rgba(40, 170, 190, 0.6), transparent 60%),
+    radial-gradient(140% 70% at 50% 120%, rgba(10, 90, 120, 0.9), transparent 70%),
+    linear-gradient(180deg, #0f5d73, #082638);
+}
+
+.gh-banner--banner_cyber_grid {
+  background:
+    radial-gradient(60% 90% at 80% 0%, rgba(245, 230, 99, 0.35), transparent 70%),
+    linear-gradient(rgba(245, 230, 99, 0.18) 1px, transparent 1px) 0 0 / 100% 1.4rem,
+    linear-gradient(90deg, rgba(45, 226, 230, 0.16) 1px, transparent 1px) 0 0 / 2.2rem 100%,
+    linear-gradient(180deg, #121822, #06080c);
+}
+
+.gh-banner--banner_neon_rain {
+  background:
+    repeating-linear-gradient(110deg, transparent 0 1.4rem, rgba(255, 79, 216, 0.55) 1.4rem 1.48rem, transparent 1.48rem 3.1rem),
+    repeating-linear-gradient(110deg, transparent 0 2.3rem, rgba(110, 120, 255, 0.45) 2.3rem 2.36rem, transparent 2.36rem 4.4rem),
+    radial-gradient(80% 120% at 50% 120%, rgba(255, 79, 216, 0.35), transparent 70%),
+    linear-gradient(180deg, #1c0830, #08040f);
+}
+
+.gh-banner--banner_nebula {
+  background:
+    radial-gradient(circle at 12% 30%, #fff 0.06rem, transparent 0.08rem) 0 0 / 7rem 5rem,
+    radial-gradient(circle at 70% 60%, rgba(255, 255, 255, 0.7) 0.05rem, transparent 0.07rem) 0 0 / 5rem 4rem,
+    radial-gradient(45% 80% at 30% 40%, rgba(160, 80, 255, 0.55), transparent 70%),
+    radial-gradient(40% 70% at 72% 55%, rgba(60, 130, 255, 0.5), transparent 70%),
+    radial-gradient(30% 50% at 55% 30%, rgba(255, 110, 190, 0.35), transparent 70%),
+    #090a24;
+}
+
+.gh-banner--banner_finish {
+  background:
+    linear-gradient(100deg, #d01b22 0 46%, transparent 46.2%),
+    linear-gradient(100deg, transparent 0 47.5%, #fff 47.6% 49%, transparent 49.1%),
+    conic-gradient(#f4f4f4 25%, #121212 0 50%, #f4f4f4 0 75%, #121212 0) 0 0 / 1.6rem 1.6rem;
+}
+
+.gh-banner--banner_northern {
+  background:
+    radial-gradient(130% 40% at 50% 112%, #e9f6ff 48%, transparent 50%),
+    radial-gradient(55% 60% at 30% 35%, rgba(80, 255, 170, 0.5), transparent 70%),
+    radial-gradient(45% 55% at 68% 28%, rgba(90, 200, 255, 0.45), transparent 70%),
+    radial-gradient(30% 40% at 85% 45%, rgba(160, 120, 255, 0.35), transparent 70%),
+    linear-gradient(180deg, #04121f, #0a2236);
+}
+
+.gh-banner--banner_pumpkin {
+  background:
+    radial-gradient(circle at 78% 34%, #ffb347 0 2.2rem, rgba(255, 140, 40, 0.35) 2.3rem, transparent 4.5rem),
+    radial-gradient(140% 45% at 30% 118%, #0b0710 55%, transparent 57%),
+    linear-gradient(180deg, #2a1240, #120819);
+}
+
+.gh-banner--banner_pantheon {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 2.4rem, rgba(255, 207, 107, 0.32) 2.4rem 2.7rem, transparent 2.7rem 3.2rem),
+    radial-gradient(70% 120% at 50% 0%, rgba(255, 207, 107, 0.45), transparent 70%),
+    linear-gradient(180deg, #2a2110, #070604);
+}
+
+/* ---------- Thèmes de profil ---------- */
+
+.ptheme {
+  --accent: var(--ptheme-accent);
+  --trophy-accent: var(--ptheme-accent);
+}
+
+.ptheme-surface {
+  background:
+    radial-gradient(90% 60% at 50% 0%, color-mix(in srgb, var(--ptheme-from) 80%, transparent), transparent 80%),
+    linear-gradient(180deg, color-mix(in srgb, var(--ptheme-from) 45%, transparent), color-mix(in srgb, var(--ptheme-to) 60%, transparent));
+}
+
+/* ---------- Cadres (::before) ---------- */
+
+.frame--frame_glitch::before {
+  box-shadow: 0 0 0 0.2rem var(--bg), -0.12rem 0 0 0.34rem #2de2e6, 0.12rem 0 0 0.34rem #ff2e88;
+}
+
+.frame--frame_orbit::before {
+  inset: -0.55rem;
+  border: 1px solid rgba(124, 140, 255, 0.55);
+  background: radial-gradient(circle at 50% 0.12rem, #cdd5ff 0 0.2rem, rgba(124, 140, 255, 0.5) 0.25rem, transparent 0.5rem);
+  animation: fx-turn 9s linear infinite;
+}
+
+.frame--frame_checker::before {
+  inset: -0.42rem;
+  background: conic-gradient(#f4f4f4 25%, #141414 0 50%, #f4f4f4 0 75%, #141414 0) 0 0 / 0.5rem 0.5rem;
+  mask: radial-gradient(closest-side, transparent 85%, #000 86%);
+}
+
+.frame--frame_frost::before {
+  box-shadow: 0 0 0 0.2rem var(--bg), 0 0 0 0.38rem #d8f4ff, 0 0 0.9rem 0.3rem rgba(159, 227, 255, 0.45);
+}
+
+.frame--frame_sovereign::before {
+  box-shadow:
+    0 0 0 0.18rem var(--bg),
+    0 0 0 0.32rem #ffd77a,
+    0 0 0 0.42rem var(--bg),
+    0 0 0 0.52rem #b8862a,
+    0 0 1.1rem 0.35rem rgba(255, 190, 80, 0.3);
+}
+
+/* ---------- Effets (::after) ---------- */
+
+.fx--fx_pulse::after,
+.fx--fx_glitch::after,
+.fx--fx_snow::after,
+.fx--fx_comet::after {
+  inset: -0.7rem;
+}
+
+.fx--fx_pulse::after {
+  inset: -0.25rem;
+  box-shadow: 0 0 1rem 0.25rem rgba(255, 79, 216, 0.55);
+  animation: fx-pulse 2.6s ease-in-out infinite;
+}
+
+@keyframes fx-pulse {
+  50% {
+    opacity: 0.25;
+    transform: scale(0.96);
+  }
+}
+
+.fx--fx_glitch::after {
+  inset: -0.2rem;
+  box-shadow: -0.18rem 0 0 rgba(45, 226, 230, 0.7), 0.18rem 0 0 rgba(255, 46, 136, 0.7);
+  opacity: 0;
+  animation: fx-glitch 3.2s steps(1) infinite;
+}
+
+@keyframes fx-glitch {
+  0%, 86%, 100% { opacity: 0; transform: none; }
+  88% { opacity: 1; transform: translateX(0.12rem); }
+  91% { opacity: 1; transform: translateX(-0.15rem) skewX(4deg); }
+  94% { opacity: 0.8; transform: translateX(0.08rem); }
+}
+
+.fx--fx_snow::after {
+  background:
+    radial-gradient(circle at 50% 4%, #fff 0 0.12rem, transparent 0.16rem),
+    radial-gradient(circle at 92% 40%, #e8f8ff 0 0.1rem, transparent 0.14rem),
+    radial-gradient(circle at 70% 92%, #fff 0 0.13rem, transparent 0.17rem),
+    radial-gradient(circle at 10% 70%, #e8f8ff 0 0.1rem, transparent 0.14rem),
+    radial-gradient(circle at 18% 16%, #fff 0 0.08rem, transparent 0.12rem);
+  animation: fx-turn 14s linear infinite;
+}
+
+.fx--fx_comet::after {
+  background: conic-gradient(from 0deg, transparent 0 62%, rgba(143, 155, 255, 0.15) 70%, rgba(200, 210, 255, 0.85) 98%, #fff 99%, transparent 100%);
+  mask: radial-gradient(closest-side, transparent 82%, #000 84%, #000 96%, transparent);
+  animation: fx-turn 3.6s linear infinite;
+}
+
+/* ---------- Fonds de profil ---------- */
+
+.bg--bg_synthwave {
+  background:
+    radial-gradient(circle at 50% 62%, rgba(255, 150, 90, 0.4) 0 3rem, transparent 3.1rem),
+    linear-gradient(rgba(255, 79, 216, 0.16) 1px, transparent 1px) 0 100% / 100% 1.2rem,
+    linear-gradient(90deg, rgba(255, 79, 216, 0.12) 1px, transparent 1px) 0 0 / 2.4rem 100%,
+    linear-gradient(180deg, rgba(60, 10, 90, 0.35), rgba(255, 79, 216, 0.08));
+}
+
+.bg--bg_starfield {
+  background-color: rgba(0, 0, 0, 0.22);
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.75) 0.04rem, transparent 0.06rem),
+    radial-gradient(circle at 75% 15%, rgba(255, 255, 255, 0.5) 0.04rem, transparent 0.06rem),
+    radial-gradient(circle at 50% 80%, rgba(200, 210, 255, 0.6) 0.05rem, transparent 0.07rem),
+    radial-gradient(circle at 90% 70%, rgba(255, 255, 255, 0.4) 0.03rem, transparent 0.05rem);
+  background-size: 4rem 3rem, 6rem 4rem, 5rem 5rem, 3rem 3.5rem;
+}
+
+.bg--bg_asphalt {
+  background-color: rgba(20, 20, 22, 0.4);
+  background-image:
+    linear-gradient(90deg, transparent 0 calc(50% - 0.1rem), rgba(255, 255, 255, 0.35) calc(50% - 0.1rem) calc(50% + 0.1rem), transparent 0),
+    repeating-radial-gradient(circle at 30% 40%, rgba(255, 255, 255, 0.03) 0 0.05rem, transparent 0.05rem 0.2rem);
+  background-size: 100% 2.2rem, 0.6rem 0.6rem;
+}
+
+.bg--bg_snowfall {
+  background-color: rgba(10, 30, 50, 0.25);
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.85) 0.06rem, transparent 0.08rem),
+    radial-gradient(circle, rgba(232, 248, 255, 0.6) 0.05rem, transparent 0.07rem);
+  background-size: 3.2rem 3.2rem, 2.1rem 2.1rem;
+  background-position: 0 0, 1rem 1.4rem;
+  animation: snowfall 14s linear infinite;
+}
+
+@keyframes snowfall {
+  to {
+    background-position: 1.2rem 9.6rem, 1.6rem 7.7rem;
+  }
+}
+
+/* ---------- Badges ---------- */
+
+.player-badge--badge_chip { background: #1f7f86; }
+.player-badge--badge_planet { background: #5964d8; }
+.player-badge--badge_flag { background: #2c2c30; }
+.player-badge--badge_snowflake { background: #3a8bc0; }
+.player-badge--badge_bat { background: #5b2a86; }
+.player-badge--badge_gem { background: linear-gradient(135deg, #ffcf6b, #c46a12); }
+
+/* ---------- Mouvement réduit ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .ghc.is-spinning svg,
+  .ghc__shine,
+  .frame--frame_orbit::before,
+  .fx--fx_pulse::after,
+  .fx--fx_glitch::after,
+  .fx--fx_snow::after,
+  .fx--fx_comet::after,
+  .bg--bg_snowfall {
+    animation: none !important;
+  }
+}

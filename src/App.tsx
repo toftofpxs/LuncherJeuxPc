@@ -52,6 +52,8 @@ import { PlayerProfilePage } from './components/friends/PlayerProfilePage'
 import { ComparePage } from './components/friends/ComparePage'
 import { TrophiesPage } from './components/trophies/TrophiesPage'
 import { TrophyToast } from './components/trophies/TrophyToast'
+import { CoinPill, GhStorePage } from './components/coins/GhStorePage'
+import { GHSTORE_SECTIONS, isGhStoreSection, type GhStoreSection } from './types/coins'
 import { trophyActions } from './hooks/useTrophies'
 import { TROPHY_SECTIONS, type TrophySection } from './types/trophies'
 import { WrappedPage } from './components/wrapped/WrappedPage'
@@ -361,6 +363,8 @@ function App() {
   // Trophées : section affichée et trophée à montrer (notification).
   const [trophiesSection, setTrophiesSection] = useState<TrophySection>('overview')
   const [trophyFocus, setTrophyFocus] = useState<string | null>(null)
+  // Gaming Hub Store : section affichée.
+  const [ghstoreSection, setGhstoreSection] = useState<GhStoreSection>('shop')
   // Gaming Wrapped : section affichée et bilan à ouvrir (notification).
   const [wrappedSection, setWrappedSection] = useState<WrappedSection>('overview')
   const [wrappedFocus, setWrappedFocus] = useState<string | null>(null)
@@ -423,11 +427,19 @@ function App() {
       setView('wrapped')
       return
     }
-    // « trophies », « trophies/challenges », « trophies/<id> » (trophées).
+    // « ghstore », « ghstore/<section> » (Gaming Hub Store).
+    if (target === 'ghstore' || target?.startsWith('ghstore/')) {
+      const rest = target.slice('ghstore/'.length)
+      setGhstoreSection(isGhStoreSection(rest) ? rest : 'shop')
+      setView('ghstore')
+      return
+    }
+    // « trophies », « trophies/challenges », « trophies/rewards », « trophies/trophies », « trophies/<id> » (trophées).
     if (target === 'trophies' || target?.startsWith('trophies/')) {
       const rest = target.slice('trophies/'.length)
-      setTrophyFocus(rest && rest !== 'challenges' ? rest : null)
-      setTrophiesSection(rest === 'challenges' ? 'challenges' : rest ? 'trophies' : 'overview')
+      const named = rest === 'challenges' || rest === 'rewards' || rest === 'trophies'
+      setTrophyFocus(rest && !named ? rest : null)
+      setTrophiesSection(rest === 'challenges' ? 'challenges' : rest === 'rewards' ? 'rewards' : rest ? 'trophies' : 'overview')
       setView('trophies')
       return
     }
@@ -851,6 +863,11 @@ function App() {
         const next = TROPHY_SECTIONS[index + offset]
         if (next) setTrophiesSection(next.id)
         focusIn('.trophies__nav')
+      } else if (view === 'ghstore') {
+        const index = GHSTORE_SECTIONS.findIndex((item) => item.id === ghstoreSection)
+        const next = GHSTORE_SECTIONS[index + offset]
+        if (next) setGhstoreSection(next.id)
+        focusIn('.ghstore__nav')
       } else if (view === 'wrapped') {
         const index = WRAPPED_SECTIONS.findIndex((item) => item.id === wrappedSection)
         const next = WRAPPED_SECTIONS[index + offset]
@@ -892,7 +909,7 @@ function App() {
         switchCategory(offset)
       }
     },
-    [view, inCenter, storeSection, perfSection, modsTool, friendsSection, playerProfile, trophiesSection, wrappedSection, switchSettingsSection, switchCenterTab, switchCategory],
+    [view, inCenter, storeSection, perfSection, modsTool, friendsSection, playerProfile, trophiesSection, ghstoreSection, wrappedSection, switchSettingsSection, switchCenterTab, switchCategory],
   )
 
   // La sélection change (←/→, LB/RB, molette) : si le focus était dans la
@@ -1270,7 +1287,7 @@ function App() {
               { buttons: ['south'], label: 'Choisir' },
               { buttons: ['east'], label: 'Retour' },
             ]
-        : view === 'trophies'
+        : view === 'trophies' || view === 'ghstore'
           ? [
               { buttons: ['lb', 'rb'], label: 'Sections' },
               { buttons: ['south'], label: 'Choisir' },
@@ -1478,6 +1495,8 @@ function App() {
             <UsersIcon />
             {friendsBadge > 0 && <span className="bell__badge">{friendsBadge > 99 ? '99+' : friendsBadge}</span>}
           </button>
+
+          <CoinPill active={view === 'ghstore'} onOpen={() => setView(view === 'ghstore' ? 'home' : 'ghstore')} />
 
           <button
             type="button"
@@ -1952,6 +1971,16 @@ function App() {
           onNotice={library.showNotice}
           onOpenFriends={() => openSocialTarget('friends')}
           onFocusTrophy={(id) => openSocialTarget(`trophies/${id}`)}
+          onOpenStore={(section) => openSocialTarget(section ? `ghstore/${section}` : 'ghstore')}
+        />
+      )}
+      {view === 'ghstore' && (
+        <GhStorePage
+          section={ghstoreSection}
+          onSectionChange={setGhstoreSection}
+          onNotice={library.showNotice}
+          onOpenFriends={() => openSocialTarget('friends')}
+          onOpenTrophies={(target) => openSocialTarget(target ?? 'trophies')}
         />
       )}
       {view === 'wrapped' && (

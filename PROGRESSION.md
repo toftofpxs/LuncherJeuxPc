@@ -1038,3 +1038,19 @@ Première étape de la messagerie de groupe (9 phases prévues). Les messages pr
 - `HubUpdateCard` (affichage seul) est séparé de `HubUpdatePrompt` (recherche de la mise à jour) ; `groupNotes` (`hubUpdateService.ts`) regroupe les notes de RELEASE_NOTES.md par catégorie ; `Modal` accepte un élément au-dessus du titre (`lead`). La fenêtre « Activer la mesure des FPS », qui partageait les anciens styles, est inchangée.
 
 **Vérifié** : `tsc`, `oxlint`, build Vite, rendu de la carte (thèmes sombre et clair, installation en cours) capturé dans Edge. Non vérifié : l'apparition réelle de la fenêtre au lancement avec une vraie mise à jour publiée.
+
+### Version 0.2.45 – GH Coins et Gaming Hub Store (17/12/2026)
+
+- Nouvelle monnaie virtuelle GH Coins (GHC), gratuite, gagnée uniquement en progressant : trophées (Bronze 10, Argent 25, Or 50, Platine 100, Légendaire 250, une seule fois par compte), défis hebdomadaires (15/35/75), défis de saison, événements, objectifs communautaires et récompenses spéciales. Les trophées et défis déjà obtenus sont payés rétroactivement. Les anciens « crédits » (XP − dépenses) sont remplacés ; les objets déjà achetés restent possédés.
+- Serveur (migration `20270103000000_gh_coins.sql`, sans suppression de données) : portefeuille `coin_wallets` (solde ≥ 0, solde = gagné − dépensé), journal `coin_ledger` unique par source (aucune récompense deux fois), achats atomiques `buy_cosmetic` (refus si solde insuffisant, déjà possédé, niveau trop bas, hors vente), `save_loadout` validé, `coin_history`, `store_catalog`, `store_collections`, `coin_campaigns`. Tables fermées au client ; tout passe par des fonctions SECURITY DEFINER. Raretés d'objets Commun/Rare/Épique/Légendaire, rareté de trophée Légendaire, collections Cyberpunk/Neon/Space/Racing/Halloween/Winter (limitées dans le temps, objets retirés conservés dans l'inventaire).
+- Interface : pastille GH Coins dans la barre du haut, notification animée des gains, page « Gaming Hub Store » (Boutique, Collections, Personnaliser, Mon inventaire, Gagner, Historique) avec fiche d'objet, essai avant achat et confirmation, éditeur de profil avec aperçu en direct (bannière, avatar, cadre, fond, titre, effets, couleur, thème, 3 trophées favoris), profil joueur habillé selon les réglages de confidentialité.
+
+**Vérifié** : `tsc`, `oxlint`, build Vite, `npm run test:db` (nouvelle suite coins : 76 vérifications — barème, unicité, rétroactivité, campagnes, achats, double achat, solde insuffisant, annulation atomique, inventaire, équipement, multi-session, confidentialité ; trophées/XP/niveaux/profils toujours verts). Non vérifié : rendu réel dans l'application, navigation à la manette dans la boutique, migration sur le projet Supabase.
+
+### Version 0.2.46 – Correctifs d'affichage du Gaming Hub Store (17/12/2026)
+
+- Migration `20270103000000_gh_coins.sql` appliquée sur le projet Supabase de production (87 objets, 7 collections, 6 campagnes ; les 8 objets déjà possédés sont conservés).
+- La bannière choisie dans l'éditeur ou essayée depuis la boutique s'affiche enfin sur la carte de profil : le dégradé par défaut de `.pcard__banner` passait après le style de la bannière et l'écrasait ; il ne s'applique plus qu'en l'absence de bannière (`:not(.gh-banner)`).
+- Les badges sont centrés dans leur aperçu (fiche d'objet, vignettes) : ils étaient posés sur une ligne de texte, donc remontés.
+
+**Vérifié** : `tsc`, `oxlint`, build Vite, rendu de la carte (bannière « Ligne d'arrivée ») et des aperçus de badge capturé dans Edge. Non vérifié : dans l'application elle-même.

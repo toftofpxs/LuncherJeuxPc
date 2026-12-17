@@ -25,6 +25,7 @@ import {
 } from '../../services/trophyService'
 import { TROPHY_SECTIONS, type TrophySection } from '../../types/trophies'
 import { Button, Segmented } from '../Controls'
+import { CoinAmount, GhCoin } from '../coins/CoinArt'
 import { CosmeticPreview, FramedAvatar, Glyph, LevelBadge, Medal, PlayerBadge } from './TrophyArt'
 import { shortDate, titleOf } from './trophyLook'
 import { Panel, Progress, TrophyCard, TrophyDetail, TrophyHero } from './TrophyParts'
@@ -43,9 +44,11 @@ type Props = {
   onOpenFriends: () => void
   /** Montre un trophée de la collection (section Trophées). */
   onFocusTrophy: (id: string) => void
+  /** Ouvre le Gaming Hub Store (section facultative : « customize », « earn »…). */
+  onOpenStore: (section?: string) => void
 }
 
-const KIND_ORDER: CosmeticKind[] = ['frame', 'badge', 'title', 'color', 'background', 'icon', 'effect']
+const KIND_ORDER: CosmeticKind[] = ['frame', 'badge', 'title', 'color', 'background', 'icon', 'effect', 'banner', 'avatar', 'theme']
 const XP_KIND: Record<XpEntry['kind'], string> = { trophy: 'trophy', challenge: 'target', daily: 'calendar', discovery: 'compass' }
 
 /** Horloge à la minute (temps restant des défis). */
@@ -94,7 +97,10 @@ function ChallengeRow({ challenge, now, compact = false }: { challenge: Challeng
       <span className="challenge__body">
         <span className="challenge__head">
           <strong>{challenge.name}</strong>
-          <span className="challenge__xp">+{challenge.xp} XP</span>
+          <span className="challenge__xp">
+            +{challenge.xp} XP
+            {challenge.coins > 0 && <CoinAmount value={challenge.coins} label="short" size="tiny" sign className="challenge__coins" />}
+          </span>
         </span>
         {!compact && <span className="challenge__description">{challenge.description}</span>}
         <Progress value={challenge.progress / challenge.target} tone={done ? 'done' : 'accent'} label={challenge.name} />
@@ -374,14 +380,19 @@ function Overview({ catalog, version, onShowTrophy, onShowChallenges }: { catalo
 /* Récompenses                                                         */
 /* ------------------------------------------------------------------ */
 
-function requirement(item: Cosmetic, level: number): string {
+function requirement(item: Cosmetic): string {
   if (item.unlock === 'default') return 'Offert'
   if (item.unlock === 'level') return `Niveau ${item.levelRequired}`
   if (item.unlock === 'trophy') return `Trophée « ${item.trophyName ?? item.trophyRequired} »`
-  return level < item.levelRequired ? `Niveau ${item.levelRequired} requis` : `${formatXp(item.cost)} crédits`
+  if (item.unlock === 'event') return 'Récompense d’événement'
+  return 'Gaming Hub Store'
 }
 
-function Rewards({ version, credits, level, onNotice }: { version: number; credits: number; level: number; onNotice: (message: string) => void }) {
+/**
+ * Récompenses gagnées par la progression (niveaux, trophées, événements) et
+ * confidentialité. Les objets à acheter sont dans le Gaming Hub Store.
+ */
+function Rewards({ version, coins, onNotice, onOpenStore }: { version: number; coins: number; onNotice: (message: string) => void; onOpenStore: (section?: string) => void }) {
   const [reload, setReload] = useState(0)
   const items = useRemote(() => trophyService.cosmetics(), [version, reload])
   const settings = useRemote(() => trophyService.settings(), [reload])
@@ -402,25 +413,34 @@ function Rewards({ version, credits, level, onNotice }: { version: number; credi
     }
   }
 
-  const list = (items.data ?? []).filter((item) => kind === 'all' || item.kind === kind)
-  const owned = (items.data ?? []).filter((item) => item.owned).length
+  const earned = (items.data ?? []).filter((item) => item.unlock !== 'shop')
+  const list = earned.filter((item) => kind === 'all' || item.kind === kind)
+  const owned = earned.filter((item) => item.owned).length
   const updateSettings = (visibility: Visibility, global: boolean) => act('settings', () => trophyService.updateSettings(visibility, global), 'Réglages des trophées enregistrés.')
 
   return (
     <>
       <div className="rewards-head">
-        <div className="credits">
-          <span className="credits__value">{formatXp(credits)}</span>
-          <span className="credits__label">crédits disponibles</span>
-          <small>Chaque XP gagnée rapporte un crédit. Dépenser des crédits ne fait jamais perdre de niveau.</small>
+        <div className="credits credits--coins">
+          <span className="credits__value">
+            <GhCoin size="small" /> {formatXp(coins)}
+          </span>
+          <span className="credits__label">GH Coins disponibles</span>
+          <small>Gagnés avec les trophées, les défis et les événements, à dépenser dans le Gaming Hub Store. Ils ne s’achètent pas.</small>
+          <span className="credits__actions">
+            <Button variant="primary" onClick={() => onOpenStore()}>
+              Ouvrir le Gaming Hub Store
+            </Button>
+            <Button onClick={() => onOpenStore('customize')}>Personnaliser mon profil</Button>
+          </span>
         </div>
         <div className="credits">
           <span className="credits__value">
             {owned}
-            <small> / {items.data?.length ?? '—'}</small>
+            <small> / {earned.length || '—'}</small>
           </span>
-          <span className="credits__label">récompenses obtenues</span>
-          <small>Purement cosmétiques : elles habillent votre profil, sans aucun avantage.</small>
+          <span className="credits__label">récompenses de progression</span>
+          <small>Offertes par les niveaux, les trophées et les événements. Purement cosmétiques, sans aucun avantage.</small>
         </div>
       </div>
       <div className="player-toolbar">
@@ -438,7 +458,6 @@ function Rewards({ version, credits, level, onNotice }: { version: number; credi
       ) : (
         <div className="cosmetics">
           {list.map((item) => {
-            const affordable = item.unlock === 'shop' && level >= item.levelRequired && credits >= item.cost
             return (
               <div key={item.id} className={`cosmetic cosmetic--${item.rarity} ${item.owned ? 'is-owned' : 'is-locked'} ${item.equipped ? 'is-equipped' : ''}`}>
                 <CosmeticPreview item={item} />
@@ -458,17 +477,9 @@ function Rewards({ version, credits, level, onNotice }: { version: number; credi
                         Porter
                       </Button>
                     )
-                  ) : item.unlock === 'shop' ? (
-                    <Button
-                      variant={affordable ? 'primary' : 'secondary'}
-                      disabled={busy !== null || !affordable}
-                      onClick={() => void act(item.id, () => trophyService.buy(item.id), `${item.name} débloqué.`)}
-                    >
-                      {requirement(item, level)}
-                    </Button>
                   ) : (
                     <span className="cosmetic__requirement">
-                      <Glyph name="lock" /> {requirement(item, level)}
+                      <Glyph name="lock" /> {requirement(item)}
                     </span>
                   )}
                 </span>
@@ -629,7 +640,7 @@ function Leaderboard({ version, onOpenProfile, onCompare, titles }: { version: n
 /* ------------------------------------------------------------------ */
 
 /** Trophées Gaming Hub du joueur connecté : niveau, collection, défis, récompenses, classements. */
-export function TrophiesPage({ section, onSectionChange, focus, onOpenProfile, onCompare, onNotice, onOpenFriends, onFocusTrophy }: Props) {
+export function TrophiesPage({ section, onSectionChange, focus, onOpenProfile, onCompare, onNotice, onOpenFriends, onFocusTrophy, onOpenStore }: Props) {
   const friends = useFriends()
   const trophies = useTrophies()
   const catalog = useRemote(() => (friends.userId ? trophyService.catalog() : Promise.resolve([] as Trophy[])), [friends.userId, trophies.version])
@@ -675,7 +686,7 @@ export function TrophiesPage({ section, onSectionChange, focus, onOpenProfile, o
   else if (section === 'overview') body = <Overview catalog={list} version={trophies.version} onShowTrophy={showTrophy} onShowChallenges={() => onSectionChange('challenges')} />
   else if (section === 'trophies') body = <Collection key={focus ?? ''} catalog={list} focus={focus} />
   else if (section === 'challenges') body = <Challenges version={trophies.version} />
-  else if (section === 'rewards') body = <Rewards version={trophies.version} credits={profile.credits ?? 0} level={profile.level} onNotice={onNotice} />
+  else if (section === 'rewards') body = <Rewards version={trophies.version} coins={trophies.coins ?? profile.coins ?? 0} onNotice={onNotice} onOpenStore={onOpenStore} />
   else body = <Leaderboard version={trophies.version} onOpenProfile={onOpenProfile} onCompare={onCompare} titles={titles} />
 
   return (
@@ -686,10 +697,12 @@ export function TrophiesPage({ section, onSectionChange, focus, onOpenProfile, o
             profile={profile}
             title={titleOf(profile.loadout, titles)}
             aside={
-              <div className="trophy-stat">
-                <span className="trophy-stat__value">{formatXp(profile.credits ?? 0)}</span>
-                <span className="trophy-stat__label">Crédits</span>
-              </div>
+              <button type="button" className="trophy-stat trophy-stat--coins" onClick={() => onOpenStore()} title="Ouvrir le Gaming Hub Store">
+                <span className="trophy-stat__value">
+                  <GhCoin size="small" /> {formatXp(trophies.coins ?? profile.coins ?? 0)}
+                </span>
+                <span className="trophy-stat__label">GH Coins</span>
+              </button>
             }
           />
         ) : (

@@ -242,14 +242,14 @@ check('historique d’un autre joueur invisible', (await as(B, `select * from pu
 
 /* ---------- Récompenses ---------- */
 const before = await as(A, `select public.trophy_profile($1) p`, [A])
-check('crédits égaux aux XP au départ', before[0].p.credits === before[0].p.xp)
-check('crédits insuffisants', (await fails(B, `select public.buy_cosmetic('badge_star')`, [], 'level_too_low')) === true || (await fails(B, `select public.buy_cosmetic('badge_star')`, [], 'not_enough_credits')) === true)
+check('GH Coins distincts de l’XP (boutique)', before[0].p.coins > 0 && before[0].p.coins !== before[0].p.xp && before[0].p.credits === before[0].p.coins)
+check('GH Coins insuffisants', (await fails(B, `select public.buy_cosmetic('frame_orbit')`, [], 'not_enough_coins')) === true)
 check('objet non vendu', (await fails(A, `select public.buy_cosmetic('frame_gold')`, [], 'not_for_sale')) === true)
-check('niveau trop bas', (await fails(A, `select public.buy_cosmetic('frame_neon')`, [], 'level_too_low')) === true)
+check('niveau trop bas', (await fails(A, `select public.buy_cosmetic('title_mythic')`, [], 'level_too_low')) === true)
 check('objet inconnu', (await fails(A, `select public.buy_cosmetic('nope')`, [], 'unknown_item')) === true)
 const levelBefore = before[0].p.level
 const balance = Number((await as(A, `select public.buy_cosmetic('badge_pad') b`))[0].b)
-check('achat : solde diminué du prix', balance === before[0].p.credits - 300, String(balance))
+check('achat : solde diminué du prix', balance === before[0].p.coins - 150, String(balance))
 check('achat en double refusé', (await fails(A, `select public.buy_cosmetic('badge_pad')`, [], 'already_owned')) === true)
 const after = (await as(A, `select public.trophy_profile($1) p`, [A]))[0].p
 check('dépenser ne fait pas perdre de niveau', after.level === levelBefore && after.xp === before[0].p.xp)

@@ -9,6 +9,8 @@ export const PROFILE_COLORS: Record<string, string> = {
   color_amber: '#f0a23a',
   color_violet: '#9b6bff',
   color_pearl: '#eadfc3',
+  color_neon_pink: '#ff4fd8',
+  color_cyan: '#2de2e6',
 }
 
 /** Titre porté (nom de l'objet, sinon rien). */

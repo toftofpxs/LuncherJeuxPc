@@ -7,6 +7,8 @@
  */
 import { useId, type ReactNode } from 'react'
 import type { Cosmetic, CosmeticKind, Loadout, Rarity } from '../../services/trophyService'
+import { AvatarArt } from '../coins/CoinArt'
+import { themeStyle } from '../coins/coinLook'
 import { PlayerAvatar } from '../friends/PlayerAvatar'
 import { PROFILE_COLORS } from './trophyLook'
 
@@ -53,6 +55,11 @@ const GLYPHS: Record<string, ReactNode> = {
   shield: <path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6L12 3Z" />,
   lock: <path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" />,
   clock: <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7.5V12l3 2" />,
+  coin: <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 6.5a5.5 5.5 0 1 0 5.2 3.7M10.8 10l3 2-3 2v-4ZM17.3 6.8h.01" />,
+  chip: <path d="M7 7h10v10H7zM10 10h4v4h-4zM9.5 3.5V7M14.5 3.5V7M9.5 17v3.5M14.5 17v3.5M3.5 9.5H7M3.5 14.5H7M17 9.5h3.5M17 14.5h3.5" />,
+  planet: <path d="M12 6.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM6.6 10.5C3.3 12 1.8 13.6 2.4 14.8c.9 1.7 6.4.5 12.2-2.7 5.8-3.2 9.6-7.3 8.6-9-.5-1-2.5-1-5.2-.2" />,
+  snowflake: <path d="M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8l16.4-9.6M9.5 4l2.5 2 2.5-2M9.5 20l2.5-2 2.5 2M4.5 10.6l3.2-.6-1-3M19.5 13.4l-3.2.6 1 3M4.5 13.4l3.2.6-1 3M19.5 10.6l-3.2-.6 1-3" />,
+  bat: <path d="M12 9c-1 0-1.5-1.5-1.5-1.5L9.8 9C7 7.5 4 8 2 10.5c2 0 3 1 3.2 2.6 1.5-1 3-.8 3.8.6.8-1 2-1.4 3-1.4s2.2.4 3 1.4c.8-1.4 2.3-1.6 3.8-.6.2-1.6 1.2-2.6 3.2-2.6-2-2.5-5-3-7.8-1.5L13.5 7.5S13 9 12 9Z" />,
 }
 
 export function Glyph({ name, className }: { name: string; className?: string }) {
@@ -72,6 +79,7 @@ const SHAPES: Record<Rarity, string> = {
   silver: 'M32 3.5 57 18v28L32 60.5 7 46V18L32 3.5Z',
   gold: 'M32 3 56 11v20c0 15-10 25-24 30C18 56 8 46 8 31V11l24-8Z',
   platinum: 'M32 2 60 24 32 62 4 24 32 2Z',
+  legendary: 'M32 2 41 11.5 54.5 9.5 52.5 23 62 32 52.5 41 54.5 54.5 41 52.5 32 62 23 52.5 9.5 54.5 11.5 41 2 32 11.5 23 9.5 9.5 23 11.5Z',
 }
 
 /** Liseré intérieur, qui donne l'épaisseur du métal. */
@@ -80,6 +88,7 @@ const INNER: Record<Rarity, string> = {
   silver: 'M32 10.5 51 21.5v21L32 53.5 13 42.5v-21L32 10.5Z',
   gold: 'M32 9.5 50 15.5v15.3c0 11.2-7.4 18.9-18 23-10.6-4.1-18-11.8-18-23V15.5l18-6Z',
   platinum: 'M32 9 53 25 32 54 11 25 32 9Z',
+  legendary: 'M32 10.5 38.8 17.6 48.5 15.5 46.4 25.2 53.5 32 46.4 38.8 48.5 48.5 38.8 46.4 32 53.5 25.2 46.4 15.5 48.5 17.6 38.8 10.5 32 17.6 25.2 15.5 15.5 25.2 17.6Z',
 }
 
 const METAL: Record<Rarity, [string, string, string]> = {
@@ -87,6 +96,7 @@ const METAL: Record<Rarity, [string, string, string]> = {
   silver: ['#f2f5f8', '#a9b4c0', '#525c68'],
   gold: ['#fbe3a0', '#d6a23c', '#7a5212'],
   platinum: ['#f4fbff', '#a9dcec', '#4a7a8c'],
+  legendary: ['#fff0b8', '#ff9d2e', '#8a2d0c'],
 }
 
 /**
@@ -121,6 +131,7 @@ export function Medal({
         <path className="medal__body" d={SHAPES[rarity]} fill={locked ? 'currentColor' : `url(#m${id})`} />
         <path className="medal__inner" d={INNER[rarity]} fill="none" stroke={locked ? 'currentColor' : dark} strokeOpacity={locked ? 0.35 : 0.45} strokeWidth={1.4} />
         {rarity === 'platinum' && !locked && <path d="M4 24h56M20 12l-4 12 16 38 16-38-4-12" fill="none" stroke={light} strokeOpacity={0.55} strokeWidth={0.9} />}
+        {rarity === 'legendary' && !locked && <circle cx="32" cy="32" r="15.5" fill="none" stroke={light} strokeOpacity={0.6} strokeWidth={0.9} />}
       </svg>
       <span className="medal__glyph">
         <Glyph name={icon} />
@@ -163,6 +174,12 @@ const BADGE_GLYPHS: Record<string, string> = {
   badge_pad: 'pad',
   badge_star: 'star',
   badge_bolt: 'bolt',
+  badge_chip: 'chip',
+  badge_planet: 'planet',
+  badge_flag: 'flag',
+  badge_snowflake: 'snowflake',
+  badge_bat: 'bat',
+  badge_gem: 'diamond',
 }
 
 /** Petit badge à côté du pseudo. */
@@ -175,24 +192,27 @@ export function PlayerBadge({ id }: { id: string | null | undefined }) {
   )
 }
 
-/** Avatar avec le cadre et l'effet portés. */
+/** Avatar avec le cadre et l'effet portés ; l'avatar illustré porté remplace la photo. */
 export function FramedAvatar({
   url,
   name,
   loadout,
   size = 'medium',
+  status,
 }: {
   url: string | null
   name: string
   loadout?: Loadout
   size?: 'small' | 'medium' | 'large'
+  status?: Parameters<typeof PlayerAvatar>[0]['status']
 }) {
   return (
     <span className={`framed framed--${size} ${loadout?.frame ? `frame--${loadout.frame}` : ''} ${loadout?.effect ? `fx--${loadout.effect}` : ''}`}>
-      <PlayerAvatar url={url} name={name} size={size} />
+      {loadout?.avatar ? <AvatarArt id={loadout.avatar} size={size} /> : <PlayerAvatar url={url} name={name} size={size} status={status} />}
     </span>
   )
 }
+
 
 /** Aperçu d'une récompense dans la boutique et la collection. */
 export function CosmeticPreview({ item }: { item: Pick<Cosmetic, 'id' | 'kind' | 'name' | 'rarity'> }) {
@@ -211,6 +231,16 @@ export function CosmeticPreview({ item }: { item: Pick<Cosmetic, 'id' | 'kind' |
         <span className="cosmetic-preview__color" style={{ background: PROFILE_COLORS[item.id] ?? 'rgba(var(--ink), 0.4)' }} />
       ) : kind === 'title' ? (
         <span className="cosmetic-preview__title">« {item.name} »</span>
+      ) : kind === 'banner' ? (
+        <span className={`cosmetic-preview__swatch gh-banner gh-banner--${item.id}`} />
+      ) : kind === 'avatar' ? (
+        <AvatarArt id={item.id} size="medium" />
+      ) : kind === 'theme' ? (
+        <span className="cosmetic-preview__theme ptheme-surface" style={themeStyle(item.id)}>
+          <span />
+          <span />
+          <span />
+        </span>
       ) : (
         <LevelBadge level={12} icon={item.id} />
       )}

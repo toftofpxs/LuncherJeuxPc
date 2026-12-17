@@ -6,6 +6,7 @@ import {
   progressText,
   RARITIES,
   RARITY_LABEL,
+  TROPHY_COINS,
   type Rarity,
   type Trophy,
   type TrophyProfile,
@@ -153,7 +154,9 @@ export function TrophyDetail({ trophy, unlockedAt }: { trophy: Trophy; unlockedA
       <dl className="trophy-detail__facts">
         <div>
           <dt>Récompense</dt>
-          <dd>{trophy.xp} XP</dd>
+          <dd>
+            {trophy.xp} XP · {TROPHY_COINS[trophy.rarity]} GH Coins
+          </dd>
         </div>
         <div>
           <dt>Rareté</dt>

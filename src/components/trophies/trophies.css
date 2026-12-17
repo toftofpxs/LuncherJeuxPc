@@ -9,6 +9,7 @@
   --silver: #b9c4cf;
   --gold: #e3b04b;
   --platinum: #9fd8ea;
+  --legendary: #ff9d2e;
 }
 
 /* ---------- Médailles ---------- */
@@ -38,6 +39,10 @@
   font-size: 1.45rem;
   color: rgba(20, 14, 6, 0.78);
   transform: translateY(0.04em);
+}
+
+.medal--legendary .medal__glyph {
+  color: rgba(70, 20, 4, 0.82);
 }
 
 .medal--platinum .medal__glyph {
@@ -419,6 +424,31 @@
   gap: 0.15rem;
 }
 
+/* Solde de GH Coins : ouvre la boutique. */
+button.trophy-stat--coins {
+  margin: -0.4rem -0.6rem;
+  padding: 0.4rem 0.6rem;
+  border: 0;
+  border-radius: 0.7rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s var(--ease);
+}
+
+button.trophy-stat--coins:hover,
+button.trophy-stat--coins:focus-visible {
+  background: rgba(244, 192, 78, 0.1);
+}
+
+.trophy-stat--coins .trophy-stat__value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
 .trophy-stat__value {
   font-size: 1.7rem;
   font-weight: 600;
@@ -505,6 +535,7 @@
 .tprogress--silver .tprogress__fill { background: var(--silver); }
 .tprogress--gold .tprogress__fill { background: var(--gold); }
 .tprogress--platinum .tprogress__fill { background: var(--platinum); }
+.tprogress--legendary .tprogress__fill { background: var(--legendary); }
 .tprogress--done .tprogress__fill { background: #43d17a; }
 
 /* ---------- Panneaux ---------- */
@@ -585,6 +616,7 @@
 .trophy-card--silver { --rarity: var(--silver); }
 .trophy-card--gold { --rarity: var(--gold); }
 .trophy-card--platinum { --rarity: var(--platinum); }
+.trophy-card--legendary { --rarity: var(--legendary); }
 
 .trophy-card.is-locked {
   border-left-color: rgba(var(--ink), 0.14);
@@ -667,6 +699,7 @@
 .rarity-tag--silver { color: var(--silver); }
 .rarity-tag--gold { color: var(--gold); }
 .rarity-tag--platinum { color: var(--platinum); }
+.rarity-tag--legendary { color: var(--legendary); }
 
 /* Détail */
 .trophy-detail {
@@ -874,11 +907,18 @@ button.trophy-line:focus-visible {
 }
 
 .challenge__xp {
+  display: inline-flex;
   flex: none;
+  align-items: center;
+  gap: 0.6rem;
   font-size: 0.85rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--difficulty);
+}
+
+.challenge__coins {
+  color: var(--ghc-gold, #f4c04e);
 }
 
 .challenge.is-done .challenge__xp {
@@ -1047,6 +1087,24 @@ button.trophy-line:focus-visible {
 .credits > small {
   font-size: 0.78rem;
   color: rgba(var(--ink), 0.5);
+}
+
+.credits--coins {
+  border-color: rgba(244, 192, 78, 0.22);
+  background: linear-gradient(135deg, rgba(244, 192, 78, 0.08), rgba(var(--ink), 0.03) 60%);
+}
+
+.credits--coins .credits__value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.credits__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
 }
 
 .cosmetics {
@@ -1388,7 +1446,12 @@ button.trophy-line:focus-visible {
   --rarity: var(--platinum);
   box-shadow: 0 1.2rem 3rem rgba(0, 0, 0, 0.5), 0 0 2.2rem rgba(159, 216, 234, 0.18);
 }
+.trophy-toast--legendary {
+  --rarity: var(--legendary);
+  box-shadow: 0 1.2rem 3rem rgba(0, 0, 0, 0.5), 0 0 2.4rem rgba(255, 157, 46, 0.22);
+}
 .trophy-toast--challenge { --rarity: #6fb3ff; }
+.trophy-toast--coins { --rarity: #f4c04e; }
 .trophy-toast--level,
 .trophy-toast--summary { --rarity: var(--accent); }
 
@@ -1454,6 +1517,27 @@ button.trophy-line:focus-visible {
   gap: 1rem;
   font-size: 0.85rem;
   color: rgba(255, 255, 255, 0.65);
+}
+
+.trophy-toast__gains {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.trophy-toast__coins {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-weight: 600;
+  color: var(--ghc-gold, #f4c04e);
+  animation: trophy-text-in 0.45s var(--ease) 0.8s both;
+}
+
+.trophy-toast__reason {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .trophy-toast__xp em {

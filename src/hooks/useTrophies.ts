@@ -9,6 +9,10 @@
  * jeu quand le Hub n'est pas au premier plan, plus une entrée du centre de
  * notifications. Plusieurs trophées d'un coup (premier passage d'un compte
  * déjà actif) : les deux premiers, puis un récapitulatif.
+ *
+ * GH Coins : le solde vient du serveur (profil), relu au retour sur la
+ * fenêtre (achat fait depuis un autre PC) ; chaque gain est annoncé, avec le
+ * trophée ou le défi qui l'a rapporté, ou seul (événements, rattrapage).
  */
 import { useSyncExternalStore } from 'react'
 import { playSfx } from '../audio/sfx'
@@ -16,17 +20,20 @@ import { getPreferences } from '../settings/store'
 import { friendsConfigured } from '../services/friendsService'
 import { libraryService, systemService } from '../services/libraryService'
 import { isQuickMenuWindow } from '../services/quickMenuService'
-import { RARITY_LABEL, trophyService, type HubSection, type Rarity, type SyncResult, type TrophyProfile } from '../services/trophyService'
+import { formatCoins } from '../services/coinService'
+import { RARITIES, RARITY_LABEL, trophyService, type HubSection, type Rarity, type SyncResult, type TrophyProfile } from '../services/trophyService'
 import { gameKey } from '../social/librarySnapshot'
 import type { Game } from '../types/game'
 import { friendsActions } from './useFriends'
 
 /** Annonce affichée dans le Hub. */
 export type TrophyAnnouncement =
-  | { kind: 'trophy'; key: string; id: string; name: string; description: string; rarity: Rarity; icon: string; xp: number }
-  | { kind: 'challenge'; key: string; id: string; name: string; xp: number; icon: string }
+  | { kind: 'trophy'; key: string; id: string; name: string; description: string; rarity: Rarity; icon: string; xp: number; coins: number }
+  | { kind: 'challenge'; key: string; id: string; name: string; xp: number; coins: number; icon: string }
   | { kind: 'level'; key: string; level: number }
-  | { kind: 'summary'; key: string; count: number; xp: number }
+  | { kind: 'summary'; key: string; count: number; xp: number; coins: number }
+  /** GH Coins gagnés hors trophée et défi annoncés (événements, saisons, rattrapage). */
+  | { kind: 'coins'; key: string; amount: number; reason: string; count: number }
 
 export type TrophyState = {
   /** Profil trophées du joueur connecté (`null` : pas encore lu, ou hors ligne). */
@@ -36,6 +43,10 @@ export type TrophyState = {
   queue: TrophyAnnouncement[]
   /** Service sans la migration des trophées. */
   unavailable: boolean
+  /** Solde de GH Coins (`null` : inconnu). */
+  coins: number | null
+  /** Dernier gain de GH Coins (animation du solde) : montant et horodatage. */
+  coinPulse: { amount: number; at: number } | null
 }
 
 const SYNC_MS = 3 * 60_000
@@ -44,7 +55,7 @@ const FIRST_REPORT_MS = 12_000
 /** Annonces individuelles par évaluation ; au-delà, un récapitulatif. */
 const MAX_INDIVIDUAL = 2
 
-let state: TrophyState = { profile: null, version: 0, queue: [], unavailable: false }
+let state: TrophyState = { profile: null, version: 0, queue: [], unavailable: false, coins: null, coinPulse: null }
 const listeners = new Set<() => void>()
 const set = (patch: Partial<TrophyState>) => {
   state = { ...state, ...patch }
@@ -64,7 +75,7 @@ async function loadProfile() {
   if (!userId) return
   try {
     const profile = await trophyService.profile(userId)
-    if (profile?.visible) set({ profile, unavailable: false })
+    if (profile?.visible) set({ profile, unavailable: false, coins: profile.coins })
   } catch (error) {
     if (isMissing(error)) set({ unavailable: true })
   }
@@ -76,15 +87,31 @@ function announce(result: SyncResult) {
   const stamp = `${Date.now()}-${announced++}`
   const trophies = [...result.unlocked].sort((a, b) => rank(b.rarity) - rank(a.rarity))
   for (const trophy of trophies.slice(0, MAX_INDIVIDUAL))
-    items.push({ kind: 'trophy', key: `t-${trophy.id}-${stamp}`, ...trophy })
+    items.push({ kind: 'trophy', key: `t-${trophy.id}-${stamp}`, ...trophy, coins: trophy.coins ?? 0 })
   const rest = trophies.slice(MAX_INDIVIDUAL)
-  for (const challenge of result.challenges.slice(0, 1)) items.push({ kind: 'challenge', key: `c-${challenge.id}-${stamp}`, ...challenge })
+  for (const challenge of result.challenges.slice(0, 1))
+    items.push({ kind: 'challenge', key: `c-${challenge.id}-${stamp}`, ...challenge, coins: challenge.coins ?? 0 })
   const extra = rest.length + Math.max(0, result.challenges.length - 1)
   if (extra > 0) {
-    const xp = rest.reduce((sum, item) => sum + item.xp, 0) + result.challenges.slice(1).reduce((sum, item) => sum + item.xp, 0)
-    items.push({ kind: 'summary', key: `s-${stamp}`, count: extra, xp })
+    const others = [...rest, ...result.challenges.slice(1)]
+    const xp = others.reduce((sum, item) => sum + item.xp, 0)
+    const coins = others.reduce((sum, item) => sum + (item.coins ?? 0), 0)
+    items.push({ kind: 'summary', key: `s-${stamp}`, count: extra, xp, coins })
+  }
+  // GH Coins qui n'accompagnent pas un trophée ou un défi déjà annoncé.
+  const reasons = new Set([...result.unlocked.map((item) => `Trophée « ${item.name} »`), ...result.challenges.map((item) => `Défi « ${item.name} »`)])
+  const loose = result.coins.filter((gain) => gain.retro || !reasons.has(gain.reason))
+  if (loose.length) {
+    const amount = loose.reduce((sum, gain) => sum + gain.amount, 0)
+    const reason = loose.length === 1 ? loose[0].reason : loose.every((gain) => gain.retro) ? 'Trophées et défis déjà obtenus' : `${loose.length} récompenses`
+    items.push({ kind: 'coins', key: `g-${stamp}`, amount, reason, count: loose.length })
   }
   if (result.level > result.levelBefore) items.push({ kind: 'level', key: `l-${result.level}-${stamp}`, level: result.level })
+  if (result.coinsGained > 0) {
+    const pulse = { amount: result.coinsGained, at: Date.now() }
+    set({ coinPulse: pulse })
+    setTimeout(() => state.coinPulse === pulse && set({ coinPulse: null }), 4000)
+  }
   if (!items.length) return
 
   const foreground = document.visibilityState === 'visible' && document.hasFocus()
@@ -93,15 +120,17 @@ function announce(result: SyncResult) {
     if (foreground && preferences.trophySound !== false) playSfx('trophy')
     // Centre de notifications (une entrée par trophée) et, hors du Hub, fenêtre flottante.
     for (const trophy of trophies)
-      void push(`Trophée ${RARITY_LABEL[trophy.rarity].toLowerCase()} : ${trophy.name}`, `+${trophy.xp} XP · ${trophy.description}`, `trophies/${trophy.id}`, `trophy:${trophy.id}`, !foreground && trophies.indexOf(trophy) === 0)
+      void push(`Trophée ${RARITY_LABEL[trophy.rarity].toLowerCase()} : ${trophy.name}`, `+${trophy.xp} XP${trophy.coins ? ` · +${formatCoins(trophy.coins)} GH Coins` : ''} · ${trophy.description}`, `trophies/${trophy.id}`, `trophy:${trophy.id}`, !foreground && trophies.indexOf(trophy) === 0)
     for (const challenge of result.challenges)
-      void push(`Défi réussi : ${challenge.name}`, `+${challenge.xp} XP`, 'trophies/challenges', `challenge:${challenge.id}:${new Date().toISOString().slice(0, 10)}`, !foreground && !trophies.length)
+      void push(`Défi réussi : ${challenge.name}`, `+${challenge.xp} XP${challenge.coins ? ` · +${formatCoins(challenge.coins)} GH Coins` : ''}`, 'trophies/challenges', `challenge:${challenge.id}:${new Date().toISOString().slice(0, 10)}`, !foreground && !trophies.length)
+    for (const gain of loose.filter((item) => !item.retro))
+      void push(`+${formatCoins(gain.amount)} GH Coins`, gain.reason, 'ghstore/earn', `coins:${gain.kind}:${gain.reason}`, !foreground && !trophies.length && !result.challenges.length)
     if (result.level > result.levelBefore)
       void push(`Niveau ${result.level} atteint`, 'Votre niveau Gaming Hub progresse.', 'trophies', `level:${result.level}`, !foreground && !trophies.length && !result.challenges.length)
   }
 }
 
-const rank = (rarity: Rarity) => ['bronze', 'silver', 'gold', 'platinum'].indexOf(rarity)
+const rank = (rarity: Rarity) => RARITIES.indexOf(rarity)
 
 function push(title: string, body: string, target: string, dedupe: string, toast: boolean) {
   return systemService
@@ -115,7 +144,8 @@ async function sync() {
   try {
     const result = await trophyService.sync()
     if (result.throttled) return
-    const changed = result.unlocked.length || result.challenges.length || result.rewards.length || result.xpGained
+    const changed = result.unlocked.length || result.challenges.length || result.rewards.length || result.xpGained || result.coinsGained
+    if (result.coinsBalance !== null) set({ coins: result.coinsBalance })
     if (changed) {
       announce(result)
       set({ version: state.version + 1 })
@@ -170,7 +200,13 @@ function startLive() {
       scheduleSync(4000)
     }
   })
-  const onFocus = () => scheduleSync(800)
+  // Retour sur le Hub : évaluation, et relecture du solde et de l'équipement
+  // (achat ou personnalisation faits depuis une autre session).
+  const onFocus = () => {
+    scheduleSync(800)
+    void loadProfile()
+    set({ version: state.version + 1 })
+  }
   window.addEventListener('focus', onFocus)
   void sync()
   stopLive = () => {
@@ -189,7 +225,7 @@ function applyUser(next: string | null) {
   stopLive = null
   userId = next
   discovered.clear()
-  set({ profile: null, queue: [], version: state.version + 1, unavailable: false })
+  set({ profile: null, queue: [], version: state.version + 1, unavailable: false, coins: null, coinPulse: null })
   if (next && !isQuickMenuWindow) startLive()
 }
 
@@ -232,8 +268,10 @@ export const trophyActions = {
     scheduleSync(300)
     void loadProfile()
   },
-  /** Relit seulement le profil (crédits après un achat). */
+  /** Relit seulement le profil (solde et équipement après un achat). */
   reloadProfile: loadProfile,
+  /** Solde confirmé par le serveur (réponse d'un achat). */
+  setCoins: (coins: number) => set({ coins, profile: state.profile ? { ...state.profile, coins } : null }),
   dismiss(key: string) {
     set({ queue: state.queue.filter((item) => item.key !== key) })
   },

@@ -11,13 +11,17 @@ import { PROFILE_SECTIONS, type ProfileSection } from '../../types/friends'
 import type { Game, GameSession } from '../../types/game'
 import { Button } from '../Controls'
 import { JoinControl } from './FriendActivity'
-import { PlayerAvatar } from './PlayerAvatar'
 import { ProfileEditor } from './ProfileEditor'
 import { Achievements, Activity, Empty, Library, Overview, Stats, type SectionProps } from './ProfileSections'
 import { PrivacyPanel, ShowcaseEditor } from './ProfileSettingsPanels'
-import { trophyService, type Flair } from '../../services/trophyService'
+import { coinService } from '../../services/coinService'
+import { trophyService, type Flair, type Trophy } from '../../services/trophyService'
+import { THEMES, themeStyle } from '../coins/coinLook'
+import { FeaturedTrophies } from '../coins/GhStorePage'
 import { PlayerTrophies } from '../trophies/PlayerTrophies'
-import { LevelBadge, PlayerBadge } from '../trophies/TrophyArt'
+import { FramedAvatar, LevelBadge, PlayerBadge } from '../trophies/TrophyArt'
+import { PROFILE_COLORS } from '../trophies/trophyLook'
+import '../coins/coins.css'
 import '../perf/perf.css'
 import './friends.css'
 import './player.css'
@@ -112,6 +116,34 @@ export function PlayerProfilePage({ playerId, section, onSectionChange, games, o
       alive = false
     }
   }, [playerId, version])
+
+  // Noms des titres et trophées mis en avant (personnalisation visible).
+  const [titles, setTitles] = useState<Map<string, string>>(new Map())
+  const [trophyCatalog, setTrophyCatalog] = useState<Trophy[]>([])
+  const wantsFeatured = (flair?.loadout.featured?.length ?? 0) > 0
+  const wantsTitle = !!flair?.loadout.title
+  useEffect(() => {
+    if (!wantsTitle) return
+    let alive = true
+    coinService.catalog().then(
+      (items) => alive && setTitles(new Map(items.filter((item) => item.kind === 'title').map((item) => [item.id, item.name]))),
+      () => {},
+    )
+    return () => {
+      alive = false
+    }
+  }, [wantsTitle])
+  useEffect(() => {
+    if (!wantsFeatured) return
+    let alive = true
+    trophyService.catalog().then(
+      (list) => alive && setTrophyCatalog(list),
+      () => {},
+    )
+    return () => {
+      alive = false
+    }
+  }, [wantsFeatured])
 
   const local = useMemo(() => (isSelf ? localSnapshot(games, sessions) : null), [isSelf, games, sessions])
   const locals = useMemo(() => new Map(games.map((game) => [gameKey(game), game])), [games])
@@ -227,15 +259,22 @@ export function PlayerProfilePage({ playerId, section, onSectionChange, games, o
 
   const togglePanel = (next: Panel) => setPanel((value) => (value === next ? null : next))
 
+  // Personnalisation portée (visible selon la confidentialité des trophées) :
+  // couleur portée, sinon celle du thème, sinon la couleur choisie dans le profil.
+  const skin = flair?.loadout
+  const accent = (skin?.color && PROFILE_COLORS[skin.color]) || (skin?.theme && THEMES[skin.theme]?.accent) || page.accentColor
+  const pageStyle = { ...themeStyle(skin?.theme), ...(accent ? { '--accent': accent } : {}) } as React.CSSProperties
+
   return (
-    <div className="page player" style={page.accentColor ? ({ '--accent': page.accentColor } as React.CSSProperties) : undefined}>
+    <div className={`page player ${skin?.theme ? 'ptheme' : ''}`} style={pageStyle}>
       <section className="player-hero">
-        <div className="player-hero__banner" style={page.bannerUrl ? { backgroundImage: `url("${page.bannerUrl}")` } : undefined} />
+        <div className="player-hero__banner" style={page.bannerUrl && !skin?.banner ? { backgroundImage: `url("${page.bannerUrl}")` } : undefined}>
+          {skin?.banner && <span className={`player-hero__skin gh-banner gh-banner--${skin.banner}`} />}
+        </div>
+        {skin?.background && <span className={`player-hero__pattern bg--${skin.background}`} aria-hidden />}
         <BackBar onBack={onBack} />
         <div className="player-hero__content">
-          <span className={`framed framed--large ${flair?.loadout.frame ? `frame--${flair.loadout.frame}` : ''} ${flair?.loadout.effect ? `fx--${flair.loadout.effect}` : ''}`}>
-            <PlayerAvatar url={page.avatarUrl} name={page.username} status={status ?? undefined} size="large" />
-          </span>
+          <FramedAvatar url={page.avatarUrl} name={page.username} loadout={skin} status={status ?? undefined} size="large" />
           <div className="player-hero__identity">
             <h1 className="player-hero__name">
               {page.username}
@@ -256,9 +295,11 @@ export function PlayerProfilePage({ playerId, section, onSectionChange, games, o
                 <span className="is-muted">Statut non partagé</span>
               )}
             </p>
+            {skin?.title && titles.get(skin.title) && <p className="player-hero__title">{titles.get(skin.title)}</p>}
             <p className="player-hero__meta">
               {formatHubId(page.hubId)} · Membre depuis le {longDate(page.createdAt)}
             </p>
+            <FeaturedTrophies ids={skin?.featured} catalog={trophyCatalog} />
             {page.bio && <p className="player-hero__bio">{page.bio}</p>}
           </div>
           <div className="player-hero__actions">
