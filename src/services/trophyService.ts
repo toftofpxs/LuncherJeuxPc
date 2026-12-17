@@ -114,7 +114,8 @@ export type Challenge = {
 
 export type PastChallenge = Omit<Challenge, 'description' | 'endsAt' | 'coins'>
 
-export type XpEntry = { amount: number; kind: 'trophy' | 'challenge' | 'daily' | 'discovery'; reason: string; createdAt: string }
+/** `admin` : ajustement de l'équipe Gaming Hub (positif ou négatif). */
+export type XpEntry = { amount: number; kind: 'trophy' | 'challenge' | 'daily' | 'discovery' | 'admin'; reason: string; createdAt: string }
 
 export type Cosmetic = {
   id: string

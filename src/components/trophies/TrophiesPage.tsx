@@ -49,7 +49,7 @@ type Props = {
 }
 
 const KIND_ORDER: CosmeticKind[] = ['frame', 'badge', 'title', 'color', 'background', 'icon', 'effect', 'banner', 'avatar', 'theme']
-const XP_KIND: Record<XpEntry['kind'], string> = { trophy: 'trophy', challenge: 'target', daily: 'calendar', discovery: 'compass' }
+const XP_KIND: Record<XpEntry['kind'], string> = { trophy: 'trophy', challenge: 'target', daily: 'calendar', discovery: 'compass', admin: 'shield' }
 
 /** Horloge à la minute (temps restant des défis). */
 function useNow(stepMs = 30_000) {
@@ -362,7 +362,7 @@ function Overview({ catalog, version, onShowTrophy, onShowChallenges }: { catalo
                   <Glyph name={XP_KIND[entry.kind]} />
                   <span>{entry.reason}</span>
                   <small>{new Date(entry.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</small>
-                  <strong>+{entry.amount}</strong>
+                  <strong>{entry.amount > 0 ? '+' : '−'}{Math.abs(entry.amount)}</strong>
                 </li>
               ))}
             </ul>

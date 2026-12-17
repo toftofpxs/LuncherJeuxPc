@@ -264,6 +264,27 @@ const set = await call(ROOT_T, 'coins_adjust', { user: B, mode: 'set', amount: 1
 check('coins : solde défini = écriture de la différence', set.amount === -380 && set.balance_after === 120)
 check('coins : solde négatif refusé', (await error(() => call(ROOT_T, 'coins_adjust', { user: B, mode: 'remove', amount: 1000, reason: 'test' }))).includes('insufficient_balance'))
 check('coins : motif obligatoire', (await error(() => call(ROOT_T, 'coins_adjust', { user: B, mode: 'add', amount: 1, reason: '' }))).includes('reason_required'))
+
+/* ---------------- XP et niveaux ---------------- */
+
+const progressOf = async (uid) => (await db.query(`select xp, level from public.player_progress where user_id = $1`, [uid])).rows[0]
+check('xp : modérateur refusé', (await error(() => call(MOD_T, 'xp_adjust', { user: B, mode: 'add', amount: 10, reason: 'test' }))).includes('forbidden'))
+check('xp : permission dans le rôle Admin', (await db.query(`select 'progress.adjust' = any (permissions) as ok from console.admin_roles where id = 'admin'`)).rows[0].ok)
+const maxed = await call(ROOT_T, 'xp_adjust', { user: B, mode: 'set_level', amount: 99, reason: 'Compte de démonstration' })
+check('xp : niveau max (99)', maxed.level_after === 99 && (await progressOf(B)).level === 99)
+check('xp : total exact du niveau 99', Number(maxed.xp_after) === Number((await db.query(`select public.level_floor(99) as x`)).rows[0].x))
+const down = await call(ROOT_T, 'xp_adjust', { user: B, mode: 'set_level', amount: 10, reason: 'Retour au niveau 10' })
+check('xp : niveau fixé à 10 (retrait tracé)', down.level_after === 10 && Number(down.delta) < 0 && (await progressOf(B)).level === 10)
+const plus = await call(ROOT_T, 'xp_adjust', { user: B, mode: 'add', amount: 500, reason: 'Gagnant du tournoi' })
+check('xp : ajout', Number(plus.xp_after) === Number(down.xp_after) + 500)
+check('xp : retrait au-delà du total refusé', (await error(() => call(ROOT_T, 'xp_adjust', { user: B, mode: 'remove', amount: 10000000, reason: 'test' }))).includes('insufficient_xp'))
+check('xp : niveau 100 refusé', (await error(() => call(ROOT_T, 'xp_adjust', { user: B, mode: 'set_level', amount: 100, reason: 'test' }))).includes('invalid_level'))
+check('xp : aucun changement refusé', (await error(() => call(ROOT_T, 'xp_adjust', { user: B, mode: 'add', amount: 0, reason: 'test' }))).includes('no_change'))
+check('xp : motif obligatoire', (await error(() => call(ROOT_T, 'xp_adjust', { user: B, mode: 'add', amount: 5, reason: '' }))).includes('reason_required'))
+check('xp : chaque opération auditée', (await call(ROOT_T, 'audit_search', { action: 'xp.set_level' })).rows.length === 2)
+const bHistory = await as(B, `select * from public.xp_history()`)
+check('xp : visible du joueur, sans le motif interne', bHistory.some((x) => x.kind === 'admin' && x.reason === 'Ajustement de l’équipe Gaming Hub') && !bHistory.some((x) => /tournoi/i.test(x.reason)))
+check('xp : registre écrit seulement par la console', (await error(() => as(B, `insert into public.xp_ledger (user_id, source, kind, amount, reason) values ('${B}', 'admin:x', 'admin', 99999, 'triche')`))).length > 0)
 const ledger = await call(ROOT_T, 'ledger', { user: B })
 check('registre : auteur et motif', ledger[0].admin === 'owner@hub.fr' && ledger[0].reason === 'Correction exceptionnelle')
 const rev = await call(ROOT_T, 'coins_reverse', { entry: ledger[0].id, reason: 'Mauvais compte' })

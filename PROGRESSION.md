@@ -1127,3 +1127,12 @@ Première étape de la messagerie de groupe (9 phases prévues). Les messages pr
 - **Developer Console › Monitoring** : les fonctions facultatives (`steam-presence`, `steam-library`, `gif-search`) absentes du projet (404) sont « Non déployé » au lieu d'« Indisponible », sans alerte ni « Erreur technique » répétée dans le flux d'activité. `admin-api` redéployée.
 
 **Vérifié** : `cargo test` (premier lancement de chaque version détecté une seule fois), `cargo check`, `admin-api.test.mjs`, `tsc` de la console. Non vérifié : mise à jour réelle sur un PC démarré avec Windows.
+
+
+### Version 0.2.55 – Developer Console : gestion de l'XP et des niveaux (17/12/2026)
+
+- **Migration `20270106000000_console_xp.sql`** (appliquée en production) : type `admin` dans `xp_ledger` (montant positif ou négatif, ±2 000 000) ; permission `progress.adjust` (« Progression : modifier l'XP et le niveau »), ajoutée au rôle Admin ; `console.api_xp_adjust` : ajouter, retirer, fixer le total d'XP ou fixer le niveau (1 à 99, total exact de `level_floor`), verrou par joueur, total jamais négatif, niveau recalculé (`refresh_progress`), audit `xp.<mode>` (avant / après). Le joueur voit « Ajustement de l'équipe Gaming Hub » ; le motif de l'administrateur reste dans l'audit.
+- **Console › fiche joueur** : bouton « Modifier l'XP / le niveau » (raccourcis Max et 1, aperçu du niveau et de l'XP obtenus), historique d'XP signé (ajustements négatifs, badge « console »).
+- **Hub** : historique d'XP compatible avec les ajustements (icône bouclier, montant négatif possible).
+
+**Vérifié** : `console.test.mjs` (13 cas XP : permissions, niveau 99, retour au niveau 10, ajout, total négatif refusé, niveau 100 refusé, audit, historique du joueur sans motif interne, écriture directe refusée), tests hub, coins, wrapped, `tsc` du Hub et de la console. Échec préexistant inchangé : `trophies.test.mjs` « récompense de niveau annoncée ».

@@ -8,4 +8,4 @@
     Correction : …
   Ce commentaire n'est pas publié.
 -->
-Correction : le Hub se rouvre correctement après une mise à jour.
+Amélioration : votre historique d’XP affiche aussi les ajustements de l’équipe Gaming Hub.

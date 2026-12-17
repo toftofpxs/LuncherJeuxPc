@@ -56,6 +56,9 @@ const ERRORS: Record<string, string> = {
   justification_too_short: 'La justification doit faire 15 caractères au moins.',
   insufficient_balance: 'Le solde ne peut pas devenir négatif.',
   no_change: 'Aucun changement : le montant est nul.',
+  invalid_amount: 'Montant invalide.',
+  insufficient_xp: 'Le total d’XP ne peut pas devenir négatif.',
+  invalid_level: 'Niveau invalide : de 1 à 99.',
   already_reversed: 'Cette opération a déjà été corrigée.',
   already_a_correction: 'Une correction ne peut pas être corrigée à son tour.',
   already_owned: 'Le joueur possède déjà cet élément.',
@@ -118,6 +121,7 @@ export const PERMISSION_LABEL: Record<string, string> = {
   'admins.manage': 'Comptes console : créer, attribuer un rôle',
   'economy.view': 'Économie : consulter',
   'economy.adjust': 'Économie : ajouter, retirer, corriger',
+  'progress.adjust': 'Progression : modifier l’XP et le niveau',
   'trophies.view': 'Trophées : consulter',
   'trophies.manage': 'Trophées : créer, modifier',
   'trophies.grant': 'Trophées : attribuer, retirer',
@@ -145,3 +149,15 @@ export const REPORT_CATEGORY: Record<string, string> = {
 }
 export const REPORT_STATUS: Record<string, string> = { open: 'Ouvert', in_review: 'En cours', resolved: 'Résolu', dismissed: 'Classé' }
 export const STATE_LABEL: Record<string, string> = { active: 'Actif', suspended: 'Suspendu', banned: 'Banni' }
+
+/** Même formule que public.level_floor : XP totale pour atteindre un niveau (1 à 99). */
+export const MAX_LEVEL = 99
+export const xpForLevel = (level: number) => {
+  const l = Math.max(1, Math.min(MAX_LEVEL, Math.floor(level)))
+  return 100 * (l - 1) + 25 * (l - 1) * (l - 2)
+}
+export const levelOfXp = (xp: number) => {
+  let l = 1
+  while (l < MAX_LEVEL && xpForLevel(l + 1) <= xp) l++
+  return l
+}

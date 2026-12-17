@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { rpc } from '../api'
-import { ago, date, dateTime, hubId, num, RARITY_LABEL, STATE_LABEL } from '../format'
+import { ago, date, dateTime, hubId, levelOfXp, MAX_LEVEL, num, RARITY_LABEL, STATE_LABEL, xpForLevel } from '../format'
 import {
   Avatar, Badge, Button, ConfirmAction, Empty, ErrorLine, Field, Loading, PageHead, Pager, Panel, Status, Tabs, useCan, useRpc,
 } from '../ui'
@@ -98,7 +98,7 @@ type Detail = {
   audit: { at: string; action: string; actor: string; reason: string | null }[]
 }
 
-type Action = null | 'warning' | 'suspension' | 'ban' | 'lift' | 'logout' | 'reset' | 'coins' | 'trophy' | 'revoke_trophy' | 'item' | 'revoke_item'
+type Action = null | 'warning' | 'suspension' | 'ban' | 'lift' | 'logout' | 'reset' | 'coins' | 'xp' | 'trophy' | 'revoke_trophy' | 'item' | 'revoke_item'
 
 export function UserDetail({ id }: { id: string }) {
   const can = useCan()
@@ -111,6 +111,8 @@ export function UserDetail({ id }: { id: string }) {
   const [coinMode, setCoinMode] = useState('add')
   const [coinAmount, setCoinAmount] = useState(100)
   const [reverseCoins, setReverseCoins] = useState(true)
+  const [xpMode, setXpMode] = useState<'set_level' | 'add' | 'remove' | 'set_xp'>('set_level')
+  const [xpAmount, setXpAmount] = useState(MAX_LEVEL)
   const trophies = useRpc<{ trophies: { id: string; name: string }[] }>('trophies_list', {}, [], 0)
   const items = useRpc<{ items: { id: string; name: string; kind: string }[] }>('items_list', {}, [], 0)
 
@@ -184,8 +186,8 @@ export function UserDetail({ id }: { id: string }) {
             </table>
             <p className="pad"><a href={`#/economy`} className="link-btn">Registre complet dans Economy</a></p>
           </Panel>
-          <Panel title="XP (30 dernières)" flush>
-            <table className="table table--compact"><tbody>{u.xp_history.map((x, i) => <tr key={i}><td>{dateTime(x.at)}</td><td>{x.reason}</td><td className="num">+{x.amount}</td></tr>)}</tbody></table>
+          <Panel title={`XP — niveau ${u.progress.level} · ${num(u.progress.xp)} XP (30 dernières)`} actions={can('progress.adjust') && <Button small kind="primary" onClick={() => { setXpMode('set_level'); setXpAmount(MAX_LEVEL); setAction('xp') }}>Modifier l’XP / le niveau</Button>} flush>
+            <table className="table table--compact"><tbody>{u.xp_history.map((x, i) => <tr key={i}><td>{dateTime(x.at)}</td><td>{x.reason}{x.kind === 'admin' && <Badge tone="accent">console</Badge>}</td><td className={`num ${x.amount < 0 ? 'neg' : 'pos'}`}>{x.amount > 0 ? '+' : ''}{num(x.amount)}</td></tr>)}</tbody></table>
           </Panel>
         </div>
       )}
@@ -276,6 +278,43 @@ export function UserDetail({ id }: { id: string }) {
           </div>
         </ConfirmAction>
       )}
+      {action === 'xp' && (() => {
+        const current = Number(u.progress.xp)
+        const target = xpMode === 'set_level' ? xpForLevel(xpAmount) : xpMode === 'set_xp' ? xpAmount : xpMode === 'add' ? current + xpAmount : current - xpAmount
+        const delta = target - current
+        return (
+          <ConfirmAction title="Modifier l’XP / le niveau"
+            description={<>Actuellement : niveau <strong>{u.progress.level}</strong>, <strong>{num(current)}</strong> XP. L’opération crée une ligne dans l’historique d’XP du joueur (« Ajustement de l’équipe Gaming Hub ») ; votre motif reste dans l’audit. Les récompenses de niveau sont débloquées à la prochaine synchronisation de son Hub.</>}
+            confirmLabel="Enregistrer" danger={delta < 0} onClose={close}
+            onConfirm={(reason) => rpc('xp_adjust', { user: id, mode: xpMode, amount: xpAmount, reason })}>
+            <div className="row">
+              <Field label="Opération">
+                <select value={xpMode} onChange={(e) => { const m = e.target.value as typeof xpMode; setXpMode(m); setXpAmount(m === 'set_level' ? MAX_LEVEL : m === 'set_xp' ? current : 100) }}>
+                  <option value="set_level">Fixer le niveau</option>
+                  <option value="add">Ajouter de l’XP</option>
+                  <option value="remove">Retirer de l’XP</option>
+                  <option value="set_xp">Fixer le total d’XP</option>
+                </select>
+              </Field>
+              {xpMode === 'set_level' ? (
+                <Field label={`Niveau (1 à ${MAX_LEVEL})`}>
+                  <div className="toolbar">
+                    <input type="number" min={1} max={MAX_LEVEL} value={xpAmount} onChange={(e) => setXpAmount(Number(e.target.value))} />
+                    <Button small kind="ghost" onClick={() => setXpAmount(MAX_LEVEL)}>Max</Button>
+                    <Button small kind="ghost" onClick={() => setXpAmount(1)}>1</Button>
+                  </div>
+                </Field>
+              ) : (
+                <Field label="XP"><input type="number" min={0} max={2000000} value={xpAmount} onChange={(e) => setXpAmount(Number(e.target.value))} /></Field>
+              )}
+            </div>
+            <p className={target < 0 ? 'error-line' : 'muted small'}>
+              {target < 0 ? 'Le total d’XP ne peut pas devenir négatif.'
+                : <>Résultat : niveau <strong>{levelOfXp(target)}</strong>, <strong>{num(target)}</strong> XP ({delta >= 0 ? '+' : ''}{num(delta)}).{levelOfXp(target) < MAX_LEVEL && <> Niveau suivant à {num(xpForLevel(levelOfXp(target) + 1))} XP.</>}</>}
+            </p>
+          </ConfirmAction>
+        )
+      })()}
       {action === 'trophy' && (
         <ConfirmAction title="Attribuer un trophée" description="Le trophée, son XP et ses GH Coins (une seule fois) sont attribués." confirmLabel="Attribuer" onClose={close}
           onConfirm={(reason) => rpc('trophy_grant', { user: id, trophy: target, reason })}>
