@@ -685,3 +685,23 @@
 .friends__guide {
   margin-left: auto;
 }
+
+/* ---------- Pop-up « e-mail envoyé » ---------- */
+
+.email-sent__icon {
+  display: grid;
+  place-items: center;
+  width: 3.2rem;
+  height: 3.2rem;
+  margin-bottom: 1rem;
+  border-radius: 50%;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.dialog p.email-sent__warning {
+  padding: 0.75rem 0.9rem;
+  border-radius: calc(0.7rem * var(--radius-scale, 1));
+  border-left: 3px solid #f5b942;
+  background: rgba(245, 185, 66, 0.1);
+}

@@ -55,7 +55,24 @@ function smtpSender(config: Extract<ReturnType<typeof mailConfig>, { provider: '
   return (message: Mail) =>
     withRetry(async () => {
       try {
-        await transport.sendMail({ from: config.from, to: message.to, subject: message.subject, html: message.html, text: message.text })
+        await transport.sendMail({
+          from: config.from,
+          // Adresse réelle qui accepte les réponses : un « ne pas répondre »
+          // et l'absence de Reply-To pèsent contre l'expéditeur chez Gmail.
+          replyTo: config.user,
+          to: message.to,
+          subject: message.subject,
+          html: message.html,
+          text: message.text,
+          headers: {
+            // Identifiant unique : Gmail ne regroupe pas les e-mails successifs
+            // en une conversation (le dernier lien reste visible).
+            'X-Entity-Ref-ID': crypto.randomUUID(),
+            // E-mail transactionnel : pas de réponses automatiques (absence…).
+            'Auto-Submitted': 'auto-generated',
+            'X-Auto-Response-Suppress': 'All',
+          },
+        })
         return null
       } catch (error) {
         // Ni identifiant ni mot de passe dans le message (nodemailer ne les inclut pas).

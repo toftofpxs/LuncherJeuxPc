@@ -20,6 +20,7 @@ import {
 import { ConfirmDialog, type Confirmation } from '../ConfirmDialog'
 import { useCooldown } from '../../hooks/useCooldown'
 import { AccountEmail } from './AccountEmail'
+import { EmailSentDialog } from './EmailSentDialog'
 import { Button, Segmented } from '../Controls'
 import '../perf/perf.css'
 import './friends.css'
@@ -141,6 +142,8 @@ function VerifyEmailState({ email, justSent, onBack }: { email: string; justSent
   const [cooldown, startCooldown] = useCooldown(justSent ? EMAIL_COOLDOWN_S : 0)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<AuthMessage | null>(null)
+  // Pop-up « pensez aux spams » après l'inscription et après chaque renvoi.
+  const [sentDialog, setSentDialog] = useState(justSent)
 
   const resend = async () => {
     setBusy(true)
@@ -149,6 +152,7 @@ function VerifyEmailState({ email, justSent, onBack }: { email: string; justSent
       await accountService.resendVerification(email)
       setMessage({ text: `Nouvel e-mail envoyé à ${email}. Seul le dernier lien reçu fonctionne.`, error: false })
       startCooldown(EMAIL_COOLDOWN_S)
+      setSentDialog(true)
     } catch (error) {
       setMessage({ text: friendlyError(error), error: true })
     } finally {
@@ -158,6 +162,7 @@ function VerifyEmailState({ email, justSent, onBack }: { email: string; justSent
 
   return (
     <section className="perf-card friends-auth">
+      {sentDialog && <EmailSentDialog email={email} onClose={() => setSentDialog(false)} />}
       <div>
         <h2 className="center__title">{justSent ? 'Vérifiez votre adresse e-mail' : 'Adresse e-mail non vérifiée'}</h2>
         <p className="is-muted">
@@ -190,6 +195,7 @@ function AuthPanel({ onNotice }: { onNotice: (m: string) => void }) {
   const [verify, setVerify] = useState<{ email: string; sent: boolean } | null>(null)
   const [resetSentTo, setResetSentTo] = useState<string | null>(null)
   const [resetCooldown, startResetCooldown] = useCooldown()
+  const [resetDialog, setResetDialog] = useState(false)
 
   const switchMode = (next: AuthMode) => {
     setMode(next)
@@ -216,6 +222,7 @@ function AuthPanel({ onNotice }: { onNotice: (m: string) => void }) {
         await accountService.requestPasswordReset(email.trim())
         setResetSentTo(email.trim())
         startResetCooldown(EMAIL_COOLDOWN_S)
+        setResetDialog(true)
       }
     } catch (error) {
       if (error instanceof UnverifiedEmailError) setVerify({ email: email.trim(), sent: false })
@@ -243,6 +250,7 @@ function AuthPanel({ onNotice }: { onNotice: (m: string) => void }) {
 
   return (
     <section className="perf-card friends-auth">
+      {resetDialog && resetSentTo && <EmailSentDialog email={resetSentTo} onClose={() => setResetDialog(false)} />}
       <div>
         <h2 className="center__title">{title}</h2>
         <p className="is-muted">

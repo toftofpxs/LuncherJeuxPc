@@ -18,3 +18,5 @@ Amélioration : écrivez à la manette depuis le menu en jeu.
 Nouvelle fonctionnalité : vos performances en direct dans le menu en jeu.
 Amélioration : pilotez votre musique à la manette sans quitter la partie.
 Amélioration : le jeu reste tranquille pendant que vous êtes dans le menu.
+Amélioration : les e-mails de votre compte arrivent plus sûrement à destination.
+Amélioration : le Hub vous guide si un e-mail se fait attendre.

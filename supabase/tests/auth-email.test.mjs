@@ -296,7 +296,7 @@ const evil = renderEmail({ kind: 'verify', link: 'https://x.example/#a="b"&c=<d>
 check('modèle : pseudo échappé', !evil.html.includes('<script>alert') && evil.html.includes('&lt;script&gt;'))
 check('modèle : lien échappé', evil.html.includes('&quot;b&quot;&amp;c=&lt;d&gt;'))
 check('modèle : responsive (viewport, media query, largeur max)', evil.html.includes('name="viewport"') && evil.html.includes('@media (max-width: 600px)') && evil.html.includes('max-width:560px'))
-check('modèle : logo, fond sombre, pied de page', evil.html.includes('alt="Gaming Hub"') && evil.html.includes('#05070c') && evil.html.includes('Gaming Hub · e-mail automatique'))
+check('modèle : logo, fond sombre, pied de page', evil.html.includes('alt="Gaming Hub"') && evil.html.includes('#05070c') && evil.html.includes('Répondez simplement à ce message') && !evil.html.includes('display:none'))
 for (const kind of ['verify', 'reset', 'email_change']) {
   const m = renderEmail({ kind, link: 'https://x.example/', ttlMinutes: TTL_MINUTES[kind], logoUrl: 'https://x.example/logo.png', newEmail: 'n@x.example' })
   check(`modèle ${kind} : version texte avec le lien`, m.text.includes('https://x.example/') && m.subject.endsWith('– Gaming Hub'))

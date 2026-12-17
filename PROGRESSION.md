@@ -1082,3 +1082,11 @@ Première étape de la messagerie de groupe (9 phases prévues). Les messages pr
 - Guide de bienvenue : la démonstration de l'overlay cite la musique à la manette et la section Performances.
 
 **Vérifié** : `cargo check`, `cargo test` (nouveau test gâchettes et stick droit), `tsc`, `oxlint`, build Vite, rendu de la section Performances avec des mesures simulées capturé dans Edge. Non vérifié : en jeu réel (suspension et reprise du jeu, gâchettes et stick droit lus pendant le menu, volume de Spotify).
+
+### Version 0.2.50 – E-mails de compte : moins de spam, pop-up « pensez aux courriers indésirables » (17/12/2026)
+
+- **Pop-up après chaque envoi d'e-mail de compte** (`friends/EmailSentDialog.tsx`) : inscription, renvoi de la vérification, mot de passe oublié, changement d'adresse (envoi et renvoi). Elle rappelle l'adresse et prévient que l'e-mail peut arriver dans les courriers indésirables, et conseille de le marquer « Non spam » pour que les suivants arrivent en boîte de réception. Fermeture par « Compris », Échap / B ou clic à l'extérieur.
+- **E-mails moins « suspects » pour les filtres** (fonction `auth-email`, à redéployer) : plus de texte caché (aperçu `display:none`), plus de « merci de ne pas y répondre » ; `Reply-To` vers l'adresse d'envoi réelle ; en-têtes `X-Entity-Ref-ID` (pas de regroupement en conversation), `Auto-Submitted` et `X-Auto-Response-Suppress`.
+- Limite connue : l'envoi part d'une adresse Gmail gratuite avec des liens vers github.io ; seul un nom de domaine à soi (Resend + SPF / DKIM / DMARC, déjà prévu dans `mail-config.ts`) garantit la boîte de réception.
+
+**Vérifié** : `npm run test:auth-email`, `tsc`. Non vérifié : arrivée réelle en boîte de réception après redéploiement.

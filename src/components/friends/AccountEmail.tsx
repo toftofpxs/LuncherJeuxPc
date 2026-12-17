@@ -2,10 +2,11 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useCooldown } from '../../hooks/useCooldown'
 import { accountService, EMAIL_COOLDOWN_S, EMAIL_LINK_VALIDITY, friendlyError } from '../../services/friendsService'
 import { Button } from '../Controls'
+import { EmailSentDialog } from './EmailSentDialog'
 
 /**
  * Adresse e-mail du compte. Un changement envoie un lien à la nouvelle
- * adresse (fonction Edge auth-email, Resend) ; l'adresse du compte ne change
+ * adresse (fonction Edge auth-email) ; l'adresse du compte ne change
  * qu'une fois ce lien ouvert.
  */
 export function AccountEmail({ onClose, onNotice }: { onClose: () => void; onNotice: (m: string) => void }) {
@@ -15,6 +16,7 @@ export function AccountEmail({ onClose, onNotice }: { onClose: () => void; onNot
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null)
   const [cooldown, startCooldown] = useCooldown()
+  const [sentDialog, setSentDialog] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -34,6 +36,7 @@ export function AccountEmail({ onClose, onNotice }: { onClose: () => void; onNot
       await accountService.changeEmail(address)
       setPending(address)
       startCooldown(EMAIL_COOLDOWN_S)
+      setSentDialog(true)
     } catch (error) {
       setMessage({ text: friendlyError(error), error: true })
     } finally {
@@ -74,6 +77,7 @@ export function AccountEmail({ onClose, onNotice }: { onClose: () => void; onNot
 
   return (
     <section className="perf-card friends-auth">
+      {sentDialog && pending && <EmailSentDialog email={pending} onClose={() => setSentDialog(false)} />}
       <div>
         <h2 className="center__subtitle">Adresse e-mail du compte</h2>
         <p className="is-muted">

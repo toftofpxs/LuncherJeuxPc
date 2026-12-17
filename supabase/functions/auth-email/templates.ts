@@ -35,7 +35,6 @@ export function formatDuration(minutes: number): string {
 
 type Copy = {
   subject: string
-  preheader: string
   title: string
   paragraphs: string[]
   button: string
@@ -49,7 +48,6 @@ function copyFor(input: EmailInput): Copy {
     case 'verify':
       return {
         subject: 'Confirmez votre adresse e-mail – Gaming Hub',
-        preheader: 'Plus qu’une étape pour activer votre compte Gaming Hub.',
         title: 'Bienvenue sur Gaming Hub',
         paragraphs: [
           hello,
@@ -62,7 +60,6 @@ function copyFor(input: EmailInput): Copy {
     case 'reset':
       return {
         subject: 'Réinitialisation de votre mot de passe – Gaming Hub',
-        preheader: 'Choisissez un nouveau mot de passe pour votre compte Gaming Hub.',
         title: 'Mot de passe oublié ?',
         paragraphs: [
           hello,
@@ -75,7 +72,6 @@ function copyFor(input: EmailInput): Copy {
     case 'email_change':
       return {
         subject: 'Confirmez votre nouvelle adresse e-mail – Gaming Hub',
-        preheader: 'Validez cette adresse pour l’associer à votre compte Gaming Hub.',
         title: 'Nouvelle adresse e-mail',
         paragraphs: [
           hello,
@@ -116,7 +112,6 @@ export function renderEmail(input: EmailInput): RenderedEmail {
 </style>
 </head>
 <body style="margin:0;padding:0;background:#05070c;">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escapeHtml(copy.preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#05070c;">
   <tr>
     <td align="center" class="gh-shell" style="padding:40px 16px;">
@@ -156,7 +151,7 @@ export function renderEmail(input: EmailInput): RenderedEmail {
         </tr>
         <tr>
           <td align="center" style="padding:24px 16px 0;font-family:'Segoe UI',Inter,Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#5b6479;">
-            Gaming Hub · e-mail automatique, merci de ne pas y répondre.
+            Gaming Hub · vous recevez cet e-mail suite à une action sur votre compte.<br>Une question ? Répondez simplement à ce message.
           </td>
         </tr>
       </table>
@@ -174,7 +169,7 @@ export function renderEmail(input: EmailInput): RenderedEmail {
     '',
     copy.notice,
     '',
-    '— Gaming Hub (e-mail automatique, merci de ne pas y répondre)',
+    '— Gaming Hub (une question ? répondez simplement à ce message)',
   ].join('\n')
 
   return { subject: copy.subject, html, text }
