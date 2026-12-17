@@ -8,5 +8,4 @@
     Correction : …
   Ce commentaire n'est pas publié.
 -->
-Correction : la fenêtre de signalement d’un joueur s’affiche correctement.
-Amélioration : petites améliorations de stabilité en ligne.
+Amélioration : les annonces de Gaming Hub s’affichent instantanément, sans relancer le Hub.

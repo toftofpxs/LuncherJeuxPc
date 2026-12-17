@@ -1111,3 +1111,11 @@ Première étape de la messagerie de groupe (9 phases prévues). Les messages pr
 - **Hub** : fenêtre « Signaler » rendue à la racine du document (les cartes du profil passaient par-dessus), hauteur limitée à l'écran.
 
 **Vérifié** : `admin-api.test.mjs`, `tsc` du Hub et de la console ; connexion à la fonction en ligne (401 attendu sans session).
+
+
+### Version 0.2.53 – Annonces, maintenance et fonctionnalités appliquées en direct (17/12/2026)
+
+- **Migration `20270105000000_hub_status_realtime.sql`** (appliquée en production) : toute modification des annonces ou des réglages publiés (`announcements`, `platform_config`) envoie un signal Realtime *broadcast* `changed` sur le canal public `hub-status`, **sans aucune donnée** (les tables restent illisibles : l'adresse de l'administrateur auteur n'est jamais exposée). `hub_status()` renvoie aussi `next_change_at`, la prochaine heure où l'état change tout seul (annonce ou maintenance programmée qui commence ou se termine).
+- **Hub** (`hubStatusService`) : écoute du canal `hub-status` → relecture immédiate de l'état (et des visuels de badges) ; relecture pile à `next_change_at`, au retour de la connexion, au retour sur la fenêtre et à chaque reconnexion du temps réel ; relecture toutes les 5 minutes gardée en filet de sécurité.
+
+**Vérifié** : `console.test.mjs` (signal envoyé à chaque changement, vide, annonce programmée invisible avant l'heure, échéance annoncée), tests hub, coins, wrapped, `tsc`. Non vérifié : réception du signal dans le Hub installé (dépend de l'accès public aux canaux Realtime, activé par défaut).

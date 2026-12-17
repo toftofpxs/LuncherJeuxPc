@@ -21,6 +21,8 @@ export type HubStatus = {
   features: Record<string, boolean>
   versions: { minimum: string | null; recommended: string | null }
   announcements: Announcement[]
+  /** Prochaine heure où l'état change tout seul (annonce ou maintenance programmée). */
+  next_change_at?: string | null
 }
 
 export type AccountState =
@@ -39,7 +41,19 @@ type Store = {
 }
 
 const DISMISSED_KEY = 'gaming-hub:announcements-read'
+/** Filet de sécurité si le temps réel est coupé. */
 const STATUS_MS = 5 * 60_000
+/** setTimeout ne gère pas plus de ~24,8 jours. */
+const MAX_TIMER_MS = 2 ** 31 - 1
+
+let nextChangeTimer: ReturnType<typeof setTimeout> | undefined
+/** Relit l'état pile quand une annonce ou une maintenance programmée commence ou finit. */
+function scheduleNextChange(at: string | null | undefined) {
+  clearTimeout(nextChangeTimer)
+  const delay = at ? Date.parse(at) - Date.now() : NaN
+  if (!Number.isFinite(delay) || delay > MAX_TIMER_MS) return
+  nextChangeTimer = setTimeout(() => void hubStatusService.refresh(), Math.max(delay, 0) + 1000)
+}
 
 const readDismissed = (): string[] => {
   try {
@@ -130,6 +144,7 @@ export const hubStatusService = {
             announcements: Array.isArray(status.announcements) ? status.announcements : [],
           },
         })
+        scheduleNextChange(status.next_change_at)
       }
     } catch {
       // Serveur pas encore à jour ou hors ligne : rien à afficher.
@@ -205,6 +220,23 @@ export function startHubStatus() {
   void hubStatusService.loadArt()
   setInterval(() => void hubStatusService.refresh(), STATUS_MS)
   window.addEventListener('online', () => void hubStatusService.refresh())
+  window.addEventListener('focus', () => void hubStatusService.refresh())
+  // Signal envoyé par la base à chaque annonce ou réglage modifié depuis la
+  // console (canal public, sans aucune donnée) : relecture immédiate.
+  let burst: ReturnType<typeof setTimeout> | undefined
+  supabase()
+    .channel('hub-status')
+    .on('broadcast', { event: 'changed' }, () => {
+      clearTimeout(burst)
+      burst = setTimeout(() => {
+        void hubStatusService.refresh()
+        void hubStatusService.loadArt()
+      }, 300)
+    })
+    .subscribe((state) => {
+      // Reconnexion après une coupure : des changements ont pu être manqués.
+      if (state === 'SUBSCRIBED') void hubStatusService.refresh()
+    })
 }
 
 export function useHubStatus() {

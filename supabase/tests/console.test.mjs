@@ -34,6 +34,9 @@ await db.exec(`
   create table realtime.messages (extension text, topic text);
   alter table realtime.messages enable row level security;
   create function realtime.topic() returns text language sql stable as $$ select current_setting('realtime.topic', true) $$;
+  create table realtime.sent (event text, topic text, payload jsonb, private boolean);
+  create function realtime.send(payload jsonb, event text, topic text, private boolean default true) returns void
+    language sql as $$ insert into realtime.sent values (event, topic, payload, private) $$;
   grant usage on schema realtime to authenticated;
   grant execute on function realtime.topic() to authenticated;
   grant select, insert on realtime.messages to authenticated;
@@ -347,6 +350,15 @@ check('fonctionnalité coupée : création de groupe refusée', (await error(() 
 check('fonctionnalité coupée : visible dans hub_status', (await as(A, `select public.hub_status() as r`))[0].r.features.messaging === false)
 await call(ROOT_T, 'settings_save', { key: 'features', value: { store: true, groups: true, messaging: true }, reason: 'Fin de l’incident' })
 check('fonctionnalité rétablie : message accepté', !!(await as(A, `select public.send_group_message($1, 'de retour')`, [created.id])))
+const signals = (await db.query(`select event, topic, payload, private from realtime.sent`)).rows
+check('direct : chaque changement publié envoie un signal hub-status', signals.length >= 4 && signals.every((x) => x.topic === 'hub-status' && x.event === 'changed' && !x.private))
+check('direct : le signal ne contient aucune donnée', signals.every((x) => JSON.stringify(x.payload) === '{}'))
+await db.exec(`delete from realtime.sent`)
+await call(ROOT_T, 'announcement_save', { announcement: { title: 'Bientôt', body: 'Tournoi samedi.', level: 'event', starts_at: new Date(Date.now() + 3600_000).toISOString() } })
+const upcoming = (await as(A, `select public.hub_status() as r`))[0].r
+check('direct : annonce programmée pas encore visible', !upcoming.announcements.some((x) => x.title === 'Bientôt'))
+check('direct : prochaine échéance annoncée au Hub', !!upcoming.next_change_at && Math.abs(Date.parse(upcoming.next_change_at) - (Date.now() + 3600_000)) < 120_000)
+check('direct : signal envoyé à la création', (await db.query(`select count(*)::int as n from realtime.sent`)).rows[0].n === 1)
 
 /* ---------------- Audit ---------------- */
 
