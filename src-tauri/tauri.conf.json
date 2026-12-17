@@ -1,6 +1,6 @@
 {
   "productName": "Gaming Hub",
-  "version": "0.2.47",
+  "version": "0.2.48",
   "identifier": "com.gaminghub.launcher",
   "build": {
     "beforeDevCommand": "npm run dev",

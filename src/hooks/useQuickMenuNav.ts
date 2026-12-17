@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { nudgeRange } from '../lib/rangeInput'
 import { setInputMode } from '../lib/inputState'
+import { isTextField, type KeyboardTarget } from '../lib/textFields'
 import { candidates, findInDirection, reveal, type Direction } from '../lib/spatialNav'
 import { quickMenuService } from '../services/quickMenuService'
 import type { PadEvent } from '../types/quickMenu'
@@ -13,11 +14,15 @@ type Actions = {
   /** Y / Triangle : lecture / pause. */
   onNorth?: () => void
   onPadKind?: (kind: PadEvent['pad']) => void
+  /** A sur un champ de texte : ouvrir le clavier virtuel. */
+  onTextField?: (field: KeyboardTarget) => void
+  /** Bouton pris en charge avant la navigation (clavier virtuel ouvert) ; `true` : traité. */
+  onPadButton?: (button: string) => boolean
 }
 
-/** Zone de navigation : la boîte de confirmation si elle est ouverte. */
+/** Zone de navigation : le clavier virtuel ou la boîte de confirmation s'ils sont ouverts. */
 function scope(root: HTMLElement): HTMLElement {
-  return document.querySelector<HTMLElement>('.dialog') ?? root
+  return root.querySelector<HTMLElement>('.vkeyboard') ?? document.querySelector<HTMLElement>('.dialog') ?? root
 }
 
 /** Déplace le focus dans la direction donnée, à l'intérieur du menu. */
@@ -96,10 +101,15 @@ export function useQuickMenuNav(rootRef: React.RefObject<HTMLElement | null>, en
         moveFocus(root, event.value as Direction)
         return
       }
+      if (latest.current.onPadButton?.(event.value)) return
       switch (event.value) {
         case 'south': {
           const active = document.activeElement
-          if (active instanceof HTMLElement && root.contains(active) && active !== document.body) active.click()
+          if (active instanceof HTMLElement && root.contains(active) && active !== document.body) {
+            // Champ de texte : A ouvre le clavier virtuel (comme dans le Hub).
+            if (isTextField(active) && latest.current.onTextField) latest.current.onTextField(active)
+            else active.click()
+          }
           else moveFocus(root, 'down')
           break
         }

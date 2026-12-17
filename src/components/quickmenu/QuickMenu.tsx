@@ -12,6 +12,8 @@ import { QUICK_MENU_SECTIONS, type QuickMenuOpened, type QuickMenuSection } from
 import { Avatar } from '../Avatar'
 import { ConfirmDialog, type Confirmation } from '../ConfirmDialog'
 import { HintBar } from '../PadGlyph'
+import { VirtualKeyboard, type KeyboardHandle } from '../VirtualKeyboard'
+import type { KeyboardTarget } from '../../lib/textFields'
 import { QuickMenuDownloads } from './QuickMenuDownloads'
 import { QuickMenuGame } from './QuickMenuGame'
 import { QuickMenuMusic } from './QuickMenuMusic'
@@ -163,12 +165,47 @@ export function QuickMenu() {
     [section, selectSection],
   )
 
+  // Clavier virtuel : champ en cours de saisie à la manette (message, recherche…).
+  const [keyboardTarget, setKeyboardTarget] = useState<KeyboardTarget | null>(null)
+  const keyboard = useRef<KeyboardHandle>(null)
+  const closeKeyboard = useCallback(
+    (submit: boolean) => {
+      const target = keyboardTarget
+      setKeyboardTarget(null)
+      if (!target?.isConnected) return
+      target.focus({ preventScroll: true })
+      if (!submit) return
+      // « OK » envoie : formulaire du champ (message), sinon Entrée dans le champ.
+      if (target.form) target.form.requestSubmit()
+      else target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    },
+    [keyboardTarget],
+  )
+  // Menu refermé : le clavier aussi.
+  useEffect(() => {
+    if (!visible) setKeyboardTarget(null)
+  }, [visible])
+  // Ouverture : la manette est tout de suite sur une touche.
+  useEffect(() => {
+    if (!keyboardTarget) return
+    const frame = requestAnimationFrame(() => {
+      const root = rootRef.current?.querySelector('.vkeyboard')
+      const key = root?.querySelector<HTMLElement>('.vkey[data-key="a"]') ?? root?.querySelector<HTMLElement>('.vkey')
+      key?.focus()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [keyboardTarget])
+
   const close = useCallback(() => {
     if (!isDesktop) return
     void quickMenuService.close()
   }, [])
 
   const onBack = useCallback(() => {
+    if (keyboardTarget) {
+      closeKeyboard(false)
+      return
+    }
     const root = rootRef.current
     const active = document.activeElement
     // Dans une section : retour à son icône ; sur les icônes : fermeture.
@@ -177,13 +214,29 @@ export function QuickMenu() {
       return
     }
     close()
-  }, [close, section])
+  }, [close, section, keyboardTarget, closeKeyboard])
 
   useQuickMenuNav(rootRef, visible, {
     onBack,
     onSwitchSection: switchSection,
     onNorth: () => void quickMenuService.mediaControl('toggle').catch(() => {}),
     onPadKind: (kind) => setPadKind(kind),
+    onTextField: setKeyboardTarget,
+    onPadButton: (button) => {
+      const handle = keyboard.current
+      if (!keyboardTarget || !handle) return false
+      const actions: Record<string, () => void> = {
+        west: handle.backspace,
+        north: handle.space,
+        lb: () => handle.moveCaret(-1),
+        rb: () => handle.moveCaret(1),
+        start: handle.submit,
+        select: handle.toggleShift,
+      }
+      const action = actions[button]
+      action?.()
+      return !!action
+    },
   })
 
   const notify = useCallback((text: string) => setNotice({ text, id: Date.now() }), [])
@@ -199,6 +252,18 @@ export function QuickMenu() {
   const label = QUICK_MENU_SECTIONS.find((item) => item.id === section)?.label
   const kind: PadKind =
     preferences.padGlyphs !== 'auto' ? preferences.padGlyphs : padKind ?? (input.connected ? input.kind : 'xbox')
+  const keyboardHints = useMemo(
+    () => [
+      { buttons: ['south' as const], label: 'Touche' },
+      { buttons: ['west' as const], label: 'Effacer' },
+      { buttons: ['north' as const], label: 'Espace' },
+      { buttons: ['lb' as const, 'rb' as const], label: 'Curseur' },
+      { buttons: ['select' as const], label: 'Majuscule' },
+      { buttons: ['start' as const], label: 'Envoyer' },
+      { buttons: ['east' as const], label: 'Fermer' },
+    ],
+    [],
+  )
   const hints = useMemo(
     () => [
       { buttons: ['south' as const], label: 'Valider' },
@@ -251,8 +316,11 @@ export function QuickMenu() {
           {notice.text}
         </div>
       )}
-      {input.input === 'pad' && visible && <HintBar hints={hints} kind={kind} />}
+      {input.input === 'pad' && visible && <HintBar hints={keyboardTarget ? keyboardHints : hints} kind={kind} />}
       {confirmation && <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />}
+      {keyboardTarget && (
+        <VirtualKeyboard ref={keyboard} target={keyboardTarget} onClose={closeKeyboard} container={rootRef.current} />
+      )}
     </div>
   )
 }

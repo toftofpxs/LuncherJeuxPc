@@ -13,3 +13,5 @@ Nouvelle fonctionnalité : personnalisez votre profil comme jamais.
 Amélioration : vos trophées rapportent désormais davantage.
 Correction : quelques petits soucis d’affichage dans la boutique.
 Amélioration : les guides du Hub et du Social présentent les dernières nouveautés.
+Correction : vos messages s’affichent correctement dans le menu en jeu.
+Amélioration : écrivez à la manette depuis le menu en jeu.

@@ -822,11 +822,13 @@
   background: rgba(var(--ink), 0.08);
 }
 
+/* Teinte d'accent mêlée à la surface : lisible quelle que soit la couleur
+ * d'accent (blanche par défaut) et dans les deux thèmes. */
 .qm-social__bubble.is-mine {
   align-self: flex-end;
   border-radius: 0.9rem 0.9rem 0.25rem 0.9rem;
-  color: #fff;
-  background: var(--accent);
+  color: var(--fg);
+  background: color-mix(in srgb, var(--accent) 32%, rgb(var(--surface)));
 }
 
 .qm-social__bubble.is-failed {
@@ -1331,12 +1333,29 @@
   pointer-events: none;
 }
 
-.qm-nav__badge::before {
+.qm-nav__badge--online::before {
   content: '';
   width: 0.7rem;
   height: 0.7rem;
   border-radius: 50%;
   background: #2fd86b;
+}
+
+/* Compteur (notifications non lues, mises à jour) : pastille en haut à
+ * droite, pour ne pas se confondre avec le statut vert de l'avatar. */
+.qm-nav__badge--count {
+  top: 0.35rem;
+  right: 0.3rem;
+  bottom: auto;
+  justify-content: center;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding: 0 0.3rem;
+  border-radius: 99rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: #ff4d5e;
+  box-shadow: 0 0 0 0.16rem rgb(var(--dock-bg));
 }
 
 /* Point d'alerte (messages non lus, demandes) : en haut à droite. */

@@ -87,9 +87,11 @@ type Props = {
   /** `submit` : « OK » (Entrée est transmise au champ). */
   onClose: (submit: boolean) => void
   ref?: Ref<KeyboardHandle>
+  /** Où afficher le clavier (par défaut : le shell du Hub). Le Quick Menu y passe sa racine. */
+  container?: Element | null
 }
 
-export function VirtualKeyboard({ target, onClose, ref }: Props) {
+export function VirtualKeyboard({ target, onClose, ref, container }: Props) {
   const numeric = target instanceof HTMLInputElement && (target.inputMode === 'decimal' || target.inputMode === 'numeric')
   const [text, setText] = useState(() => target.value)
   const [caret, setCaret] = useState(() => caretOf(target))
@@ -217,7 +219,7 @@ export function VirtualKeyboard({ target, onClose, ref }: Props) {
         </div>
       </div>
     </div>,
-    overlayRoot(),
+    container ?? overlayRoot(),
   )
 }
 

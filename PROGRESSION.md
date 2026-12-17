@@ -1062,3 +1062,11 @@ Première étape de la messagerie de groupe (9 phases prévues). Les messages pr
 - Les étapes enregistrées restent compatibles (le serveur accepte jusqu'à 30 étapes).
 
 **Vérifié** : `tsc`, `oxlint`, build Vite, rendu des démonstrations (quatre onglets Progression, classement, bannière « Ligne d'arrivée » sur le profil) capturé dans Edge. Non vérifié : le parcours complet des guides dans l'application et à la manette.
+
+### Version 0.2.48 – Quick Menu : messages lisibles, clavier virtuel, pastilles du dock (17/12/2026)
+
+- **Messages envoyés illisibles dans le Quick Menu** : les bulles « moi » avaient un fond `var(--accent)` et un texte blanc forcé ; la couleur d'accent par défaut étant le blanc, elles apparaissaient comme des bulles blanches vides. Le fond mêle maintenant l'accent à la surface (`color-mix`) et le texte suit le thème : lisible quelle que soit la couleur d'accent, en thème sombre comme clair.
+- **Clavier virtuel dans le Quick Menu** : A sur un champ de texte (message à un ami…) ouvre le clavier virtuel du Hub, affiché dans le menu ; la navigation reste confinée au clavier, la première touche est sélectionnée d'emblée. Raccourcis : X effacer, Y espace, LB/RB curseur, Select majuscule, Start ou « OK » envoie le message (soumission du formulaire), B ferme le clavier sans quitter la conversation. Barre d'aide adaptée. `VirtualKeyboard` accepte un conteneur (`container`) ; `useQuickMenuNav` gagne `onTextField` et `onPadButton`.
+- **Deux ronds verts sur l'avatar du dock** : le compteur de notifications non lues de la section Profil utilisait le même point vert que le nombre d'amis en ligne, collé à la pastille de statut de l'avatar. Le point vert est réservé aux amis en ligne ; les autres compteurs (notifications, mises à jour) deviennent une pastille rouge numérotée en haut à droite de l'icône.
+
+**Vérifié** : `tsc`, `oxlint`, build Vite, rendu des bulles (accent blanc) et du clavier dans le Quick Menu capturé dans Edge. Non vérifié : la saisie à la manette dans le vrai Quick Menu en jeu.

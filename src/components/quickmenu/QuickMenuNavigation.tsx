@@ -103,7 +103,10 @@ export function QuickMenuNavigation({
             <span className={`qm-nav__icon ${isAvatar ? 'qm-nav__icon--avatar' : ''} qm-nav__icon--${item.id}`}>
               {isAvatar ? avatar : ICONS[item.id]}
             </span>
-            {!!count && <span className="qm-nav__badge">{count > 9 ? '9+' : count}</span>}
+            {/* Point vert : amis en ligne. Ailleurs (notifications, mises à jour), un compteur. */}
+            {!!count && (
+              <span className={`qm-nav__badge ${item.id === 'social' ? 'qm-nav__badge--online' : 'qm-nav__badge--count'}`}>{count > 9 ? '9+' : count}</span>
+            )}
             {alert && <span className="qm-nav__alert" aria-hidden="true" />}
           </button>
         )
