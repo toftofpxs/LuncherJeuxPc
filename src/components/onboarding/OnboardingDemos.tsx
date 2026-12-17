@@ -5,8 +5,14 @@ import { backdropImage, fallbackGradient, formatPlaytime, initials, tileImage } 
 import { quickMenuService } from '../../services/quickMenuService'
 import { updatePreferences, usePreferences } from '../../settings/store'
 import { PLATFORM_LABELS, type Game, type Platform } from '../../types/game'
-import { BellIcon, DownloadIcon, FilmIcon, GaugeIcon, NewsIcon, StarIcon, TrophyIcon, UsersIcon } from '../Icons'
+import { RARITY_LABEL, TROPHY_COINS, type CosmeticKind, type ItemRarity, type Rarity } from '../../services/trophyService'
+import { GhCoin } from '../coins/CoinArt'
+import { ItemVisual, RarityTag } from '../coins/ItemVisual'
+import { BagIcon, BellIcon, DownloadIcon, FilmIcon, GaugeIcon, NewsIcon, StarIcon, TrophyIcon, UsersIcon, WrappedIcon } from '../Icons'
 import { GamepadIcon, MusicIcon, PowerIcon, SlidersIcon, UserIcon } from '../quickmenu/QuickMenuIcons'
+import { LevelBadge, Medal } from '../trophies/TrophyArt'
+import '../trophies/trophies.css'
+import '../coins/coins.css'
 
 /*
  * Démonstrations des étapes du guide. Elles montrent la bibliothèque réelle
@@ -345,6 +351,180 @@ export function ExperienceDemo({ games }: { games: Game[] }) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Progression : trophées, niveaux et défis, GH Coins, Wrapped          */
+/* ------------------------------------------------------------------ */
+
+type ProgressTab = 'trophies' | 'level' | 'store' | 'wrapped'
+
+const PROGRESS_TABS: { id: ProgressTab; label: string; icon: React.ReactNode; text: string }[] = [
+  {
+    id: 'trophies',
+    label: 'Trophées',
+    icon: <TrophyIcon />,
+    text: 'Des trophées Gaming Hub, du Bronze au Légendaire, se débloquent en jouant, en explorant le Hub et avec vos amis. Chacun rapporte de l’XP et des GH Coins, une seule fois.',
+  },
+  {
+    id: 'level',
+    label: 'Niveau et défis',
+    icon: <StarIcon />,
+    text: 'L’XP fait monter votre niveau. Chaque semaine, de nouveaux défis faciles, moyens et difficiles vous attendent, avec leurs récompenses.',
+  },
+  {
+    id: 'store',
+    label: 'GH Coins et Store',
+    icon: <BagIcon />,
+    text: 'Les GH Coins se gagnent uniquement en jouant, jamais avec de l’argent réel. Dépensez-les dans le Gaming Hub Store : bannières, avatars, cadres, thèmes, effets…',
+  },
+  {
+    id: 'wrapped',
+    label: 'Gaming Wrapped',
+    icon: <WrappedIcon />,
+    text: 'Chaque mois et chaque année, un bilan de vos parties : temps de jeu, jeux préférés, moments forts, à revoir et à partager.',
+  },
+]
+
+const DEMO_MEDALS: { rarity: Rarity; icon: string }[] = [
+  { rarity: 'bronze', icon: 'play' },
+  { rarity: 'silver', icon: 'handshake' },
+  { rarity: 'gold', icon: 'target' },
+  { rarity: 'platinum', icon: 'crown' },
+  { rarity: 'legendary', icon: 'infinity' },
+]
+
+const DEMO_CHALLENGES = [
+  { name: 'Jouer 3 jours cette semaine', level: 'Facile', progress: 2 / 3, coins: 15 },
+  { name: 'Lancer 5 jeux différents', level: 'Moyen', progress: 0.4, coins: 35 },
+  { name: 'Débloquer un trophée Or', level: 'Difficile', progress: 0, coins: 75 },
+]
+
+const DEMO_ITEMS: { id: string; kind: CosmeticKind; name: string; rarity: ItemRarity; cost: number }[] = [
+  { id: 'banner_nebula', kind: 'banner', name: 'Nébuleuse', rarity: 'epic', cost: 900 },
+  { id: 'badge_chip', kind: 'badge', name: 'Puce', rarity: 'rare', cost: 300 },
+  { id: 'avatar_fox', kind: 'avatar', name: 'Renard', rarity: 'common', cost: 200 },
+]
+
+export function ProgressDemo({ games }: { games: Game[] }) {
+  const [tab, setTab] = useState<ProgressTab>('trophies')
+  const current = PROGRESS_TABS.find((item) => item.id === tab)!
+  const minutes = games.reduce((sum, game) => sum + game.playtimeMinutes, 0)
+  const top = [...games].sort((a, b) => b.playtimeMinutes - a.playtimeMinutes)[0]
+
+  return (
+    <div className="onb-experience onb-progress">
+      <div className="onb-tabs" role="tablist" aria-label="Progression">
+        {PROGRESS_TABS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={item.id === tab}
+            className={`onb-tab ${item.id === tab ? 'is-active' : ''}`}
+            onClick={() => setTab(item.id)}
+            onFocus={() => setTab(item.id)}
+          >
+            {item.icon}
+            {item.label}
+          </button>
+        ))}
+      </div>
+      <div className="onb-screen onb-experience__panel" key={tab} role="tabpanel">
+        <span className="onb-badge">Aperçu</span>
+        {tab === 'trophies' && (
+          <div className="onb-medals">
+            {DEMO_MEDALS.map((medal, index) => (
+              <span key={medal.rarity} className="onb-medals__item" style={{ '--i': index } as React.CSSProperties}>
+                <Medal rarity={medal.rarity} icon={medal.icon} size="large" />
+                <strong>{RARITY_LABEL[medal.rarity]}</strong>
+                <small>
+                  +{TROPHY_COINS[medal.rarity]} <GhCoin size="tiny" />
+                </small>
+              </span>
+            ))}
+          </div>
+        )}
+        {tab === 'level' && (
+          <div className="onb-level">
+            <div className="onb-level__head">
+              <LevelBadge level={12} size="large" />
+              <div>
+                <strong>Niveau 12</strong>
+                <span className="onb-level__bar" style={{ '--v': 0.64 } as React.CSSProperties}>
+                  <i />
+                </span>
+                <small>Encore 340 XP avant le niveau 13</small>
+              </div>
+            </div>
+            <ul className="onb-level__challenges">
+              {DEMO_CHALLENGES.map((challenge, index) => (
+                <li key={challenge.name} style={{ '--i': index, '--v': challenge.progress } as React.CSSProperties}>
+                  <span>
+                    {challenge.name}
+                    <small>{challenge.level}</small>
+                  </span>
+                  <i className="onb-level__progress" />
+                  <em>
+                    +{challenge.coins} <GhCoin size="tiny" />
+                  </em>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {tab === 'store' && (
+          <div className="onb-store">
+            <div className="onb-store__wallet">
+              <GhCoin size="large" spin />
+              <div>
+                <small>Votre solde</small>
+                <strong>1 250 GHC</strong>
+              </div>
+            </div>
+            <div className="onb-store__items">
+              {DEMO_ITEMS.map((item, index) => (
+                <span key={item.id} className={`onb-store__item rarity--${item.rarity}`} style={{ '--i': index } as React.CSSProperties}>
+                  <span className="onb-store__stage">
+                    <ItemVisual item={item} />
+                  </span>
+                  <span className="onb-store__name">
+                    <RarityTag rarity={item.rarity} short />
+                    {item.name}
+                  </span>
+                  <small>
+                    <GhCoin size="tiny" /> {item.cost.toLocaleString('fr-FR')}
+                  </small>
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+        {tab === 'wrapped' && (
+          <div className="onb-stats">
+            <div className="onb-stat">
+              <strong>{minutes > 0 ? formatPlaytime(minutes)?.replace(' de jeu', '') : '—'}</strong>
+              <small>de jeu suivi</small>
+            </div>
+            <div className="onb-stat">
+              <strong className="onb-stat__game">{top && top.playtimeMinutes > 0 ? top.title : '—'}</strong>
+              <small>votre jeu le plus joué</small>
+            </div>
+            <div className="onb-stat">
+              <strong>
+                <WrappedIcon />
+              </strong>
+              <small>bilan à partager</small>
+            </div>
+            {minutes === 0 && <p className="onb-note">Votre premier bilan se remplira au fil de vos parties.</p>}
+          </div>
+        )}
+        <p className="onb-experience__text" key={`text-${tab}`}>
+          {current.text}
+        </p>
+      </div>
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------ */
 /* Overlay (Quick Menu)                                                 */
 /* ------------------------------------------------------------------ */
 
@@ -435,7 +615,7 @@ const CUSTOM_AREAS = [
   'Dynamic Game Atmosphere',
   'Sons et musique',
   'Animations',
-  'Manette',
+  'Manette et profils par jeu',
   'Presets',
 ]
 

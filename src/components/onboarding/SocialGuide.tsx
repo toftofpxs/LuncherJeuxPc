@@ -1,12 +1,12 @@
 import { GuideShell, type GuideHostProps, type GuideStep } from './GuideShell'
 import { WordsTitle } from './Onboarding'
-import { ChatDemo, FriendsDemo, NotificationsDemo, PresenceDemo, ProfileDemo, SocialConstellation } from './SocialDemos'
+import { ChatDemo, FriendsDemo, LeaderboardDemo, NotificationsDemo, PresenceDemo, ProfileDemo, SocialConstellation } from './SocialDemos'
 import '../friends/friends.css'
 import './social.css'
 
 /**
  * Guide de découverte du Social : profil, amis, messages, présence,
- * notifications. Indépendant du guide Gaming. Ouvert à la première visite
+ * progression entre amis, notifications. Indépendant du guide Gaming. Ouvert à la première visite
  * de l'espace Social avec un compte connecté, ou depuis l'espace Social et
  * Paramètres › Préférences générales. Ses démonstrations sont fictives et
  * locales : rien n'est envoyé.
@@ -23,7 +23,8 @@ const STEPS: GuideStep[] = [
     points: [
       'Avatar, pseudo et identifiant unique à 8 chiffres',
       'Description, bannière et couleur à votre goût',
-      'Jeux, succès et statistiques en vitrine',
+      'Bannière, avatar, cadre, titre et effets du Gaming Hub Store',
+      'Niveau, jeux, succès et trophées favoris en vitrine',
       'Chaque information visible par tous, vos amis ou vous seul',
     ],
   },
@@ -62,6 +63,18 @@ const STEPS: GuideStep[] = [
       'En ligne, Absent, Occupé ou Invisible',
       'Le jeu en cours, et la partie à rejoindre quand le jeu le permet',
       'Statut et jeu en cours visibles selon vos réglages de confidentialité',
+    ],
+  },
+  {
+    id: 'progress',
+    hue: 42,
+    eyebrow: 'Progression',
+    title: 'Progressez avec vos amis.',
+    lead: 'Niveaux, XP et trophées se comparent entre amis. Changez de période pour voir qui mène.',
+    points: [
+      'Classement entre amis à la semaine, au mois ou depuis toujours',
+      'Classement général facultatif, à activer vous-même',
+      'Niveau et trophées visibles par tous, vos amis ou vous seul',
     ],
   },
   {
@@ -124,6 +137,7 @@ export function SocialGuide(host: GuideHostProps) {
           {step.id === 'friends' && <FriendsDemo motion={motion} />}
           {step.id === 'messages' && <ChatDemo motion={motion} />}
           {step.id === 'presence' && <PresenceDemo />}
+          {step.id === 'progress' && <LeaderboardDemo />}
           {step.id === 'notifications' && <NotificationsDemo motion={motion} />}
         </>
       )}

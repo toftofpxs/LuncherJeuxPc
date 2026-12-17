@@ -12,3 +12,4 @@ Nouvelle fonctionnalité : une monnaie à gagner en jouant, et une boutique pour
 Nouvelle fonctionnalité : personnalisez votre profil comme jamais.
 Amélioration : vos trophées rapportent désormais davantage.
 Correction : quelques petits soucis d’affichage dans la boutique.
+Amélioration : les guides du Hub et du Social présentent les dernières nouveautés.

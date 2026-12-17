@@ -1054,3 +1054,11 @@ Première étape de la messagerie de groupe (9 phases prévues). Les messages pr
 - Les badges sont centrés dans leur aperçu (fiche d'objet, vignettes) : ils étaient posés sur une ligne de texte, donc remontés.
 
 **Vérifié** : `tsc`, `oxlint`, build Vite, rendu de la carte (bannière « Ligne d'arrivée ») et des aperçus de badge capturé dans Edge. Non vérifié : dans l'application elle-même.
+
+### Version 0.2.47 – Guides du Hub et du Social mis à jour (17/12/2026)
+
+- **Guide de bienvenue Gaming** : nouvelle étape « Progression » (huit étapes au lieu de sept), avec une démonstration à onglets : trophées du Bronze au Légendaire et leurs GH Coins, niveau et défis de la semaine, solde et objets du Gaming Hub Store (vrais visuels et prix du catalogue), Gaming Wrapped (temps de jeu et jeu le plus joué réels, sinon des tirets). Étape Personnalisation : la manette et ses profils par jeu sont cités.
+- **Guide du Social** : l'étape Profil cite les objets du Gaming Hub Store et les trophées favoris ; la démonstration de profil essaie trois bannières du Store, montre le niveau, un titre et trois trophées mis en avant. Nouvelle étape « Progression » avec un classement fictif entre amis (semaine, mois, depuis toujours) où « Vous » est mis en avant, et le rappel du classement général facultatif et des réglages de visibilité.
+- Les étapes enregistrées restent compatibles (le serveur accepte jusqu'à 30 étapes).
+
+**Vérifié** : `tsc`, `oxlint`, build Vite, rendu des démonstrations (quatre onglets Progression, classement, bannière « Ligne d'arrivée » sur le profil) capturé dans Edge. Non vérifié : le parcours complet des guides dans l'application et à la manette.

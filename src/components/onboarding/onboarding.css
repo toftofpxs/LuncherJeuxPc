@@ -1431,6 +1431,207 @@
   }
 }
 
+/* ---------- Progression : trophées, niveau, GH Coins, Wrapped ---------- */
+
+.onb-progress .onb-experience__panel {
+  padding-top: 3rem;
+}
+
+.onb-medals {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.onb-medals__item {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  text-align: center;
+  animation: onb-pop 0.6s calc(0.1s + var(--i) * 0.08s) var(--ease) both;
+}
+
+.onb-medals__item .medal {
+  margin-bottom: 0.4rem;
+}
+
+.onb-medals__item strong {
+  font-size: 0.95rem;
+}
+
+.onb-medals__item small,
+.onb-level__challenges em {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-style: normal;
+  color: #ffcf6b;
+}
+
+.onb-level {
+  display: grid;
+  gap: 1.3rem;
+}
+
+.onb-level__head {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+}
+
+.onb-level__head > div {
+  display: grid;
+  flex: 1;
+  gap: 0.45rem;
+}
+
+.onb-level__head strong {
+  font-size: 1.25rem;
+}
+
+.onb-level__head small {
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.onb-level__bar,
+.onb-level__progress {
+  display: block;
+  height: 0.45rem;
+  overflow: hidden;
+  border-radius: 99rem;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.onb-level__bar i,
+.onb-level__progress::after {
+  content: '';
+  display: block;
+  width: calc(var(--v) * 100%);
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--onb-mark) 70%, #fff), var(--onb-mark));
+  transform-origin: left;
+  animation: onb-grow 1s 0.3s var(--ease) both;
+}
+
+@keyframes onb-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.onb-level__challenges {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.onb-level__challenges li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6rem auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: 0.8rem;
+  background: rgba(255, 255, 255, 0.05);
+  animation: onb-rise 0.5s calc(0.15s + var(--i) * 0.08s) var(--ease) both;
+}
+
+.onb-level__challenges li > span {
+  display: grid;
+  font-size: 0.92rem;
+}
+
+.onb-level__challenges small {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.onb-store {
+  display: grid;
+  gap: 1.2rem;
+}
+
+.onb-store__wallet {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.onb-store__wallet > div {
+  display: grid;
+}
+
+.onb-store__wallet small {
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.onb-store__wallet strong {
+  font-size: 1.5rem;
+  color: #ffcf6b;
+}
+
+.onb-store__items {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.onb-store__item {
+  display: grid;
+  gap: 0.35rem;
+  overflow: hidden;
+  padding-bottom: 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--rar) 35%, rgba(255, 255, 255, 0.08));
+  border-radius: 0.9rem;
+  background: rgba(255, 255, 255, 0.04);
+  animation: onb-pop 0.55s calc(0.1s + var(--i) * 0.08s) var(--ease) both;
+}
+
+.onb-store__stage {
+  position: relative;
+  display: grid;
+  height: 5.6rem;
+  overflow: hidden;
+  background: radial-gradient(70% 70% at 50% 115%, color-mix(in srgb, var(--rar) 28%, transparent), transparent 70%);
+}
+
+.onb-store__name {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.7rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.onb-store__item > small {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0 0.7rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #ffcf6b;
+}
+
+.onb-stat__game {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.onb-stat strong svg {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
 /* ---------- Animations réduites ou coupées ---------- */
 
 .shell[data-motion='reduced'] .onb-wall__column,

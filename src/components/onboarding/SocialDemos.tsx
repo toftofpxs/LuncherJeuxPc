@@ -3,6 +3,9 @@ import { formatHubId, STATUS_TEXT, type ChosenStatus, type OnlineStatus } from '
 import { PlayerAvatar } from '../friends/PlayerAvatar'
 import { BellIcon, CheckIcon, CloseIcon, SearchIcon, SendIcon, TrophyIcon, UsersIcon } from '../Icons'
 import { ChatIcon, GamepadIcon } from '../quickmenu/QuickMenuIcons'
+import { LevelBadge, Medal } from '../trophies/TrophyArt'
+import '../trophies/trophies.css'
+import '../coins/cosmetics.css'
 
 /*
  * Démonstrations du guide Social. Tout y est fictif et local : joueurs
@@ -104,11 +107,19 @@ const VIEWERS: { id: Viewer; label: string }[] = [
   { id: 'other', label: 'Un autre joueur' },
 ]
 const ACCENTS = ['#8b7bff', '#3d8bff', '#ff4fa3', '#3fd6a0', '#ffb547']
+/** Bannières du Gaming Hub Store essayées sur le profil fictif. */
+const BANNERS: { id: string | null; label: string }[] = [
+  { id: null, label: 'Couleur' },
+  { id: 'banner_dusk', label: 'Crépuscule' },
+  { id: 'banner_finish', label: 'Ligne d’arrivée' },
+  { id: 'banner_nebula', label: 'Nébuleuse' },
+]
 
 export function ProfileDemo() {
   const nova = player('nova')
   const [accent, setAccent] = useState(ACCENTS[0])
   const [viewer, setViewer] = useState<Viewer>('friend')
+  const [banner, setBanner] = useState<string | null>(null)
   // Réglages fictifs de Nova : description publique, le reste pour les amis.
   const sees = (visibility: 'public' | 'friends') => viewer === 'me' || visibility === 'public' || viewer === 'friend'
 
@@ -116,11 +127,15 @@ export function ProfileDemo() {
     <div className="onb-profile">
       <div className="onb-screen onb-profile__card" style={{ '--pa': accent } as React.CSSProperties}>
         <span className="onb-badge">Profil fictif</span>
-        <div className="onb-profile__banner" />
+        <div className={`onb-profile__banner ${banner ? `gh-banner gh-banner--${banner}` : ""}`} />
         <div className="onb-profile__identity">
           <DemoAvatar who={nova} status="online" size="large" />
           <div>
-            <strong>{nova.username}</strong>
+            <strong>
+              {nova.username}
+              <LevelBadge level={27} size="small" />
+            </strong>
+            <span className="onb-profile__title">Pilote d’élite</span>
             <small>{formatHubId(nova.hubId)}</small>
             <span className="onb-profile__status">
               <span className="status-dot status-dot--online" /> En ligne
@@ -142,6 +157,11 @@ export function ProfileDemo() {
               <span className="onb-stat-chip">
                 <UsersIcon />
                 <strong>27</strong> amis
+              </span>
+              <span className="onb-stat-chip onb-profile__medals" title="Trophées mis en avant">
+                <Medal rarity="gold" icon="target" size="small" />
+                <Medal rarity="platinum" icon="crown" size="small" />
+                <Medal rarity="silver" icon="handshake" size="small" />
               </span>
             </>
           ) : (
@@ -168,6 +188,23 @@ export function ProfileDemo() {
           </div>
         </div>
         <div className="onb-control">
+          <span>Bannière</span>
+          <div className="onb-segment" role="radiogroup" aria-label="Bannière du profil">
+            {BANNERS.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                role="radio"
+                aria-checked={banner === item.id}
+                className={`onb-chip ${banner === item.id ? 'is-active' : ''}`}
+                onClick={() => setBanner(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="onb-control">
           <span>Vu par</span>
           <div className="onb-segment" role="radiogroup" aria-label="Voir le profil comme">
             {VIEWERS.map((item) => (
@@ -183,6 +220,69 @@ export function ProfileDemo() {
               </button>
             ))}
           </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Progression entre amis : classement                                  */
+/* ------------------------------------------------------------------ */
+
+type Period = 'week' | 'month' | 'all'
+const PERIODS: { id: Period; label: string }[] = [
+  { id: 'week', label: 'Cette semaine' },
+  { id: 'month', label: 'Ce mois-ci' },
+  { id: 'all', label: 'Depuis toujours' },
+]
+
+/** XP fictive gagnée par période ; « Vous » est le joueur du guide. */
+const BOARD: { who: DemoPlayer; level: number; xp: Record<Period, number> }[] = [
+  { who: player('nova'), level: 27, xp: { week: 640, month: 2150, all: 18400 } },
+  { who: player('kairo'), level: 19, xp: { week: 820, month: 1780, all: 9900 } },
+  { who: { id: 'me', username: 'Vous', hubId: '00000000', hue: 222 }, level: 14, xp: { week: 710, month: 1990, all: 6100 } },
+  { who: player('lumi'), level: 31, xp: { week: 230, month: 1240, all: 24800 } },
+  { who: player('axel'), level: 9, xp: { week: 410, month: 860, all: 3150 } },
+]
+
+export function LeaderboardDemo() {
+  const [period, setPeriod] = useState<Period>('week')
+  const rows = useMemo(() => [...BOARD].sort((a, b) => b.xp[period] - a.xp[period]), [period])
+  return (
+    <div className="onb-board">
+      <div className="onb-screen onb-board__card">
+        <span className="onb-badge">Classement fictif</span>
+        <strong className="onb-board__title">Classement entre amis</strong>
+        <ol className="onb-board__list" key={period}>
+          {rows.map((row, index) => (
+            <li key={row.who.id} className={row.who.id === 'me' ? 'is-me' : ''} style={{ '--i': index } as React.CSSProperties}>
+              <span className="onb-board__rank">{index + 1}</span>
+              <DemoAvatar who={row.who} size="small" />
+              <span className="onb-board__name">{row.who.username}</span>
+              <LevelBadge level={row.level} size="small" />
+              <span className="onb-board__xp">
+                {row.xp[period].toLocaleString('fr-FR')} <small>XP</small>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div className="onb-control">
+        <span>Période</span>
+        <div className="onb-segment" role="radiogroup" aria-label="Période du classement">
+          {PERIODS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="radio"
+              aria-checked={period === item.id}
+              className={`onb-chip ${period === item.id ? 'is-active' : ''}`}
+              onClick={() => setPeriod(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
         </div>
       </div>
     </div>

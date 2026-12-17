@@ -2,10 +2,10 @@ import type { Profile } from '../../settings/types'
 import type { Game } from '../../types/game'
 import { Avatar } from '../Avatar'
 import { GuideShell, type GuideHostProps, type GuideStep } from './GuideShell'
-import { CoverWall, CustomizeDemo, ExperienceDemo, HomeDemo, LibraryDemo, OverlayDemo } from './OnboardingDemos'
+import { CoverWall, CustomizeDemo, ExperienceDemo, HomeDemo, LibraryDemo, OverlayDemo, ProgressDemo } from './OnboardingDemos'
 
 /**
- * Guide de bienvenue Gaming (« Get Started ») : sept étapes plein écran,
+ * Guide de bienvenue Gaming (« Get Started ») : huit étapes plein écran,
  * chacune avec une démonstration manipulable. Ouvert à la première connexion
  * d'un compte, ou depuis Paramètres › Préférences générales.
  */
@@ -36,6 +36,13 @@ const STEPS: GuideStep[] = [
     lead: 'Performances, statistiques et nouvelles de vos jeux, sans ouvrir d’autre application.',
   },
   {
+    id: 'progress',
+    hue: 42,
+    eyebrow: 'Progression',
+    title: 'Chaque partie vous fait avancer.',
+    lead: 'Trophées, niveaux, défis de la semaine et GH Coins à dépenser dans le Gaming Hub Store. Parcourez les onglets.',
+  },
+  {
     id: 'overlay',
     hue: 290,
     eyebrow: 'Overlay',
@@ -47,7 +54,7 @@ const STEPS: GuideStep[] = [
     hue: 320,
     eyebrow: 'Personnalisation',
     title: 'À votre image.',
-    lead: 'Thèmes, fonds, sons, animations : chaque détail se règle dans les Paramètres.',
+    lead: 'Thèmes, fonds, sons, animations, manette : chaque détail se règle dans les Paramètres.',
   },
   { id: 'ready', hue: 222, eyebrow: '', title: 'Votre univers gaming est prêt.', hero: true },
 ]
@@ -112,6 +119,7 @@ export function GamingGuide({
           {step.id === 'library' && <LibraryDemo games={games} scanning={scanning} />}
           {step.id === 'home' && <HomeDemo games={games} />}
           {step.id === 'experience' && <ExperienceDemo games={games} />}
+          {step.id === 'progress' && <ProgressDemo games={games} />}
           {step.id === 'overlay' && <OverlayDemo games={games} motion={host.motion !== 'off'} />}
           {step.id === 'customize' && <CustomizeDemo />}
         </>
