@@ -7,6 +7,8 @@ import { Button, ErrorLine, Loading, PageHead, Panel, Status, useRpc } from '../
 type Check = { service: string; ok: boolean; latency_ms: number; detail: string | null }
 type Probe = {
   at: string; checks: Check[]
+  /** Fonctions facultatives non déployées (404) : ni panne ni alerte. */
+  absent?: string[]
   db: { query_ms: number; database_bytes: number; connections: number; server_version: string; tables: { table: string; rows: number }[]; storage: { bucket: string; files: number; bytes: number }[]; alerts: { service: string; event: string; count: number }[] }
 }
 
@@ -60,6 +62,14 @@ export function Monitoring() {
                   <td><Status tone={c.ok ? (c.latency_ms > 1500 ? 'warning' : 'good') : 'critical'} label={c.ok ? (c.latency_ms > 1500 ? 'Lent' : 'Opérationnel') : 'Indisponible'} /></td>
                   <td className="num">{num(c.latency_ms)} ms</td>
                   <td className="muted small">{c.detail ?? ''}</td>
+                </tr>
+              ))}
+              {(probe.absent ?? []).map((name) => (
+                <tr key={name}>
+                  <td>{LABEL[name] ?? name} <span className="mono tiny muted">{name}</span></td>
+                  <td><Status tone="neutral" label="Non déployé" /></td>
+                  <td className="num muted">—</td>
+                  <td className="muted small">Fonction facultative absente du projet : aucune alerte.</td>
                 </tr>
               ))}</tbody>
             </table>

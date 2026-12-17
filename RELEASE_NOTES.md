@@ -8,4 +8,4 @@
     Correction : …
   Ce commentaire n'est pas publié.
 -->
-Amélioration : les annonces de Gaming Hub s’affichent instantanément, sans relancer le Hub.
+Correction : le Hub se rouvre correctement après une mise à jour.

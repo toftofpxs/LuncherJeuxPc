@@ -16,7 +16,8 @@ import {
 
 export type Sql = (text: string, params: unknown[]) => Promise<Record<string, unknown>[]>
 
-export type Probe = { service: string; url: string; headers?: Record<string, string>; okStatus?: number[] }
+/** `optional` : fonction facultative ; absente (404), elle est « non déployée », pas en panne. */
+export type Probe = { service: string; url: string; headers?: Record<string, string>; okStatus?: number[]; optional?: boolean }
 
 export type Deps = {
   sql: Sql
@@ -209,11 +210,11 @@ export function createHandler(deps: Deps) {
 
   /* ---------------- Monitoring ---------------- */
 
-  async function timed(service: string, run: () => Promise<{ ok: boolean; detail?: string }>) {
+  async function timed(service: string, run: () => Promise<{ ok: boolean; detail?: string; absent?: boolean }>) {
     const t0 = deps.now()
     try {
       const r = await run()
-      return { service, ok: r.ok, latency_ms: Math.round(deps.now() - t0), detail: r.detail ?? null }
+      return { service, ok: r.ok, latency_ms: Math.round(deps.now() - t0), detail: r.detail ?? null, absent: r.absent ?? false }
     } catch (e) {
       return { service, ok: false, latency_ms: Math.round(deps.now() - t0), detail: String((e as Error)?.message ?? e).slice(0, 200) }
     }
@@ -232,6 +233,7 @@ export function createHandler(deps: Deps) {
         try {
           const res = await deps.fetch(p.url, { method: 'GET', headers: p.headers, signal: ctrl.signal })
           await res.body?.cancel()
+          if (p.optional && res.status === 404) return { ok: true, absent: true }
           const ok = (p.okStatus ?? [200]).includes(res.status)
           return { ok, detail: ok ? undefined : `HTTP ${res.status}` }
         } finally {
@@ -239,9 +241,10 @@ export function createHandler(deps: Deps) {
         }
       })),
     ])
-    await call(token, 'health_record', { checks, _passive: true }, req)
+    const present = checks.filter((c) => !c.absent).map(({ absent: _absent, ...c }) => c)
+    await call(token, 'health_record', { checks: present, _passive: true }, req)
     const db = await call(token, 'db_health', { _passive: true }, req)
-    return { checks, db, at: new Date(deps.now()).toISOString() }
+    return { checks: present, absent: checks.filter((c) => c.absent).map((c) => c.service), db, at: new Date(deps.now()).toISOString() }
   }
 
   /* ---------------- Flux temps réel (SSE sur fetch) ---------------- */

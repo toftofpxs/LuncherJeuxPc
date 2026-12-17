@@ -1119,3 +1119,11 @@ Première étape de la messagerie de groupe (9 phases prévues). Les messages pr
 - **Hub** (`hubStatusService`) : écoute du canal `hub-status` → relecture immédiate de l'état (et des visuels de badges) ; relecture pile à `next_change_at`, au retour de la connexion, au retour sur la fenêtre et à chaque reconnexion du temps réel ; relecture toutes les 5 minutes gardée en filet de sécurité.
 
 **Vérifié** : `console.test.mjs` (signal envoyé à chaque changement, vide, annonce programmée invisible avant l'heure, échéance annoncée), tests hub, coins, wrapped, `tsc`. Non vérifié : réception du signal dans le Hub installé (dépend de l'accès public aux canaux Realtime, activé par défaut).
+
+
+### Version 0.2.54 – Réouverture du Hub après une mise à jour ; surveillance des fonctions facultatives (17/12/2026)
+
+- **Réouverture après mise à jour** : l'installateur relance le Hub avec les arguments de la session précédente. Un Hub démarré avec Windows revenait donc avec `--autostart` et n'ouvrait que la petite question « Envie de jouer aujourd'hui ? » (ou rien de visible) : le joueur devait relancer le Hub à la main. Le premier lancement d'une nouvelle version (`startup::first_run_of_version`, clé `last_run_version`) ouvre désormais toujours le Hub. Effectif pour les mises à jour faites à partir de cette version.
+- **Developer Console › Monitoring** : les fonctions facultatives (`steam-presence`, `steam-library`, `gif-search`) absentes du projet (404) sont « Non déployé » au lieu d'« Indisponible », sans alerte ni « Erreur technique » répétée dans le flux d'activité. `admin-api` redéployée.
+
+**Vérifié** : `cargo test` (premier lancement de chaque version détecté une seule fois), `cargo check`, `admin-api.test.mjs`, `tsc` de la console. Non vérifié : mise à jour réelle sur un PC démarré avec Windows.

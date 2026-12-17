@@ -37,9 +37,9 @@ const probes: Probe[] = SUPABASE_URL
       { service: 'storage', url: `${SUPABASE_URL}/storage/v1/bucket`, headers: { apikey: ANON_KEY }, okStatus: [200, 400, 401, 403] },
       { service: 'realtime', url: `${SUPABASE_URL}/realtime/v1/api/ping`, headers: { apikey: ANON_KEY }, okStatus: [200, 401, 404] },
       { service: 'auth-email', url: `${SUPABASE_URL}/functions/v1/auth-email`, okStatus: [200, 204, 400, 401, 405] },
-      { service: 'gif-search', url: `${SUPABASE_URL}/functions/v1/gif-search`, okStatus: [200, 204, 400, 401, 405] },
-      { service: 'steam-presence', url: `${SUPABASE_URL}/functions/v1/steam-presence`, okStatus: [200, 204, 400, 401, 405] },
-      { service: 'steam-library', url: `${SUPABASE_URL}/functions/v1/steam-library`, okStatus: [200, 204, 400, 401, 405] },
+      { service: 'gif-search', url: `${SUPABASE_URL}/functions/v1/gif-search`, okStatus: [200, 204, 400, 401, 405], optional: true },
+      { service: 'steam-presence', url: `${SUPABASE_URL}/functions/v1/steam-presence`, okStatus: [200, 204, 400, 401, 405], optional: true },
+      { service: 'steam-library', url: `${SUPABASE_URL}/functions/v1/steam-library`, okStatus: [200, 204, 400, 401, 405], optional: true },
     ]
   : []
 

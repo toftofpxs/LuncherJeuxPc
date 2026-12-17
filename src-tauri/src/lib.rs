@@ -108,8 +108,15 @@ pub fn run() {
             // Manettes : profils et remapping (inactif tant qu'il n'est pas activé).
             controller::init(app.handle());
             // Ouverture de session Windows : d'abord la petite question.
-            let ask = startup::launched_at_login()
-                && startup::should_ask(&app.state::<AppState>().db.lock().unwrap());
+            // Juste après une mise à jour, toujours le Hub (l'installateur le
+            // relance avec `--autostart` s'il avait démarré avec Windows).
+            let ask = {
+                let state = app.state::<AppState>();
+                let conn = state.db.lock().unwrap();
+                let version = app.package_info().version.to_string();
+                let just_updated = startup::first_run_of_version(&conn, &version);
+                startup::launched_at_login() && !just_updated && startup::should_ask(&conn)
+            };
             if ask {
                 startup::open_prompt(app.handle(), false)?;
             } else {

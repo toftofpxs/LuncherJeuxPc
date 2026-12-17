@@ -29,6 +29,25 @@ pub fn launched_at_login() -> bool {
     std::env::args().any(|arg| arg == AUTOSTART_ARG)
 }
 
+/// Version lancée pour la dernière fois (clé `settings`).
+const LAST_RUN_VERSION: &str = "last_run_version";
+
+/// Premier lancement d'une nouvelle version (juste après une mise à jour).
+/// L'installateur relance le Hub avec les arguments de la session
+/// précédente : un Hub démarré avec Windows revient avec `--autostart` et
+/// n'ouvrirait que la petite question. Après une mise à jour, le Hub
+/// s'ouvre donc toujours normalement. La version courante est retenue.
+pub fn first_run_of_version(conn: &rusqlite::Connection, version: &str) -> bool {
+    let previous = db::get_setting(conn, LAST_RUN_VERSION).ok().flatten();
+    if previous.as_deref() == Some(version) {
+        return false;
+    }
+    let _ = db::save_setting(conn, LAST_RUN_VERSION, version);
+    // Aucune version retenue : Hub antérieur à ce réglage, donc tout juste
+    // mis à jour (ou première installation) ; ouvrir le Hub est le bon choix.
+    true
+}
+
 /// Réglage « Demander si je veux jouer » (préférence `autostartPrompt`,
 /// activée par défaut), lu avant que l'interface existe.
 pub fn should_ask(conn: &rusqlite::Connection) -> bool {
@@ -239,4 +258,24 @@ fn registered_command() -> Option<String> {
 #[cfg(not(windows))]
 fn write_registration(_enabled: bool) -> AppResult<()> {
     Err(AppError::msg("Disponible uniquement sous Windows."))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn first_run_of_each_version_is_detected_once() {
+        let path = std::env::temp_dir().join(format!("gaming-hub-startup-{}.db", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        let conn = db::open(&path).unwrap();
+        // Hub antérieur au réglage : considéré comme tout juste mis à jour.
+        assert!(first_run_of_version(&conn, "0.2.54"));
+        assert!(!first_run_of_version(&conn, "0.2.54"));
+        // Mise à jour suivante : une seule fois encore.
+        assert!(first_run_of_version(&conn, "0.2.55"));
+        assert!(!first_run_of_version(&conn, "0.2.55"));
+        drop(conn);
+        let _ = std::fs::remove_file(path);
+    }
 }
