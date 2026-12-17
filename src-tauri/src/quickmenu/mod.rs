@@ -7,7 +7,8 @@
 //! - `pad` / `hid` : manettes XInput et PlayStation lues en arrière-plan ;
 //! - `media` : lecteur multimédia (contrôles multimédias de Windows) ;
 //! - `audio` : volumes général et par application ;
-//! - `power` : mode performances (mode d'alimentation de Windows).
+//! - `power` : mode performances (mode d'alimentation de Windows) ;
+//! - `pause` : jeu en pause (ou manette neutralisée) pendant le menu.
 //!
 //! Les données de la bibliothèque, des mises à jour et des notifications
 //! sont celles du Hub (mêmes commandes, même base) : rien n'est dupliqué.
@@ -17,6 +18,7 @@ pub(crate) mod hid;
 mod hotkey;
 mod media;
 pub(crate) mod pad;
+mod pause;
 mod power;
 mod window;
 
@@ -49,8 +51,10 @@ const CLOSE_ANIMATION: Duration = Duration::from_millis(200);
 /// par XInput et par HID, rebond).
 const TOGGLE_DEBOUNCE: Duration = Duration::from_millis(350);
 
-pub const SECTIONS: [&str; 7] = ["game", "profile", "social", "music", "downloads", "settings", "power"];
+pub const SECTIONS: [&str; 8] = ["game", "profile", "social", "music", "perf", "downloads", "settings", "power"];
 const COMBOS: [&str; 4] = ["off", "view_menu", "l3_r3", "lb_rb_view"];
+/// Jeu derrière le menu : en pause, manette neutralisée, ou rien.
+const GAME_INPUTS: [&str; 3] = ["pause", "block", "keep"];
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
@@ -66,6 +70,8 @@ pub struct QuickMenuConfig {
     pub pad_combo: String,
     /// Dernière section consultée, rouverte à l'ouverture suivante.
     pub last_section: String,
+    /// Jeu derrière le menu (voir `pause`) : « pause », « block » ou « keep ».
+    pub game_input: String,
 }
 
 impl Default for QuickMenuConfig {
@@ -77,6 +83,7 @@ impl Default for QuickMenuConfig {
             ps_button: true,
             pad_combo: "off".into(),
             last_section: "game".into(),
+            game_input: "pause".into(),
         }
     }
 }
@@ -85,6 +92,9 @@ impl QuickMenuConfig {
     fn sanitized(mut self) -> Self {
         if !COMBOS.contains(&self.pad_combo.as_str()) {
             self.pad_combo = "off".into();
+        }
+        if !GAME_INPUTS.contains(&self.game_input.as_str()) {
+            self.game_input = "pause".into();
         }
         if !SECTIONS.contains(&self.last_section.as_str()) {
             self.last_section = "game".into();
@@ -111,6 +121,8 @@ struct Runtime {
     exclusive: bool,
     source: &'static str,
     last_toggle: Option<Instant>,
+    /// Pourquoi le jeu n'a pas été mis en pause (anti-triche…), pour le menu.
+    pause_note: Option<&'static str>,
 }
 
 struct QuickMenu {
@@ -122,6 +134,8 @@ struct QuickMenu {
 
 static INSTANCE: OnceLock<QuickMenu> = OnceLock::new();
 static OPEN: AtomicBool = AtomicBool::new(false);
+/// Manette virtuelle du Hub neutralisée (menu ouvert par-dessus un jeu).
+static BLOCK_PAD: AtomicBool = AtomicBool::new(false);
 
 fn instance() -> AppResult<&'static QuickMenu> {
     INSTANCE.get().ok_or_else(|| AppError::msg("Quick Menu indisponible."))
@@ -129,6 +143,17 @@ fn instance() -> AppResult<&'static QuickMenu> {
 
 pub(crate) fn is_open() -> bool {
     OPEN.load(Ordering::SeqCst)
+}
+
+/// Le moteur de remapping doit envoyer un état neutre au jeu.
+pub(crate) fn blocks_game_pad() -> bool {
+    BLOCK_PAD.load(Ordering::SeqCst)
+}
+
+/// Sortie du Hub : un jeu mis en pause ne doit jamais le rester.
+pub fn shutdown() {
+    BLOCK_PAD.store(false, Ordering::SeqCst);
+    pause::resume_all();
 }
 
 pub(crate) fn trigger_config() -> TriggerConfig {
@@ -245,7 +270,10 @@ fn open(menu: &QuickMenu, source: &'static str) {
     // Un jeu en plein écran exclusif sera réduit par Windows dès que le
     // menu prendra le focus : comportement de secours, signalé.
     let exclusive = !own && window::exclusive_fullscreen();
-    let section = menu.config.lock().unwrap().last_section.clone();
+    let (section, game_input) = {
+        let config = menu.config.lock().unwrap();
+        (config.last_section.clone(), config.game_input.clone())
+    };
     {
         let mut runtime = menu.runtime.lock().unwrap();
         runtime.previous = if foreground == overlay { 0 } else { foreground };
@@ -253,7 +281,10 @@ fn open(menu: &QuickMenu, source: &'static str) {
         runtime.exclusive = exclusive;
         runtime.source = source;
         runtime.last_toggle = Some(Instant::now());
+        runtime.pause_note = None;
     }
+    // Par-dessus un jeu : ses commandes ne doivent plus réagir à la manette.
+    BLOCK_PAD.store(!own && game_input != "keep", Ordering::SeqCst);
     // Pas d'effet acrylique natif : il apparaissait d'un coup, sans fondu,
     // et clignotait avec les changements de focus. Le voile CSS en fondu suffit.
     OPEN.store(true, Ordering::SeqCst);
@@ -265,6 +296,27 @@ fn open(menu: &QuickMenu, source: &'static str) {
     // L'écran du jeu (ou du Hub), sinon l'écran principal.
     let rect = window::monitor_rect(if foreground != 0 && foreground != overlay { foreground } else { 0 });
     window::show(&window, rect);
+    // Après l'affichage : repérer les processus du jeu prend quelques dizaines
+    // de millisecondes. Plein écran exclusif : le jeu est réduit, rien à faire.
+    if game_input == "pause" && !own && !exclusive && foreground != 0 && foreground != overlay {
+        let note = pause_game(&menu.app, window::pid_of(foreground));
+        menu.runtime.lock().unwrap().pause_note = note;
+    }
+}
+
+/// Suspend le jeu au premier plan (processus `pid`) s'il fait partie de la
+/// bibliothèque ; sinon, ou si un anti-triche tourne, dit pourquoi.
+fn pause_game(app: &AppHandle, pid: u32) -> Option<&'static str> {
+    let games = library(app).ok()?;
+    let running = tracker::running_processes(&games);
+    let game = running.iter().find(|running| running.pids().contains(&pid))?;
+    if tracker::any_running(&pause::ANTI_CHEAT) {
+        return Some("anti_cheat");
+    }
+    if pause::suspend(&game.pids(), is_open) == 0 {
+        return Some("refused");
+    }
+    None
 }
 
 /// À qui rendre le focus à la fermeture.
@@ -286,6 +338,9 @@ fn close(menu: &QuickMenu, target: Target) {
         std::mem::take(&mut runtime.previous)
     };
     let _ = menu.app.emit_to(LABEL, CLOSING, ());
+    // Le jeu reprend avant de retrouver le focus.
+    BLOCK_PAD.store(false, Ordering::SeqCst);
+    pause::resume_all();
     thread::sleep(CLOSE_ANIMATION);
     // Rendu du focus avant de masquer le menu : Windows n'autorise ce
     // transfert qu'à la fenêtre au premier plan.
@@ -338,32 +393,40 @@ pub struct QuickMenuContext {
     from_hub: bool,
     exclusive_fullscreen: bool,
     games: Vec<RunningInfo>,
+    /// Jeu suspendu derrière le menu.
+    game_paused: bool,
+    /// Pause demandée mais impossible : « anti_cheat » ou « refused ».
+    pause_note: Option<&'static str>,
 }
 
 #[tauri::command(async)]
 pub fn quick_menu_context(app: AppHandle) -> AppResult<QuickMenuContext> {
     let menu = instance()?;
-    let (previous, from_hub, exclusive, source) = {
+    let (previous, from_hub, exclusive, source, pause_note) = {
         let runtime = menu.runtime.lock().unwrap();
-        (runtime.previous, runtime.from_hub, runtime.exclusive, runtime.source)
+        (runtime.previous, runtime.from_hub, runtime.exclusive, runtime.source, runtime.pause_note)
     };
+    let game_paused = pause::is_paused();
     let previous_pid = if previous != 0 { window::pid_of(previous) } else { 0 };
     let games = tracker::running_processes(&library(&app)?)
         .into_iter()
         .map(|running| {
             let pids = running.pids();
             let windows = window::windows_of(&pids);
+            let was_foreground = previous_pid != 0 && pids.contains(&previous_pid);
             RunningInfo {
                 started_at: running.started_at(),
                 processes: pids.len(),
                 has_window: !windows.is_empty(),
-                responding: windows.first().is_none_or(|hwnd| !window::is_hung(*hwnd)),
-                was_foreground: previous_pid != 0 && pids.contains(&previous_pid),
+                // Un jeu mis en pause par le menu ne traite plus ses messages :
+                // ce n'est pas un plantage.
+                responding: (game_paused && was_foreground) || windows.first().is_none_or(|hwnd| !window::is_hung(*hwnd)),
+                was_foreground,
                 id: running.id,
             }
         })
         .collect();
-    Ok(QuickMenuContext { open: is_open(), source, from_hub, exclusive_fullscreen: exclusive, games })
+    Ok(QuickMenuContext { open: is_open(), source, from_hub, exclusive_fullscreen: exclusive, games, game_paused, pause_note })
 }
 
 #[derive(Serialize)]
@@ -498,6 +561,8 @@ pub struct CloseResult {
 pub fn quick_menu_close_game(app: AppHandle, id: String, force: bool) -> AppResult<CloseResult> {
     let running = running_game(&app, &id)?.ok_or_else(|| AppError::msg("Le jeu n'est plus en cours."))?;
     let pids = running.pids();
+    // Un jeu en pause ne traiterait pas la demande de fermeture.
+    pause::resume_all();
     if force {
         let killed = pids.iter().filter(|pid| window::terminate(**pid)).count();
         if killed == 0 {

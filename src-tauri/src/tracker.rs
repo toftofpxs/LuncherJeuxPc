@@ -185,6 +185,18 @@ pub fn running_processes(games: &[Game]) -> Vec<RunningGame> {
         .collect()
 }
 
+/// Un des processus nommés tourne (liste relevée par le dernier
+/// `running_processes`).
+pub fn any_running(names: &[&str]) -> bool {
+    let guard = PROCESSES.lock().unwrap();
+    guard.as_ref().is_some_and(|system| {
+        system.processes().values().any(|process| {
+            let name = process.name().to_string_lossy();
+            names.iter().any(|candidate| name.eq_ignore_ascii_case(candidate))
+        })
+    })
+}
+
 /// Ce qui permet de reconnaître les processus d'un jeu.
 #[derive(Clone)]
 pub struct Target {

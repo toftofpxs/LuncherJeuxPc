@@ -12,6 +12,20 @@ const COMBOS: { value: Config['padCombo']; label: string }[] = [
   { value: 'lb_rb_view', label: 'LB + RB + View' },
 ]
 
+const GAME_INPUTS: { value: Config['gameInput']; label: string }[] = [
+  { value: 'pause', label: 'Mettre en pause' },
+  { value: 'block', label: 'Bloquer la manette' },
+  { value: 'keep', label: 'Laisser tourner' },
+]
+
+const GAME_INPUT_TEXT: Record<Config['gameInput'], string> = {
+  pause:
+    'Le jeu se fige pendant que le menu est ouvert et reprend à la fermeture : la manette ne le fait plus bouger. Jamais quand un anti-triche tourne (un jeu en ligne suspendu peut vous exclure de la partie) : la manette est alors seulement bloquée.',
+  block:
+    'Le jeu continue de tourner, mais la manette virtuelle du Hub (remapping actif) lui envoie une manette au repos. Sans remapping, le jeu lit la manette directement et peut encore réagir.',
+  keep: 'Le jeu continue de tourner et reçoit aussi les appuis faits dans le menu.',
+}
+
 /** Paramètres › Quick Menu : ouverture (touches, raccourci) et affichage. */
 export function QuickMenuConfig({ onNotice }: { onNotice: (message: string) => void }) {
   const [config, setConfig] = useState<Config | null>(null)
@@ -109,6 +123,23 @@ export function QuickMenuConfig({ onNotice }: { onNotice: (message: string) => v
           }
         >
           <HotkeyInput value={config.hotkey} onChange={(hotkey) => void save({ hotkey })} />
+        </SettingRow>
+      </Group>
+
+      <Group title="Pendant le menu">
+        <SettingRow label="Jeu en arrière-plan" description={GAME_INPUT_TEXT[config.gameInput]} stacked>
+          <Segmented
+            value={config.gameInput}
+            options={GAME_INPUTS}
+            label="Jeu en arrière-plan"
+            onChange={(gameInput) => void save({ gameInput })}
+          />
+        </SettingRow>
+        <SettingRow
+          label="Musique à la manette"
+          description="Dans le menu, depuis n’importe quelle section : LT / RT changent de morceau, le stick droit règle le volume du lecteur (Spotify, navigateur…) et Y met en pause."
+        >
+          <span />
         </SettingRow>
       </Group>
 

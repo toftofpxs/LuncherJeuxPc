@@ -5,6 +5,7 @@ export const QUICK_MENU_SECTIONS = [
   { id: 'profile', label: 'Profil et notifications' },
   { id: 'social', label: 'Amis' },
   { id: 'music', label: 'Musique' },
+  { id: 'perf', label: 'Performances' },
   { id: 'downloads', label: 'Téléchargements' },
   { id: 'settings', label: 'Paramètres rapides' },
   { id: 'power', label: 'Alimentation' },
@@ -20,6 +21,8 @@ export type QuickMenuConfig = {
   psButton: boolean
   padCombo: 'off' | 'view_menu' | 'l3_r3' | 'lb_rb_view'
   lastSection: QuickMenuSection
+  /** Jeu derrière le menu : en pause, manette neutralisée, ou rien. */
+  gameInput: 'pause' | 'block' | 'keep'
 }
 
 export type QuickMenuStatus = {
@@ -44,6 +47,10 @@ export type QuickMenuContext = {
   fromHub: boolean
   exclusiveFullscreen: boolean
   games: RunningGameInfo[]
+  /** Jeu suspendu derrière le menu. */
+  gamePaused: boolean
+  /** Pause demandée mais impossible. */
+  pauseNote: 'anti_cheat' | 'refused' | null
 }
 
 /** Envoyé à chaque ouverture. */
@@ -55,7 +62,7 @@ export type QuickMenuOpened = {
 }
 
 export type PadEvent = {
-  kind: 'direction' | 'button'
+  kind: 'direction' | 'button' | 'stick'
   value: string
   pad: 'xbox' | 'playstation'
 }

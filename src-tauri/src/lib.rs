@@ -75,6 +75,12 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .setup(|app| {
+            // Plantage du Hub : reprendre un jeu mis en pause par le Quick Menu.
+            let previous_hook = std::panic::take_hook();
+            std::panic::set_hook(Box::new(move |info| {
+                quickmenu::shutdown();
+                previous_hook(info);
+            }));
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
             let conn = db::open(&dir.join("library.db"))?;
@@ -244,6 +250,12 @@ pub fn run() {
             controller::controller_export_profile,
             controller::controller_import_profile,
         ])
-        .run(tauri::generate_context!())
-        .expect("erreur au démarrage de Gaming Hub");
+        .build(tauri::generate_context!())
+        .expect("erreur au démarrage de Gaming Hub")
+        .run(|_, event| {
+            // Un jeu mis en pause par le Quick Menu reprend toujours.
+            if let tauri::RunEvent::Exit = event {
+                quickmenu::shutdown();
+            }
+        });
 }

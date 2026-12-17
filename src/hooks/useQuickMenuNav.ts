@@ -13,6 +13,10 @@ type Actions = {
   onSwitchSection: (offset: -1 | 1) => void
   /** Y / Triangle : lecture / pause. */
   onNorth?: () => void
+  /** LT / RT : morceau précédent / suivant. */
+  onTrack?: (offset: -1 | 1) => void
+  /** Stick droit ↑ / ↓ : volume de la musique. */
+  onVolume?: (step: 1 | -1) => void
   onPadKind?: (kind: PadEvent['pad']) => void
   /** A sur un champ de texte : ouvrir le clavier virtuel. */
   onTextField?: (field: KeyboardTarget) => void
@@ -101,6 +105,10 @@ export function useQuickMenuNav(rootRef: React.RefObject<HTMLElement | null>, en
         moveFocus(root, event.value as Direction)
         return
       }
+      if (event.kind === 'stick') {
+        latest.current.onVolume?.(event.value === 'rs_up' ? 1 : -1)
+        return
+      }
       if (latest.current.onPadButton?.(event.value)) return
       switch (event.value) {
         case 'south': {
@@ -123,6 +131,10 @@ export function useQuickMenuNav(rootRef: React.RefObject<HTMLElement | null>, en
           break
         case 'north':
           latest.current.onNorth?.()
+          break
+        case 'lt':
+        case 'rt':
+          latest.current.onTrack?.(event.value === 'lt' ? -1 : 1)
           break
         default:
           break

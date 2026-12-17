@@ -548,7 +548,13 @@ fn run(resolver: Resolver) {
         if let (Some(pad), Some(profile)) = (virtual_pad.as_mut(), profile.as_ref()) {
             // La touche PS n'existe pas en XInput : recopiée sur la virtuelle.
             // Celle d'une manette Xbox est déjà vue par Windows et Steam.
-            let output = mapping::apply(&profile.settings, &raw, is_sony);
+            // Quick Menu ouvert par-dessus le jeu : la manette sert au menu, le
+            // jeu reçoit une manette au repos.
+            let output = if crate::quickmenu::blocks_game_pad() {
+                mapping::Output::default()
+            } else {
+                mapping::apply(&profile.settings, &raw, is_sony)
+            };
             if let Err(message) = pad.update(&output) {
                 error = Some(message);
                 virtual_pad = None;

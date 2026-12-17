@@ -1423,3 +1423,147 @@
     min-height: 12rem;
   }
 }
+
+/* ---------- Performances ---------- */
+
+.qm-perf__main {
+  gap: 1rem;
+}
+
+.qm-perf__fps {
+  display: flex;
+  align-items: flex-end;
+  gap: 2rem;
+}
+
+.qm-perf__fps-value {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  font-size: 3.6rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  border-radius: 0.6rem;
+  outline: none;
+}
+
+.qm-perf__fps-value:focus-visible {
+  outline: 0.14rem solid var(--qm-focus);
+  outline-offset: 0.3rem;
+}
+
+.qm-perf__fps-value small {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: rgba(var(--ink), 0.6);
+}
+
+.qm-perf__fps-stats {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+  color: rgba(var(--ink), 0.65);
+}
+
+.qm-perf__fps-stats strong {
+  margin-left: 0.3rem;
+  color: rgb(var(--ink));
+  font-variant-numeric: tabular-nums;
+}
+
+.qm-perf__spark {
+  display: block;
+  width: 100%;
+  height: 5.5rem;
+}
+
+.qm-perf__spark.is-empty {
+  border-radius: 0.6rem;
+  background: repeating-linear-gradient(90deg, rgba(var(--ink), 0.06) 0 1px, transparent 1px 2.5rem);
+}
+
+.qm-perf__spark-line {
+  fill: none;
+  stroke: var(--accent-text, var(--accent));
+  stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+
+.qm-perf__spark-area {
+  fill: color-mix(in srgb, var(--accent-text, var(--accent)) 16%, transparent);
+  stroke: none;
+}
+
+.qm-perf__meters {
+  flex: 1.4 1 0;
+  gap: 1.1rem;
+}
+
+.qm-perf__meter {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.qm-perf__ring {
+  --tone: #4ade80;
+  display: inline-flex;
+  flex: none;
+  align-items: baseline;
+  justify-content: center;
+  width: 4.4rem;
+  height: 4.4rem;
+  padding-top: 1.35rem;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, rgba(var(--tile), 1) calc(100% - 0.4rem), transparent calc(100% - 0.38rem)),
+    conic-gradient(var(--tone) calc(var(--v) * 1turn), rgba(var(--ink), 0.1) 0);
+  font-variant-numeric: tabular-nums;
+}
+
+.qm-perf__meter.is-warm .qm-perf__ring {
+  --tone: #fbbf24;
+}
+
+.qm-perf__meter.is-hot .qm-perf__ring {
+  --tone: #ff6b6b;
+}
+
+.qm-perf__ring strong {
+  font-size: 1.3rem;
+}
+
+.qm-perf__ring small {
+  font-size: 0.7rem;
+  color: rgba(var(--ink), 0.6);
+}
+
+.qm-perf__meter-text,
+.qm-perf__memory {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  font-size: 0.85rem;
+  color: rgba(var(--ink), 0.65);
+}
+
+.qm-perf__label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgb(var(--ink));
+}
+
+.qm-perf__memory {
+  padding-top: 0.8rem;
+  border-top: 1px solid rgba(var(--ink), 0.08);
+}
+
+.qm-perf__memory strong {
+  color: rgb(var(--ink));
+  font-variant-numeric: tabular-nums;
+}

@@ -15,3 +15,6 @@ Correction : quelques petits soucis d’affichage dans la boutique.
 Amélioration : les guides du Hub et du Social présentent les dernières nouveautés.
 Correction : vos messages s’affichent correctement dans le menu en jeu.
 Amélioration : écrivez à la manette depuis le menu en jeu.
+Nouvelle fonctionnalité : vos performances en direct dans le menu en jeu.
+Amélioration : pilotez votre musique à la manette sans quitter la partie.
+Amélioration : le jeu reste tranquille pendant que vous êtes dans le menu.

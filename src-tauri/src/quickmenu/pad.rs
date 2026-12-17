@@ -61,10 +61,11 @@ pub const EXTRA_MUTE: u8 = 0x02;
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PadEvent {
-    /// « direction » ou « button ».
+    /// « direction », « button » ou « stick » (stick droit : volume).
     pub kind: &'static str,
     /// up / down / left / right, ou south / east / west / north / lb / rb /
-    /// start / select (mêmes noms que `useGamepad`).
+    /// lt / rt / start / select (mêmes noms que `useGamepad`), ou
+    /// rs_up / rs_down pour le stick droit.
     pub value: &'static str,
     /// Famille de la manette qui l'a produit (symboles affichés).
     pub pad: &'static str,
@@ -87,11 +88,30 @@ const REPEAT_INTERVAL: Duration = Duration::from_millis(120);
 
 /// Traduit l'état combiné des manettes en événements (fronts montants et
 /// répétition des directions).
+/// Gâchette enfoncée au-delà de ce seuil, relâchée sous `TRIGGER_RELEASE`.
+const TRIGGER_PRESS: f32 = 0.6;
+const TRIGGER_RELEASE: f32 = 0.3;
+
 #[derive(Default)]
 pub struct Navigator {
     previous: u16,
     held: Option<&'static str>,
     next_repeat: Option<Instant>,
+    lt: bool,
+    rt: bool,
+    stick: Option<&'static str>,
+    stick_repeat: Option<Instant>,
+}
+
+/// Stick droit vertical (volume de la musique).
+fn stick_of(state: &PadState) -> Option<&'static str> {
+    if state.ry < -STICK {
+        Some("rs_up")
+    } else if state.ry > STICK {
+        Some("rs_down")
+    } else {
+        None
+    }
 }
 
 fn direction_of(state: &PadState) -> Option<&'static str> {
@@ -134,6 +154,29 @@ impl Navigator {
             }
         }
         self.previous = state.buttons;
+        // Gâchettes : un appui à chaque enfoncement (avec hystérésis).
+        for (value, held, name) in [(state.lt, &mut self.lt, "lt"), (state.rt, &mut self.rt, "rt")] {
+            if !*held && value > TRIGGER_PRESS {
+                *held = true;
+                events.push(("button", name));
+            } else if *held && value < TRIGGER_RELEASE {
+                *held = false;
+            }
+        }
+        // Stick droit : comme une direction tenue (répétition).
+        let stick = stick_of(&state);
+        if stick != self.stick {
+            self.stick = stick;
+            self.stick_repeat = Some(now + REPEAT_DELAY);
+            if let Some(stick) = stick {
+                events.push(("stick", stick));
+            }
+        } else if let (Some(stick), Some(at)) = (stick, self.stick_repeat) {
+            if now >= at {
+                self.stick_repeat = Some(now + REPEAT_INTERVAL * 2);
+                events.push(("stick", stick));
+            }
+        }
         events
     }
 }
@@ -298,12 +341,13 @@ fn pad_loop() {
 
 fn merge(into: &mut PadState, state: PadState) {
     into.buttons |= state.buttons;
-    if state.lx.abs() > into.lx.abs() {
-        into.lx = state.lx;
+    for (to, from) in [(&mut into.lx, state.lx), (&mut into.ly, state.ly), (&mut into.rx, state.rx), (&mut into.ry, state.ry)] {
+        if from.abs() > to.abs() {
+            *to = from;
+        }
     }
-    if state.ly.abs() > into.ly.abs() {
-        into.ly = state.ly;
-    }
+    into.lt = into.lt.max(state.lt);
+    into.rt = into.rt.max(state.rt);
 }
 
 /* ---------------------------------------------------------------- */
@@ -394,6 +438,24 @@ mod tests {
         // Stick gauche vers la gauche.
         let stick = PadState { lx: -0.9, ..Default::default() };
         assert_eq!(nav.step(stick, start + Duration::from_millis(600)), vec![("direction", "left")]);
+    }
+
+    #[test]
+    fn triggers_and_right_stick() {
+        let mut nav = Navigator::default();
+        let start = Instant::now();
+        let pressed = PadState { rt: 0.9, ..Default::default() };
+        assert_eq!(nav.step(pressed, start), vec![("button", "rt")]);
+        // Toujours enfoncée, puis à peine relâchée : pas de nouvel appui.
+        assert!(nav.step(PadState { rt: 0.5, ..Default::default() }, start).is_empty());
+        assert!(nav.step(pressed, start).is_empty());
+        assert!(nav.step(PadState::default(), start).is_empty());
+        assert_eq!(nav.step(PadState { lt: 1.0, ..Default::default() }, start), vec![("button", "lt")]);
+        let up = PadState { ry: -0.9, ..Default::default() };
+        let later = start + Duration::from_millis(10);
+        assert_eq!(nav.step(up, later), vec![("stick", "rs_up")]);
+        assert!(nav.step(up, later + Duration::from_millis(100)).is_empty());
+        assert_eq!(nav.step(up, later + Duration::from_millis(400)), vec![("stick", "rs_up")]);
     }
 
     #[test]

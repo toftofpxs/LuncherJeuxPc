@@ -108,6 +108,7 @@ let demoConfig: QuickMenuConfig = {
   psButton: true,
   padCombo: 'off',
   lastSection: 'game',
+  gameInput: 'pause',
 }
 let demoMaster = { volume: 0.6, muted: false }
 const noop = async () => () => {}
@@ -118,7 +119,15 @@ const demoQuickMenu: QuickMenuService = {
   setConfig: async (config) => (demoConfig = config),
   status: async () => ({ hotkeyError: null, guideSupported: false, gameBarUsesGuide: false }),
   setSection: async (section) => void (demoConfig = { ...demoConfig, lastSection: section }),
-  context: async () => ({ open: true, source: 'app', fromHub: true, exclusiveFullscreen: false, games: [] }),
+  context: async () => ({
+    open: true,
+    source: 'app',
+    fromHub: true,
+    exclusiveFullscreen: false,
+    games: [],
+    gamePaused: false,
+    pauseNote: null,
+  }),
   // Démo : le menu s'ouvre dans un nouvel onglet (`?quick-menu`).
   toggle: async () => void window.open('/?quick-menu', '_blank'),
   close: async () => {},

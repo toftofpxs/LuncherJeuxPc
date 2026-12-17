@@ -18,6 +18,7 @@ import { QuickMenuDownloads } from './QuickMenuDownloads'
 import { QuickMenuGame } from './QuickMenuGame'
 import { QuickMenuMusic } from './QuickMenuMusic'
 import { QuickMenuNavigation } from './QuickMenuNavigation'
+import { QuickMenuPerf } from './QuickMenuPerf'
 import type { SectionProps } from './QuickMenuParts'
 import { QuickMenuPower } from './QuickMenuPower'
 import { QuickMenuProfile } from './QuickMenuProfile'
@@ -31,6 +32,7 @@ const SECTION_COMPONENTS: Record<QuickMenuSection, (props: SectionProps) => Reac
   profile: QuickMenuProfile,
   social: QuickMenuSocial,
   music: QuickMenuMusic,
+  perf: QuickMenuPerf,
   downloads: QuickMenuDownloads,
   settings: QuickMenuSettings,
   power: QuickMenuPower,
@@ -216,10 +218,46 @@ export function QuickMenu() {
     close()
   }, [close, section, keyboardTarget, closeKeyboard])
 
+  // Musique à la manette, depuis n'importe quelle section.
+  const changeTrack = useCallback((offset: -1 | 1) => {
+    void quickMenuService
+      .mediaControl(offset > 0 ? 'next' : 'previous')
+      .then((accepted) => setNotice({ text: accepted ? (offset > 0 ? 'Morceau suivant' : 'Morceau précédent') : 'Aucune musique à piloter', id: Date.now() }))
+      .catch(() => setNotice({ text: 'Aucune musique à piloter', id: Date.now() }))
+  }, [])
+  // Volume du lecteur (Spotify…) dans le mélangeur, sinon volume général.
+  // Le niveau lu est gardé un instant : le stick tenu enchaîne les pas.
+  const volumeCache = useRef<{ target: 'player' | 'master'; appId: string | null; name: string; level: number; at: number } | null>(null)
+  const nudgeVolume = useCallback(async (step: 1 | -1) => {
+    let current = volumeCache.current
+    if (!current || Date.now() - current.at > 1500) {
+      const media = await quickMenuService.media().catch(() => null)
+      const audio = await quickMenuService.audio(null, media?.appId ?? null).catch(() => null)
+      const level = audio?.player ?? audio?.master
+      if (!level) {
+        setNotice({ text: 'Volume indisponible', id: Date.now() })
+        return
+      }
+      current = {
+        target: audio?.player ? 'player' : 'master',
+        appId: media?.appId ?? null,
+        name: audio?.player && media ? media.player : 'Volume général',
+        level: level.volume,
+        at: Date.now(),
+      }
+    }
+    const level = Math.min(1, Math.max(0, Math.round((current.level + step * 0.05) * 100) / 100))
+    volumeCache.current = { ...current, level, at: Date.now() }
+    setNotice({ text: `${current.name} : ${Math.round(level * 100)} %`, id: Date.now() })
+    await quickMenuService.setVolume(current.target, { volume: level, muted: false }, { player: current.appId }).catch(() => {})
+  }, [])
+
   useQuickMenuNav(rootRef, visible, {
     onBack,
     onSwitchSection: switchSection,
     onNorth: () => void quickMenuService.mediaControl('toggle').catch(() => {}),
+    onTrack: changeTrack,
+    onVolume: (step) => void nudgeVolume(step),
     onPadKind: (kind) => setPadKind(kind),
     onTextField: setKeyboardTarget,
     onPadButton: (button) => {
@@ -270,6 +308,8 @@ export function QuickMenu() {
       { buttons: ['east' as const], label: 'Retour' },
       { buttons: ['lb' as const, 'rb' as const], label: 'Sections' },
       { buttons: ['north' as const], label: 'Lecture / pause' },
+      { buttons: ['lt' as const, 'rt' as const], label: 'Morceau' },
+      { buttons: ['rs' as const], label: 'Volume musique' },
     ],
     [],
   )
@@ -296,6 +336,12 @@ export function QuickMenu() {
             <h1 className="qm-dock__title">{label}</h1>
             <div className="qm__status">
               {opened?.exclusiveFullscreen && <span className="qm-pill qm-pill--warning">Plein écran exclusif</span>}
+              {context.data?.gamePaused && <span className="qm-pill">Jeu en pause</span>}
+              {context.data?.pauseNote === 'anti_cheat' && (
+                <span className="qm-pill qm-pill--warning" title="Un anti-triche tourne : suspendre le jeu pourrait vous exclure de la partie.">
+                  Jeu non suspendu (anti-triche)
+                </span>
+              )}
               {!isDesktop && <span className="qm-pill">Mode démo</span>}
               <time>{time}</time>
             </div>

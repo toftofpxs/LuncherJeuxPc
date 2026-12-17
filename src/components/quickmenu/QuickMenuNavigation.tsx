@@ -17,6 +17,12 @@ const MusicSolid = () => (
   </svg>
 )
 
+const PerfSolid = () => (
+  <svg {...solid}>
+    <path d="M12 4a9 9 0 0 0-8.5 12.1 1 1 0 0 0 .9.6h15.2a1 1 0 0 0 .9-.6A9 9 0 0 0 12 4Zm4.6 4.3-3.2 5a1.8 1.8 0 1 1-1.7-1.1l3.3-4.8a1 1 0 0 1 1.6.9Z" />
+  </svg>
+)
+
 const DownloadsSolid = () => (
   <svg {...solid}>
     <path d="M11 3h2v9.6l3.3-3.3 1.4 1.4-5.7 5.7-5.7-5.7 1.4-1.4 3.3 3.3ZM4 19h16v2H4Z" />
@@ -52,6 +58,7 @@ const ICONS: Record<QuickMenuSection, ReactNode> = {
   profile: <ProfileSolid />,
   social: <FriendsSolid />,
   music: <MusicSolid />,
+  perf: <PerfSolid />,
   downloads: <DownloadsSolid />,
   settings: <SettingsSolid />,
   power: <PowerIcon />,
