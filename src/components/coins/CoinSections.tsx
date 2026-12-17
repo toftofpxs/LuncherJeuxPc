@@ -170,6 +170,7 @@ const KIND_GLYPH: Record<CoinEntry['kind'], string> = {
   community: 'crowd',
   special: 'sparkle',
   purchase: 'coin',
+  admin: 'shield',
 }
 
 const PAGE = 40

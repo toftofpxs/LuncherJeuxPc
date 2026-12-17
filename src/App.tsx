@@ -95,6 +95,7 @@ import type { BackdropVisual } from './customization/wallpapers'
 import { playSfx } from './audio/sfx'
 import { useAudioEngine, useUiSounds } from './audio/useAudio'
 import { GameAtmosphereDialog } from './components/custom/GameAtmosphereDialog'
+import { HubNotices } from './components/HubNotices'
 import { nudgeRange } from './lib/rangeInput'
 import './components/custom/custom.css'
 import {
@@ -2032,6 +2033,8 @@ function App() {
 
       {/* Nouvelle version au lancement : proposée une fois l'intro (et le guide) terminés. */}
       <HubUpdatePrompt enabled={isDesktop && intro === 'done' && !onboarding && preferences.hubUpdateCheck} />
+      {/* Maintenance, annonces et état du compte publiés par l'équipe Gaming Hub. */}
+      <HubNotices enabled={intro === 'done' && !onboarding} />
       {/* NVIDIA, Intel… : autorisation Windows de mesurer les FPS, proposée une fois par lancement. */}
       <FpsAccessPrompt enabled={isDesktop && intro === 'done' && !onboarding && preferences.perfAuto && preferences.fpsAccessPrompt} />
 

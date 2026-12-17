@@ -1,0 +1,155 @@
+/* Annonces de l'équipe Gaming Hub : bandeau discret en haut de l'écran. */
+.hub-notices {
+  position: fixed;
+  z-index: 8;
+  top: 0.8rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(46rem, calc(100% - 2rem));
+  display: grid;
+  gap: 0.4rem;
+  pointer-events: none;
+}
+
+.hub-notice {
+  pointer-events: auto;
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  padding: 0.6rem 2.4rem 0.6rem 1rem;
+  position: relative;
+  font-size: 0.92rem;
+  line-height: 1.35;
+  border-radius: calc(0.7rem * var(--radius-scale, 1));
+  background: rgba(var(--surface), calc(0.92 * var(--panel-alpha, 1)));
+  border: 1px solid rgba(var(--ink), 0.12);
+  border-left: 3px solid #5b9cff;
+  backdrop-filter: blur(calc(20px * var(--blur-scale, 1)));
+  box-shadow: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.4);
+  animation: hero-in 0.3s var(--ease) both;
+}
+
+.hub-notice strong {
+  flex: none;
+  font-weight: 700;
+}
+
+.hub-notice span {
+  opacity: 0.85;
+  min-width: 0;
+}
+
+.hub-notice--event { border-left-color: #b07cff; }
+.hub-notice--warning { border-left-color: #fbb315; }
+.hub-notice--critical { border-left-color: #dc3c3d; }
+
+.hub-notice__close {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.5rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+  padding: 0.2rem 0.4rem;
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+.hub-notice__close:hover,
+.hub-notice__close:focus-visible {
+  opacity: 1;
+}
+
+.hub-account__text {
+  margin: 0.8rem 0 0;
+  opacity: 0.85;
+}
+
+.hub-account__reason {
+  margin: 0.8rem 0 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: calc(0.6rem * var(--radius-scale, 1));
+  background: rgba(var(--ink), 0.06);
+}
+
+.hub-account__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 1.4rem;
+}
+
+/* Signalement d'un joueur. */
+.report-dialog {
+  display: grid;
+  gap: 0.9rem;
+  margin-top: 1rem;
+}
+
+.report-dialog__field {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.report-dialog__field > span,
+.report-dialog__messages legend {
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
+.report-dialog select,
+.report-dialog textarea {
+  font: inherit;
+  color: inherit;
+  padding: 0.55rem 0.7rem;
+  border-radius: calc(0.6rem * var(--radius-scale, 1));
+  border: 1px solid rgba(var(--ink), 0.16);
+  background: rgba(var(--ink), 0.05);
+}
+
+.report-dialog textarea {
+  resize: vertical;
+}
+
+.report-dialog__messages {
+  border: 1px solid rgba(var(--ink), 0.12);
+  border-radius: calc(0.6rem * var(--radius-scale, 1));
+  padding: 0.5rem 0.8rem;
+  margin: 0;
+  max-height: 14rem;
+  overflow-y: auto;
+}
+
+.report-dialog__message {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 0.6rem;
+  align-items: baseline;
+  padding: 0.3rem 0;
+  cursor: pointer;
+}
+
+.report-dialog__date {
+  font-size: 0.8rem;
+  opacity: 0.6;
+  white-space: nowrap;
+}
+
+.report-dialog__body {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.report-dialog__note {
+  margin: 0;
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+
+.report-dialog__actions {
+  gap: 0.6rem;
+  margin-top: 0.2rem;
+}

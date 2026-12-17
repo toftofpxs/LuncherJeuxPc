@@ -11,6 +11,7 @@ import { AvatarArt } from '../coins/CoinArt'
 import { themeStyle } from '../coins/coinLook'
 import { PlayerAvatar } from '../friends/PlayerAvatar'
 import { PROFILE_COLORS } from './trophyLook'
+import { useHubStatus } from '../../services/hubStatusService'
 
 /* ------------------------------------------------------------------ */
 /* Glyphes (grille 24, trait)                                          */
@@ -184,10 +185,14 @@ const BADGE_GLYPHS: Record<string, string> = {
 
 /** Petit badge à côté du pseudo. */
 export function PlayerBadge({ id }: { id: string | null | undefined }) {
+  // Badges créés depuis la console : symbole et couleur publiés avec l'objet.
+  const { art } = useHubStatus()
   if (!id) return null
+  const custom = BADGE_GLYPHS[id] ? undefined : art[id]
+  const color = custom?.color && /^#[0-9a-f]{6}$/i.test(custom.color) ? custom.color : undefined
   return (
-    <span className={`player-badge player-badge--${id}`} aria-label="Badge">
-      <Glyph name={BADGE_GLYPHS[id] ?? 'star'} />
+    <span className={`player-badge player-badge--${id}`} aria-label="Badge" style={color ? { background: color } : undefined}>
+      <Glyph name={BADGE_GLYPHS[id] ?? (custom?.glyph && custom.glyph in GLYPHS ? custom.glyph : 'star')} />
     </span>
   )
 }

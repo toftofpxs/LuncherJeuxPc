@@ -1,7 +1,7 @@
 {
   "name": "luncherjeuxpc",
   "private": true,
-  "version": "0.2.50",
+  "version": "0.2.51",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,10 @@
     "tauri": "tauri",
     "app:dev": "tauri dev",
     "app:build": "tauri build",
-    "test:db": "node supabase/tests/hub.test.mjs && node supabase/tests/auth-email.test.mjs && node supabase/tests/gif-search.test.mjs && node supabase/tests/trophies.test.mjs && node supabase/tests/coins.test.mjs && node supabase/tests/wrapped.test.mjs",
+    "test:db": "node supabase/tests/hub.test.mjs && node supabase/tests/auth-email.test.mjs && node supabase/tests/gif-search.test.mjs && node supabase/tests/trophies.test.mjs && node supabase/tests/coins.test.mjs && node supabase/tests/wrapped.test.mjs && node supabase/tests/console.test.mjs && node supabase/tests/admin-api.test.mjs",
+    "console:dev": "vite --config console/vite.config.ts",
+    "console:build": "tsc -p console/tsconfig.json --noEmit && vite build --config console/vite.config.ts",
+    "console:hash-password": "node console/scripts/hash-password.mjs",
     "test:auth-email": "node supabase/tests/auth-email.test.mjs",
     "test:controller": "node --experimental-strip-types --no-warnings --test tests/controller-pad.test.mjs"
   },
@@ -33,6 +36,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
     "oxlint": "^1.89.0",
+    "qrcode-generator": "^2.0.4",
     "tailwindcss": "^4.3.3",
     "typescript": "~7.0.2",
     "vite": "^8.3.5"

@@ -32,7 +32,11 @@ service.
    images, GIF, stickers, réactions, réponses ; anciens messages repris), puis
    `20270101000000_trophies.sql` (trophées, niveaux et XP, défis hebdomadaires,
    récompenses cosmétiques, classements), puis
-   `20270102000000_wrapped.sql` (Gaming Wrapped : bilans mensuels par compte et par PC).
+   `20270102000000_wrapped.sql` (Gaming Wrapped : bilans mensuels par compte et par PC), puis
+   `20270103000000_gh_coins.sql` (GH Coins et Gaming Hub Store), puis
+   `20270104000000_developer_console.sql` (Developer Console : administration,
+   sanctions, signalements, journaux, maintenance et annonces ; mise en place
+   dans `console/README.md`).
    Depuis la CLI liée au projet : `supabase db push --remote` (historique des
    migrations tenu à jour).
 3. **Authentication › Sign In / Providers › Email** : laisser « Email »
@@ -224,6 +228,11 @@ aucun joueur n'est simulé.
   lien (puis un clic) confirme l'adresse. Le mot de passe d'application
   Gmail, la clé Resend et la clé `service_role` ne quittent jamais la
   fonction Edge.
+- Developer Console (`console/README.md`) : comptes d'administration séparés
+  des comptes joueurs (2FA obligatoire), permissions vérifiées par la base à
+  chaque appel, audit chaîné et inaltérable. Aucun rôle d'administration ne
+  peut lire le contenu des conversations, les images ni les fichiers : le
+  rôle de la console n'a aucun privilège sur ces colonnes et tables.
 - Avatars et bannières : bucket public `avatars`, chacun n'écrit que dans son dossier
   (`<id>/…`), 512 Ko au plus, PNG / JPEG / WebP.
 

@@ -9,6 +9,7 @@ import {
   type FriendRequest,
   type MyProfile,
 } from '../services/friendsService'
+import { hubStatusService } from '../services/hubStatusService'
 import { isQuickMenuWindow } from '../services/quickMenuService'
 import { socialSystemService } from '../services/socialSystemService'
 import { startActivityPublisher } from '../social/activityPublisher'
@@ -100,7 +101,15 @@ function startLive(userId: string) {
     stops.push(startActivityPublisher())
     stops.push(startLibraryPublisher())
     void socialSystemService.prewarmToast().catch(() => {})
-    const beat = () => void accountService.heartbeat().catch(() => {})
+    // Compte suspendu, banni ou sessions fermées depuis la console : le
+    // serveur le signale au signe de vie et la session est fermée ici.
+    const beat = () =>
+      void hubStatusService
+        .heartbeat()
+        .then((account) => {
+          if (account.state !== 'ok' && state.userId === userId) void accountService.signOut().catch(() => {})
+        })
+        .catch(() => {})
     beat()
     const timer = setInterval(beat, HEARTBEAT_MS)
     const onUnload = () => void accountService.goOffline().catch(() => {})

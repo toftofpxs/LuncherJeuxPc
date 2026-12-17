@@ -12,6 +12,7 @@ import type { Game, GameSession } from '../../types/game'
 import { Button } from '../Controls'
 import { JoinControl } from './FriendActivity'
 import { ProfileEditor } from './ProfileEditor'
+import { ReportPlayerDialog } from './ReportPlayerDialog'
 import { Achievements, Activity, Empty, Library, Overview, Stats, type SectionProps } from './ProfileSections'
 import { PrivacyPanel, ShowcaseEditor } from './ProfileSettingsPanels'
 import { coinService } from '../../services/coinService'
@@ -68,6 +69,7 @@ export function PlayerProfilePage({ playerId, section, onSectionChange, games, o
   const [panel, setPanel] = useState<Panel>(null)
   const [busy, setBusy] = useState(false)
   const [confirmBlock, setConfirmBlock] = useState(false)
+  const [reporting, setReporting] = useState(false)
   const [version, setVersion] = useState(0)
   const isSelf = playerId === friends.userId
 
@@ -357,6 +359,7 @@ export function PlayerProfilePage({ playerId, section, onSectionChange, games, o
                 ) : (
                   <Button onClick={() => setConfirmBlock(true)}>Bloquer</Button>
                 )}
+                <Button onClick={() => setReporting(true)}>Signaler</Button>
               </>
             )}
           </div>
@@ -365,6 +368,17 @@ export function PlayerProfilePage({ playerId, section, onSectionChange, games, o
           <p className="player-hero__warning">
             Bloquer {page.username} retire votre amitié et les demandes en cours ; il ne pourra plus vous trouver, voir votre profil ni vous écrire.
           </p>
+        )}
+        {reporting && (
+          <ReportPlayerDialog
+            target={page.id}
+            name={page.username}
+            onClose={() => setReporting(false)}
+            onDone={(text) => {
+              setReporting(false)
+              onNotice(text)
+            }}
+          />
         )}
       </section>
 

@@ -10,6 +10,7 @@ import { SocialToast } from './components/SocialToast'
 import { isPromptWindow, isReplayToastWindow } from './services/libraryService'
 import { isQuickMenuWindow } from './services/quickMenuService'
 import { isSocialToastWindow } from './services/socialSystemService'
+import { installErrorReporting, startHubStatus } from './services/hubStatusService'
 
 // Petites fenêtres : taille de texte fixe (sinon calquée sur la largeur).
 if (isPromptWindow || isReplayToastWindow || isSocialToastWindow) document.documentElement.style.fontSize = '14px'
@@ -19,6 +20,13 @@ if (isQuickMenuWindow) {
   for (const element of [document.documentElement, document.body, document.getElementById('root')]) {
     element?.style.setProperty('background', 'transparent')
   }
+}
+
+// Fenêtre principale et Quick Menu : état publié par l'équipe (maintenance,
+// annonces, badges) et erreurs du launcher remontées au suivi technique.
+if (!isPromptWindow && !isReplayToastWindow && !isSocialToastWindow) {
+  startHubStatus()
+  installErrorReporting()
 }
 
 // Même interface pour toutes les fenêtres : la principale, la petite question

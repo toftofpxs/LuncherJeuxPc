@@ -52,7 +52,8 @@ export type StoreCollection = {
 
 export type CoinEntry = {
   id: number
-  kind: CoinGain['kind'] | 'purchase'
+  /** `admin` : correction de l'équipe Gaming Hub (positive ou négative). */
+  kind: CoinGain['kind'] | 'purchase' | 'admin'
   amount: number
   balanceAfter: number
   reason: string
@@ -98,6 +99,7 @@ export const COIN_KIND_LABEL: Record<CoinEntry['kind'], string> = {
   community: 'Objectif communautaire',
   special: 'Récompense spéciale',
   purchase: 'Achat',
+  admin: 'Correction Gaming Hub',
 }
 
 const num = (value: unknown) => Number(value ?? 0)
