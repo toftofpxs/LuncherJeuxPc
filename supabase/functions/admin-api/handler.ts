@@ -82,7 +82,7 @@ export function createHandler(deps: Deps) {
   }
 
   const log = (level: string, event: string, message: string, meta: Record<string, unknown> = {}) =>
-    sql('select console.write_log($1, $2, $3, $4, $5, null, $6::jsonb)', ['admin-api', level, event, message, null, JSON.stringify(meta)]).catch(() => {})
+    sql('select console.write_log($1, $2, $3, $4, $5, null, $6::text::jsonb)', ['admin-api', level, event, message, null, JSON.stringify(meta)]).catch(() => {})
 
   function cors(req: Request): Record<string, string> {
     const origin = req.headers.get('origin') ?? ''
@@ -184,7 +184,7 @@ export function createHandler(deps: Deps) {
   /* ---------------- API ---------------- */
 
   async function call(token: string, fn: string, args: Record<string, unknown>, req: Request) {
-    const r = await one('select console.call($1, $2, $3::jsonb, $4, $5)', [
+    const r = await one('select console.call($1, $2, $3::text::jsonb, $4, $5)', [
       fn, await sha256Hex(token), JSON.stringify(args), clientIp(req), (req.headers.get('user-agent') ?? '').slice(0, 300),
     ])
     if (r && typeof r === 'object' && !Array.isArray(r) && typeof (r as { _error?: string })._error === 'string') {

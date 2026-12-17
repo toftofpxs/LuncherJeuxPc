@@ -153,3 +153,8 @@
   gap: 0.6rem;
   margin-top: 0.2rem;
 }
+
+.report-modal {
+  max-height: calc(100vh - 4rem);
+  overflow-y: auto;
+}

@@ -8,7 +8,5 @@
     Correction : …
   Ce commentaire n'est pas publié.
 -->
-Nouvelle fonctionnalité : signalez un joueur directement depuis son profil.
-Nouvelle fonctionnalité : restez informé des annonces et des maintenances de Gaming Hub.
-Amélioration : de nouveaux badges peuvent apparaître sur les profils.
-Amélioration : un compte plus sûr et mieux protégé.
+Correction : la fenêtre de signalement d’un joueur s’affiche correctement.
+Amélioration : petites améliorations de stabilité en ligne.

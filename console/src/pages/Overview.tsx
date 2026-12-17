@@ -2,6 +2,7 @@ import { Fragment, useState } from 'react'
 import { HBars, Heatmap, TimeChart } from '../charts'
 import { ago, bytes, num } from '../format'
 import { ErrorLine, Loading, PageHead, Panel, Status, Tabs, useRpc } from '../ui'
+import { Downloads } from './Downloads'
 
 type OverviewData = {
   accounts: number; signups_24h: number; online: number; open_sessions: number; active_today: number
@@ -72,6 +73,7 @@ export function Overview() {
             <Panel title="Utilisation des fonctionnalités (30 jours)"><Features /></Panel>
           </div>
           <Platforms />
+          <Downloads />
           <Messaging />
         </>
       )}

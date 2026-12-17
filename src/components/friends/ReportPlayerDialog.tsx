@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { friendlyError, supabase } from '../../services/friendsService'
 import { hubStatusService } from '../../services/hubStatusService'
 import { Modal } from '../custom/Modal'
@@ -66,8 +67,10 @@ export function ReportPlayerDialog({ target, name, onClose, onDone }: { target: 
     }
   }
 
-  return (
-    <Modal title={`Signaler ${name}`} onClose={onClose} wide>
+  // Rendu à la racine du document : la page du profil crée ses propres plans
+  // d'affichage, qui passeraient sinon par-dessus la fenêtre.
+  return createPortal(
+    <Modal title={`Signaler ${name}`} onClose={onClose} wide className="report-modal">
       <div className="report-dialog">
         <label className="report-dialog__field">
           <span>Motif</span>
@@ -110,6 +113,7 @@ export function ReportPlayerDialog({ target, name, onClose, onDone }: { target: 
           </button>
         </div>
       </div>
-    </Modal>
+    </Modal>,
+    document.body,
   )
 }

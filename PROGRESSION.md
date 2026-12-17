@@ -1101,3 +1101,13 @@ Première étape de la messagerie de groupe (9 phases prévues). Les messages pr
 - Mise en place : `console/README.md` (migration, rôle `gh_console`, secrets `CONSOLE_DB_URL`, `CONSOLE_TOTP_KEY`, `CONSOLE_ORIGINS`, déploiement `admin-api --no-verify-jwt`, premier Super Admin).
 
 **Vérifié** : `console.test.mjs` et `admin-api.test.mjs` (ajoutés à `npm run test:db`), tests hub, coins, wrapped, manette ; `tsc` du Hub et de la console, build de la console. Déployé : migration et fonction `admin-api` sur Supabase (connexion vérifiée). Échec préexistant, sans lien : `trophies.test.mjs` « récompense de niveau annoncée (Pourpre, niveau 5) ».
+
+
+### Version 0.2.52 – Developer Console : connexion corrigée, téléchargements du Hub ; fenêtre de signalement (17/12/2026)
+
+- **admin-api** : les paramètres JSON sont transmis en texte (`$n::text::jsonb`) ; le pilote `postgres` les réencodait sinon en chaîne JSON (`cannot delete from scalar`), ce qui bloquait l'ouverture de la console après la 2FA. Erreurs 500 consignées dans le journal de la fonction (type et message seulement). Redéployée.
+- **Console** : en cas d'échec après la vérification du code, message et retour à l'écran de connexion (plus de boucle). Script `console:hash-password` : questions visibles, saisie masquée, fermeture automatique.
+- **Console › Overview** : panneau « Téléchargements du Hub (GitHub) » (`pages/Downloads.tsx`) : installations par le lien de téléchargement (`GamingHub-Setup.exe`), mises à jour téléchargées (installateurs versionnés), vérifications de mise à jour (`latest.json`), détail par version ; API publique de GitHub, mise en cache 10 min.
+- **Hub** : fenêtre « Signaler » rendue à la racine du document (les cartes du profil passaient par-dessus), hauteur limitée à l'écran.
+
+**Vérifié** : `admin-api.test.mjs`, `tsc` du Hub et de la console ; connexion à la fonction en ligne (401 attendu sans session).

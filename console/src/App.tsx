@@ -49,6 +49,8 @@ export function App() {
   const [me, setMe] = useState<Me | null>(null)
   const [checking, setChecking] = useState(!!getToken())
   const [notice, setNotice] = useState<string | null>(null)
+  // Change à chaque échec : l'écran de connexion repart de zéro.
+  const [attempt, setAttempt] = useState(0)
 
   const loadMe = useCallback(() => {
     if (!getToken()) {
@@ -57,7 +59,11 @@ export function App() {
     }
     rpc<Me>('me')
       .then(setMe)
-      .catch(() => setToken(null))
+      .catch(() => {
+        setToken(null)
+        setNotice('La console n’a pas pu s’ouvrir (erreur serveur). Reconnectez-vous ; si cela recommence, consultez les journaux de la fonction admin-api.')
+        setAttempt((n) => n + 1)
+      })
       .finally(() => setChecking(false))
   }, [])
 
@@ -92,7 +98,7 @@ export function App() {
   }, [me, logout])
 
   if (checking) return <Loading label="Vérification de la session…" />
-  if (!me) return <Login notice={notice} onDone={() => { setNotice(null); setChecking(true); loadMe() }} />
+  if (!me) return <Login key={attempt} notice={notice} onDone={() => { setNotice(null); setChecking(true); loadMe() }} />
   return (
     <MeContext.Provider value={me}>
       <ToastHost>
